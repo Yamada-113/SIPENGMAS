@@ -35,6 +35,8 @@ use App\Http\Controllers\Dosen\DosenLampiranProposalController;
 use App\Http\Controllers\Dosen\DosenCekAnggotaProposal;
 use App\Http\Controllers\Dosen\DosenKonfirmasiAnggotaController;
 use App\Http\Controllers\Dosen\DosenListStatistikController;
+use App\Http\Controllers\Dosen\DosenDaftarSeluruhProposalController;
+use App\Http\Controllers\Api\AnnouncementController;
 
 // --- WAKIL DEKAN 3 ---
 use App\Http\Controllers\WakilDekan3\WakilDekan3DashboardController;
@@ -91,6 +93,24 @@ Route::middleware('auth')->group(function () {
     Route::get('/api/ldap-check', [DosenCekAnggotaProposal::class, 'checkId'])->name('api.ldap_check');
     Route::get('/api/jenis-kegiatan', [ApiJenisKegiatanController::class, 'index'])
         ->name('api.jenis_kegiatan');
+    Route::get('/api/penanggung-jawab/proposals', [DosenDaftarSeluruhProposalController::class, 'index'])
+        ->middleware('role:Dosen Penanggung Jawab')
+        ->name('api.penanggung_jawab.proposals.index');
+    Route::get('/api/announcements', [AnnouncementController::class, 'index'])
+        ->name('api.announcements.index');
+    Route::get('/api/announcements/{announcement}', [AnnouncementController::class, 'show'])
+        ->name('api.announcements.show');
+    Route::get('/api/announcements/{announcement}/attachment', [AnnouncementController::class, 'download'])
+        ->name('api.announcements.download');
+    Route::post('/api/announcements', [AnnouncementController::class, 'store'])
+        ->middleware('role:Admin')
+        ->name('api.announcements.store');
+    Route::match(['put', 'patch'], '/api/announcements/{announcement}', [AnnouncementController::class, 'update'])
+        ->middleware('role:Admin')
+        ->name('api.announcements.update');
+    Route::delete('/api/announcements/{announcement}', [AnnouncementController::class, 'destroy'])
+        ->middleware('role:Admin')
+        ->name('api.announcements.destroy');
 
     // =====================================================================
     // SHARED ACTIONS (Digunakan oleh Admin/Wadek/Kapus/Warek untuk Approval)
