@@ -586,6 +586,37 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            function notifyRight(message, type = 'danger') {
+                if (typeof window.showFloatingAlert === 'function') {
+                    window.showFloatingAlert(message, type);
+                    return;
+                }
+
+                const container = document.getElementById('floating-alert-container');
+                if (!container) {
+                    alert(message);
+                    return;
+                }
+
+                const alertEl = document.createElement('div');
+                alertEl.className = `alert alert-${type} alert-dismissible fade show shadow-sm mb-2`;
+                alertEl.setAttribute('role', 'alert');
+                alertEl.innerHTML = `
+                    <div class="d-flex align-items-center">
+                        <i class="bi ${type === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'} me-2"></i>
+                        <div>${message}</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                `;
+
+                container.appendChild(alertEl);
+
+                setTimeout(() => {
+                    alertEl.classList.remove('show');
+                    setTimeout(() => alertEl.remove(), 200);
+                }, 4000);
+            }
+
             const rabInputs = document.querySelectorAll('.rab-item');
             const totalDisplay = document.getElementById('total_anggaran_display');
 
@@ -637,7 +668,7 @@
                 btn.addEventListener('click', async function() {
                     const nilai = input.value.trim();
                     if (!nilai) {
-                        alert(msgKosong);
+                        notifyRight(msgKosong, 'danger');
                         input.focus();
                         return;
                     }
@@ -664,13 +695,14 @@
 
                         if (res.ok && data.nama) {
                             namaTarget.value = data.nama;
+                            notifyRight(`Data ditemukan: ${data.nama}`, 'success');
                         } else {
                             namaTarget.value = '';
-                            alert(data.message || `${msgGagal} (status ${res.status})`);
+                            notifyRight(data.message || `${msgGagal} (status ${res.status})`, 'danger');
                         }
                     } catch (err) {
                         namaTarget.value = '';
-                        alert('Gagal menghubungi server saat mengecek data.');
+                        notifyRight('Gagal menghubungi server saat mengecek data.', 'danger');
                     } finally {
                         btn.disabled = false;
                         btn.textContent = labelAwal;
@@ -683,7 +715,7 @@
                 'nidn_input',
                 'nama_dosen_form',
                 '/dosen/pengajuan/check-dosen',
-                'nip',
+                'id',
                 'Masukkan NIP terlebih dahulu.',
                 'Data dosen tidak ditemukan.'
             );
@@ -693,7 +725,7 @@
                 'npm_input',
                 'nama_mhs_form',
                 '/dosen/pengajuan/check-mahasiswa',
-                'npm',
+                'id',
                 'Masukkan NPM terlebih dahulu.',
                 'Data mahasiswa tidak ditemukan.'
             );

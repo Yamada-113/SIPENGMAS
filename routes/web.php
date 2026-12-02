@@ -26,7 +26,6 @@ use App\Http\Controllers\Admin\AdminUploadPanduanController;
 use App\Http\Controllers\Admin\AdminDetailProposalController;
 use App\Http\Controllers\Admin\AdminCustomizationController;
 
-
 // --- DOSEN ---
 use App\Http\Controllers\Dosen\DosenDashboardController;
 use App\Http\Controllers\Dosen\DosenDetailProposalController;
@@ -60,7 +59,6 @@ use App\Http\Controllers\WakilRektor3\WakilRektor3DashboardController;
 use App\Http\Controllers\WakilRektor3\WakilRektor3ValidasiController;
 use App\Http\Controllers\WakilRektor3\WakilRektor3DetailProposalController;
 use App\Http\Controllers\WakilRektor3\WakilRektor3ListStatistikController;
-
 
 // =========================================================================
 // PUBLIC ROUTES
@@ -103,24 +101,20 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::get('/image-view/{filename}', function ($filename) {
-        // Sesuaikan path ini dengan struktur folder di storage Anda
-        // Biasanya ada di: storage/app/public/tanda_tangan/
         $path = storage_path('app/public/tanda_tangan/' . $filename);
-    
+
         if (!file_exists($path)) {
             abort(404);
         }
-    
+
         $file = File::get($path);
         $type = File::mimeType($path);
-    
+
         $response = Response::make($file, 200);
         $response->header("Content-Type", $type);
-    
+
         return $response;
     })->name('storage.view');
-
-    
 
     // =====================================================================
     // 1. ADMIN SECTION
@@ -129,18 +123,14 @@ Route::middleware('auth')->group(function () {
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])
             ->middleware('role:Admin')
             ->name('dashboard');
-        
-        // Detail Proposal (View Only / Rekap)
+
         Route::get('/rekapitulasi/detail/{id}', [AdminDetailProposalController::class, 'show'])->name('rekapitulasi.detail');
 
-        // CUSTOMIZATION HUB
         Route::get('/customization', [AdminCustomizationController::class, 'index'])->name('customization');
 
-        // 1. General Settings
         Route::get('/customization/general', [AdminCustomizationController::class, 'general'])->name('customization.general');
         Route::post('/customization/general', [AdminCustomizationController::class, 'update'])->name('customization.update');
-        
-        // 2. Skema & Skala Settings (UPDATE BAGIAN INI)
+
         Route::middleware('role:Admin')->group(function () {
             Route::get('/customization/skema', [AdminCustomizationController::class, 'skema'])->name('customization.skema');
             Route::post('/customization/skala', [AdminCustomizationController::class, 'storeSkala'])->name('customization.skala.store');
@@ -151,16 +141,13 @@ Route::middleware('auth')->group(function () {
             Route::delete('/customization/skema/{id}', [AdminCustomizationController::class, 'destroySkema'])->name('customization.skema.delete');
         });
 
-        // ROUTE Custom PRODI
         Route::get('/customization/prodi', [AdminCustomizationController::class, 'prodi'])->name('customization.prodi');
         Route::post('/customization/prodi', [AdminCustomizationController::class, 'storeProdi'])->name('customization.prodi.store');
         Route::put('/customization/prodi/{id}', [AdminCustomizationController::class, 'updateProdi'])->name('customization.prodi.update');
         Route::delete('/customization/prodi/{id}', [AdminCustomizationController::class, 'destroyProdi'])->name('customization.prodi.delete');
 
-        // Customization Profile Attributes (Fakultas & Jabatan)
         Route::get('/customization/profile', [AdminCustomizationController::class, 'profileAttributes'])->name('customization.profile');
 
-        // Data Master Jenis Kegiatan
         Route::middleware('role:Admin')->group(function () {
             Route::get('/customization/jenis-kegiatan', [JenisKegiatanController::class, 'index'])
                 ->name('customization.jenis_kegiatan');
@@ -169,20 +156,16 @@ Route::middleware('auth')->group(function () {
             Route::put('/customization/jenis-kegiatan/{jenisKegiatan}', [JenisKegiatanController::class, 'update'])
                 ->name('customization.jenis_kegiatan.update');
         });
-        
-        // Fakultas
+
         Route::post('/customization/fakultas', [AdminCustomizationController::class, 'storeFakultas'])->name('customization.fakultas.store');
         Route::delete('/customization/fakultas/{id}', [AdminCustomizationController::class, 'destroyFakultas'])->name('customization.fakultas.delete');
-        
-        // Prodi (Anak Fakultas)
+
         Route::post('/customization/fakultas-prodi', [AdminCustomizationController::class, 'storeFakultasProdi'])->name('customization.fakultas_prodi.store');
         Route::delete('/customization/fakultas-prodi/{id}', [AdminCustomizationController::class, 'destroyFakultasProdi'])->name('customization.fakultas_prodi.delete');
 
-        // Jabatan
         Route::post('/customization/jabatan', [AdminCustomizationController::class, 'storeJabatan'])->name('customization.jabatan.store');
         Route::delete('/customization/jabatan/{id}', [AdminCustomizationController::class, 'destroyJabatan'])->name('customization.jabatan.delete');
 
-        // Manajemen User
         Route::controller(AdminManageUserController::class)->group(function () {
             Route::get('/manajemen-user', 'index')->name('manajemen_user');
             Route::post('/manajemen-user', 'store')->name('manajemen_user.store');
@@ -190,14 +173,12 @@ Route::middleware('auth')->group(function () {
             Route::delete('/manajemen-user/{user}', 'destroy')->name('manajemen_user.destroy');
         });
 
-        // Rekapitulasi & Export
         Route::controller(AdminRekapitulasiProposalController::class)->group(function () {
             Route::get('/rekapitulasi', 'index')->name('rekapitulasi');
             Route::patch('/rekapitulasi/{id}/keputusan', 'updateKeputusan')->name('rekapitulasi.keputusan');
             Route::get('/rekapitulasi/export-excel', 'exportExcel')->name('rekap.export');
         });
 
-        // Statistik & Panduan
         Route::get('/statistik/{kategori}', [AdminListStatistikController::class, 'list'])->name('statistik.list');
         Route::post('/panduan/store', [AdminUploadPanduanController::class, 'store'])->name('panduan.store');
     });
@@ -215,6 +196,11 @@ Route::middleware('auth')->group(function () {
             Route::get('/pengajuan/skema', 'showSkema')->name('pengajuan.skema');
             Route::get('/pengajuan/form/{year}/{skemaId}/{role}', 'showForm')->name('pengajuan.form');
         });
+
+        // Cek LDAP Dosen & Mahasiswa
+        Route::get('/pengajuan/check-dosen', [DosenCekAnggotaProposal::class, 'checkId'])->name('pengajuan.check-dosen');
+        Route::get('/pengajuan/check-mahasiswa', [DosenCekAnggotaProposal::class, 'checkId'])->name('pengajuan.check-mahasiswa');
+
         Route::post('/tesproposal/store', [DosenPengajuanProposalController::class, 'store'])->name('tesproposal.store');
         Route::post('/pengajuan/lampiran/{proposal_id}', [DosenLampiranProposalController::class, 'store'])->name('lampiran.store');
 
@@ -239,53 +225,34 @@ Route::middleware('auth')->group(function () {
     // 3. WAKIL DEKAN 3 SECTION (FIXED & STANDARDIZED)
     // =====================================================================
     Route::prefix('wakil_dekan3')->name('wakil_dekan3.')->group(function () {
-        
-        // Dashboard
-    Route::get('/dashboard', [WakilDekan3DashboardController::class, 'index'])
-        ->middleware('role:Wakil Dekan 3')
-        ->name('dashboard');
+        Route::get('/dashboard', [WakilDekan3DashboardController::class, 'index'])
+            ->middleware('role:Wakil Dekan 3')
+            ->name('dashboard');
 
-    // Group Route Controller Validasi
-    Route::controller(WakilDekan3ValidasiController::class)->group(function () {
-        
-        // 1. Halaman List Validasi (index)
-        Route::get('/validasi', 'index')->name('validasi');
-        
-        // 2. Aksi Terima/Tolak Proposal
-        Route::patch('/validasi/{id}/keputusan', 'updateKeputusan')->name('validasi.keputusan');
+        Route::controller(WakilDekan3ValidasiController::class)->group(function () {
+            Route::get('/validasi', 'index')->name('validasi');
+            Route::patch('/validasi/{id}/keputusan', 'updateKeputusan')->name('validasi.keputusan');
+            Route::post('/notify/dekan', 'notifyDekanUploadTTD')->name('notify.dekan');
+        });
 
-        // 3. Aksi Ingatkan Dekan (Notifikasi)
-        Route::post('/notify/dekan', 'notifyDekanUploadTTD')->name('notify.dekan');
-    });
-
-    // Detail Proposal (Controller Terpisah)
-    Route::get('/validasi/{id}/detail', [WakilDekan3DetailProposalController::class, 'show'])->name('validasi.detail');
-
-    // Statistik (Controller Terpisah)
-    Route::get('/statistik/{kategori}', [WakilDekan3ListStatistikController::class, 'showList'])->name('statistik.list');
-        // Notifikasi ke Dekan (Opsional, jika tombol 'Ingatkan Dekan' digunakan)
-        // Route::post('/notify-dekan', [WakilDekan3DetailProposalController::class, 'notifyDekan'])->name('notify.dekan');
+        Route::get('/validasi/{id}/detail', [WakilDekan3DetailProposalController::class, 'show'])->name('validasi.detail');
+        Route::get('/statistik/{kategori}', [WakilDekan3ListStatistikController::class, 'showList'])->name('statistik.list');
     });
 
     // =====================================================================
     // 4. KEPALA PUSAT SECTION (FIXED & STANDARDIZED)
     // =====================================================================
     Route::prefix('kepala_pusat')->name('kepala_pusat.')->group(function () {
-        // Dashboard
         Route::get('/dashboard', [KepalaPusatDashboardController::class, 'index'])
             ->middleware('role:Kepala Pusat 1,Kepala Pusat 2,Kepala Pusat 3,Kepala Pusat 4,Kepala Pusat 5')
             ->name('dashboard');
 
-        // Validasi (List & Aksi)
         Route::controller(KepalaPusatValidasiController::class)->group(function () {
-            Route::get('/validasi', 'index')->name('validasi'); // Pastikan method di controller bernama 'index' atau sesuaikan
+            Route::get('/validasi', 'index')->name('validasi');
             Route::patch('/validasi/{id}/keputusan', 'updateKeputusan')->name('validasi.keputusan');
         });
 
-        // Detail Proposal (Controller Khusus)
         Route::get('/validasi/{id}/detail', [KepalaPusatDetailProposalController::class, 'show'])->name('validasi.detail');
-
-        // Statistik (Controller Khusus)
         Route::get('/statistik/{kategori}', [KepalaPusatListStatistikController::class, 'showList'])->name('statistik.list');
     });
 
@@ -293,21 +260,16 @@ Route::middleware('auth')->group(function () {
     // 5. WAKIL REKTOR 3 SECTION (FIXED & STANDARDIZED)
     // =====================================================================
     Route::prefix('wakil_rektor')->name('wakil_rektor.')->group(function () {
-        // Dashboard
         Route::get('/dashboard', [WakilRektor3DashboardController::class, 'index'])
             ->middleware('role:Wakil Rektor 3')
             ->name('dashboard');
 
-        // Validasi (List & Aksi)
         Route::controller(WakilRektor3ValidasiController::class)->group(function () {
-            Route::get('/validasi', 'index')->name('validasi'); // Pastikan method di controller bernama 'index'
+            Route::get('/validasi', 'index')->name('validasi');
             Route::patch('/validasi/{id}/keputusan', 'updateKeputusan')->name('validasi.keputusan');
         });
 
-        // Detail Proposal (Controller Khusus)
         Route::get('/validasi/{id}/detail', [WakilRektor3DetailProposalController::class, 'show'])->name('validasi.detail');
-
-        // Statistik (Controller Khusus)
         Route::get('/statistik/{kategori}', [WakilRektor3ListStatistikController::class, 'showList'])->name('statistik.list');
     });
 
@@ -318,14 +280,13 @@ Route::middleware('auth')->group(function () {
         Route::get('/dashboard', [DekanDashboardController::class, 'index'])
             ->middleware('role:Dekan')
             ->name('dashboard');
-        
+
         Route::controller(DekanMonitoringController::class)->group(function () {
             Route::get('/monitoring', 'index')->name('monitoring');
             Route::get('/monitoring/{id}/detail', 'detail')->name('monitoring.detail');
         });
 
         Route::get('/monitoring/{id}/detail', [DekanDetailProposalController::class, 'show'])->name('monitoring.detail');
-        // [PERBAIKAN]: Arahkan ke DekanListStatistikController
         Route::get('/statistik/{kategori}', [DekanListStatistikController::class, 'showList'])->name('statistik.list');
     });
 
