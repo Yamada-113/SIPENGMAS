@@ -9,9 +9,6 @@
                 <h4 class="fw-bold mb-1">Master Jenis Kegiatan</h4>
                 <p class="text-muted small mb-0">Kelola pilihan jenis kegiatan pada form pengajuan proposal.</p>
             </div>
-            <a href="{{ route('admin.customization') }}" class="btn btn-outline-secondary btn-sm rounded-pill">
-                <i class="bi bi-arrow-left me-1"></i> Kembali
-            </a>
         </div>
 
         @if (session('success'))

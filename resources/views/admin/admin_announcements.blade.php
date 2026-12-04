@@ -9,7 +9,6 @@
                 <h4 class="fw-bold mb-1">Kelola Call for Proposal</h4>
                 <p class="text-muted mb-0">Buat pengumuman terpusat dan bagikan panduan PDF kepada pengusul.</p>
             </div>
-            <a href="{{ route('admin.dashboard') }}" class="btn btn-outline-secondary">Kembali ke Dashboard</a>
         </div>
 
         <div class="card shadow-sm border-0 mb-4">

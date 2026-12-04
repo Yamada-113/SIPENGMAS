@@ -12,9 +12,6 @@
                 <h4 class="fw-bold mb-1">Detail Proposal Prodi</h4>
                 <p class="text-muted mb-0">Detail informasi proposal pengabdian skala Prodi.</p>
             </div>
-            <a href="{{ route('dekan.monitoring') }}" class="btn btn-secondary d-flex align-items-center shadow-sm">
-                <i class="bi  me-2"></i>  ke Daftar
-            </a>
         </div>
 
         <div class="row">

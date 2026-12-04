@@ -64,6 +64,32 @@ class DashboardRoleAccessTest extends TestCase
             ->assertRedirect(route('login'));
     }
 
+    public function test_guests_are_redirected_to_login_for_each_integrated_module(): void
+    {
+        foreach (['penelitian', 'pengabdian'] as $module) {
+            $this->get(route('dosen.dashboard', ['modul' => $module]))
+                ->assertRedirect(route('login'));
+        }
+    }
+
+    public function test_dosen_dashboard_shows_both_integrated_module_tabs(): void
+    {
+        $user = User::create([
+            'name' => 'Dosen',
+            'role' => 'Dosen',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('dosen.dashboard', ['modul' => 'penelitian']))
+            ->assertOk()
+            ->assertSee('class="nav-link active" id="penelitian-tab"', false)
+            ->assertSee('id="pengabdian-tab"', false)
+            ->assertSee('class="tab-pane fade show active" id="penelitian-pane"', false)
+            ->assertSee('Usulan Penelitian Baru')
+            ->assertSee('Belum ada proposal.')
+            ->assertSee('Panduan Penelitian');
+    }
+
     public function test_dashboard_allows_the_matching_role(): void
     {
         $user = User::create([

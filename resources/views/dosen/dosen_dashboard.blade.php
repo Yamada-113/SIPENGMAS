@@ -3,6 +3,10 @@
 @section('title', 'Dasbor Dosen')
 
 @section('content')
+    @php
+        $activeModule = request()->query('modul') === 'penelitian' ? 'penelitian' : 'pengabdian';
+    @endphp
+
     {{-- ALERT SUKSES --}}
     @if (session('success'))
         <div id="floating-alert-container" style="position: fixed; top: 20px; right: 20px; z-index: 1050;"></div>
@@ -31,6 +35,161 @@
     @endif
 
     <div class="container">
+        <ul class="nav nav-pills nav-fill module-switcher mb-3" id="dashboardModuleTabs" role="tablist"
+            aria-label="Pilih modul">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link {{ $activeModule === 'penelitian' ? 'active' : '' }}" id="penelitian-tab"
+                    data-bs-toggle="tab"
+                    data-bs-target="#penelitian-pane" data-dashboard-module="penelitian" type="button" role="tab"
+                    aria-controls="penelitian-pane" aria-selected="{{ $activeModule === 'penelitian' ? 'true' : 'false' }}">
+                    Penelitian
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link {{ $activeModule === 'pengabdian' ? 'active' : '' }}" id="pengabdian-tab"
+                    data-bs-toggle="tab"
+                    data-bs-target="#pengabdian-pane" data-dashboard-module="pengabdian" type="button" role="tab"
+                    aria-controls="pengabdian-pane" aria-selected="{{ $activeModule === 'pengabdian' ? 'true' : 'false' }}">
+                    Pengabdian
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+            <div class="tab-pane fade {{ $activeModule === 'penelitian' ? 'show active' : '' }}" id="penelitian-pane"
+                role="tabpanel" aria-labelledby="penelitian-tab" tabindex="0">
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <div class="card text-white shadow-sm" style="background-color: #8BC3B4;">
+                            <div class="card-body p-4">
+                                <h5 class="card-title">Dasbor Dosen</h5>
+                                <p class="card-text mb-0">Anda dapat mengajukan usulan terkait dengan layanan berikut:</p>
+                            </div>
+                            <div class="p-4 pt-0">
+                                <div class="row justify-content-center g-3">
+                                    <div class="col-lg-3 col-md-4 col-sm-6">
+                                        <div class="card shadow-sm h-100 research-action-card">
+                                            <div class="card-body text-center p-4">
+                                                <i class="bi bi-clipboard-check-fill fs-2 action-icon"
+                                                    style="color: #378a75;"></i>
+                                                <h6 class="card-title mt-2 mb-0 action-title"
+                                                    style="color: #378a75;">Usulan Penelitian Baru</h6>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-3 col-md-4 col-sm-6">
+                                        <div class="card shadow-sm h-100 research-action-card">
+                                            <div class="card-body text-center p-4">
+                                                <i class="bi bi-people-fill fs-2 action-icon"
+                                                    style="color: #378a75;"></i>
+                                                <h6 class="card-title mt-2 mb-0 action-title"
+                                                    style="color: #378a75;">Anggota Penelitian Request</h6>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <div class="card shadow-sm border-0">
+                            <div class="card-header bg-white border-bottom-0 pt-3 pb-2">
+                                <h6 class="fw-bold mb-0 text-secondary text-uppercase">
+                                    <i class="bi bi-clock-history me-2"></i>Status Usulan Terakhir
+                                </h6>
+                            </div>
+                            <div class="card-body text-center py-5">
+                                <img src="{{ asset('images/empty.png') }}" alt="Belum ada proposal penelitian"
+                                    style="width: 110px; opacity: 0.7;" class="d-block mx-auto mb-2">
+                                <p class="text-muted fw-semibold mb-0">Belum ada proposal.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mb-4 g-3">
+                    <div class="col-12">
+                        <h6 class="text-uppercase fw-bold text-secondary mb-3">Profil Anda</h6>
+                        <div class="row g-3">
+                            <div class="col-12 col-lg-2">
+                                <div class="card shadow-sm h-100 border-0">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-center align-items-center text-center">
+                                        <div class="mb-2 bg-light rounded-circle d-flex align-items-center justify-content-center"
+                                            style="width: 60px; height: 60px;">
+                                            <i class="bi bi-person-fill text-secondary fs-2"></i>
+                                        </div>
+                                        <small class="text-uppercase text-secondary fw-bold mb-1">Identitas</small>
+                                        <h6 class="fw-bold mb-1 text-dark text-truncate w-100">
+                                            {{ auth()->user()->name }}
+                                        </h6>
+                                        <span class="badge bg-light text-dark border px-2 py-1 mt-1">
+                                            NIP: {{ auth()->user()->nidn ?? '-' }}
+                                        </span>
+                                        <a href="{{ route('profile.edit') }}"
+                                            class="btn btn-outline-primary rounded-pill px-3 py-1 btn-sm fw-bold mt-2">
+                                            <i class="bi bi-pencil-square me-1"></i> Edit
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12 col-lg-5">
+                                <div class="d-flex flex-column gap-2 h-100">
+                                    @foreach ([['Usulan Penelitian', 'bi-people-fill'], ['Penelitian Didanai', 'bi-journal-check']] as [$label, $icon])
+                                        <div class="card shadow-sm border-0 flex-grow-1 stat-card">
+                                            <div class="card-body p-2 d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <h5 class="fw-bold mb-0 text-dark">0</h5>
+                                                    <small class="text-muted">{{ $label }}</small>
+                                                </div>
+                                                <i class="bi {{ $icon }} fs-4" style="color: #8BC3B4;"></i>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                            <div class="col-12 col-lg-5">
+                                <div class="d-flex flex-column gap-2 h-100">
+                                    @foreach ([['Total Artikel', 'bi-file-earmark-text-fill'], ['Total Sertifikat', 'bi-award-fill'], ['Total HKI', 'bi-patch-check-fill']] as [$label, $icon])
+                                        <div class="card shadow-sm border-0 flex-grow-1 stat-card">
+                                            <div class="card-body p-2 d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <h6 class="fw-bold mb-0 text-dark">0</h6>
+                                                    <small class="text-muted">{{ $label }}</small>
+                                                </div>
+                                                <i class="bi {{ $icon }} fs-5" style="color: #8BC3B4;"></i>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6 class="text-uppercase fw-bold text-secondary mb-3">Panduan</h6>
+                        <div class="card shadow-sm border-0">
+                            <div class="card-body d-flex justify-content-between align-items-center gap-3">
+                                <div class="d-flex align-items-center">
+                                    <i class="bi bi-file-earmark-pdf-fill me-3 fs-5" style="color: #8BC3B4;"></i>
+                                    <span class="fw-medium">Panduan Penelitian</span>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-download research-download" disabled>
+                                    Download
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade {{ $activeModule === 'pengabdian' ? 'show active' : '' }}" id="pengabdian-pane"
+                role="tabpanel"
+                aria-labelledby="pengabdian-tab" tabindex="0">
         {{-- 1. Banner Header --}}
         <div class="row mb-4">
             <div class="col-12">
@@ -313,14 +472,55 @@
         </div>
         @endif
 
+            </div>
+        </div>
         {{-- Modal Lengkapi Profile (Dari Partial) --}}
         @include('dosen.partials.modal_lengkapi_profile')
-
     </div>
 @endsection
 
 @push('styles')
     @include('shared.styles_dashboard')
+    <style>
+        .module-switcher {
+            flex-wrap: nowrap;
+            gap: 0.25rem;
+            padding: 0.25rem;
+            background: #fff;
+            border-radius: 0.375rem;
+        }
+
+        .module-switcher .nav-item {
+            flex: 1 1 0;
+            min-width: 0;
+        }
+
+        .module-switcher .nav-link {
+            width: 100%;
+            min-height: 2.75rem;
+            color: #378a75 !important;
+            font-weight: 600;
+        }
+
+        .module-switcher .nav-link.active {
+            background-color: #378a75;
+            color: #fff !important;
+        }
+
+        .module-switcher .nav-link:focus-visible {
+            outline: 2px solid #185c4a;
+            outline-offset: 2px;
+        }
+
+        .research-action-card {
+            border: 0;
+            cursor: default;
+        }
+
+        .research-download:disabled {
+            opacity: 1;
+        }
+    </style>
 @endpush
 
 @if (auth()->user()?->role === 'Dosen Penanggung Jawab')
@@ -482,3 +682,24 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 @endpush
 @endif
+
+@push('scripts')
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const penelitianTab = document.getElementById('penelitian-tab');
+            const pengabdianTab = document.getElementById('pengabdian-tab');
+
+            if (!window.bootstrap || !window.bootstrap.Tab || !penelitianTab || !pengabdianTab) {
+                return;
+            }
+
+            [penelitianTab, pengabdianTab].forEach(function(tab) {
+                tab.addEventListener('shown.bs.tab', function(event) {
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('modul', event.target.dataset.dashboardModule);
+                    window.history.replaceState({}, '', url);
+                });
+            });
+        });
+    </script>
+@endpush

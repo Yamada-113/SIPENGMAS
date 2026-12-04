@@ -14,9 +14,6 @@
                 <h4 class="fw-bold mb-1">Detail Validasi Akhir</h4>
                 <p class="text-muted mb-0">Tinjau kelayakan proposal sebelum memberikan keputusan pendanaan.</p>
             </div>
-            <a href="{{ route('wakil_rektor.validasi') }}" class="btn btn-secondary d-flex align-items-center shadow-sm">
-                <i class="bi  me-2"></i>  ke Daftar
-            </a>
         </div>
 
         <div class="row">
