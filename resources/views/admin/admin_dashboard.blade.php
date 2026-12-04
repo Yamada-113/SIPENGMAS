@@ -17,7 +17,7 @@
                     <div class="p-4 pt-0">
                         <div class="row justify-content-center g-3">
 
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <a href="{{ route('admin.rekapitulasi') }}" class="text-decoration-none action-card-link">
                                     <div class="card shadow-sm action-card h-100"
                                         style="border-radius: 0.5rem; border: none;">
@@ -37,7 +37,7 @@
                                 </a>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <a href="{{ route('admin.manajemen_user') }}" class="text-decoration-none action-card-link">
                                     <div class="card shadow-sm action-card h-100"
                                         style="border-radius: 0.5rem; border: none;">
@@ -55,7 +55,7 @@
                                 </a>
                             </div>
 
-                            <div class="col-lg-4 col-md-6">
+                            <div class="col-lg-3 col-md-6">
                                 <a href="{{ route('admin.customization') }}" class="text-decoration-none action-card-link">
                                     <div class="card shadow-sm action-card h-100"
                                         style="border-radius: 0.5rem; border: none;">
@@ -68,6 +68,20 @@
                                             </svg>
                                             <h6 class="card-title mb-0 mt-2 action-title" style="color: #378a75;">
                                                 Customization</h6>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+
+                            <div class="col-lg-3 col-md-6">
+                                <a href="{{ route('admin.announcements.index') }}" class="text-decoration-none action-card-link">
+                                    <div class="card shadow-sm action-card h-100"
+                                        style="border-radius: 0.5rem; border: none;">
+                                        <div class="card-body text-center p-4 position-relative">
+                                            <i class="bi bi-megaphone-fill action-icon mx-auto mb-2"
+                                                style="font-size: 2rem; color: #378a75;"></i>
+                                            <h6 class="card-title mb-0 mt-2 action-title" style="color: #378a75;">
+                                                Call for Proposal</h6>
                                         </div>
                                     </div>
                                 </a>

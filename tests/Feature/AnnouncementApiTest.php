@@ -13,6 +13,46 @@ class AnnouncementApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_admin_can_open_announcement_management_page_and_other_roles_are_denied(): void
+    {
+        $this->withoutVite();
+        $admin = User::create([
+            'name' => 'Admin',
+            'role' => 'Admin',
+        ]);
+        $proposer = User::create([
+            'name' => 'Dosen Pengusul',
+            'role' => 'Dosen Pengusul',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.announcements.index'))
+            ->assertOk()
+            ->assertSee('Kelola Call for Proposal')
+            ->assertSee('Lampiran Panduan (PDF)')
+            ->assertSee('maksimal 5 MB');
+
+        $this->actingAs($proposer)
+            ->get(route('admin.announcements.index'))
+            ->assertForbidden();
+    }
+
+    public function test_proposer_dashboard_shows_published_call_for_proposal_announcements(): void
+    {
+        $this->withoutVite();
+        $proposer = User::create([
+            'name' => 'Dosen Pengusul',
+            'role' => 'Dosen Pengusul',
+        ]);
+
+        $this->actingAs($proposer)
+            ->get(route('dosen.dashboard'))
+            ->assertOk()
+            ->assertSee('Call for Proposal Terpusat')
+            ->assertSee('call-for-proposal-list')
+            ->assertSee('Unduh Panduan PDF');
+    }
+
     public function test_admin_can_create_published_announcement_with_private_pdf_attachment(): void
     {
         Storage::fake('local');

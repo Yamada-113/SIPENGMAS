@@ -170,6 +170,8 @@
             </div>
         </div>
 
+        @include('shared.partials.announcements')
+
         {{-- 3. Profil & Statistik --}}
         <div class="row mb-4">
             <div class="col-12">
@@ -244,6 +246,73 @@
             </div>
         </div>
 
+        @if (auth()->user()?->role === 'Dosen Penanggung Jawab')
+        {{-- 5. Daftar Seluruh Proposal (Penanggung Jawab - A-06) --}}
+        <div class="row mb-4" id="pj-proposals-section" style="margin-top: 10px;">
+            <div class="col-12">
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+                    <div>
+                        <h6 class="text-uppercase fw-bold text-secondary mb-0"
+                            style="letter-spacing: 1px; font-size: 1rem;">
+                            Daftar Seluruh Proposal (Penanggung Jawab)
+                        </h6>
+                        <small class="text-muted">
+                            Pemeriksaan kelengkapan administrasi tanpa membuka isi file substansi.
+                        </small>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <label for="pj-per-page" class="small text-muted mb-0">Tampilkan:</label>
+                        <select id="pj-per-page" class="form-select form-select-sm" style="width: auto;">
+                            <option value="10">10</option>
+                            <option value="20" selected>20</option>
+                            <option value="50">50</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="pj-proposals-alert" class="alert d-none small py-2 px-3" role="alert"></div>
+
+                <div class="card shadow-sm border-0">
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0 small">
+                                <thead style="background-color: #6f42c1; color: #fff;">
+                                    <tr>
+                                        <th class="py-3 px-3">Judul</th>
+                                        <th class="py-3 px-3">Pengusul</th>
+                                        <th class="py-3 px-3">Anggota</th>
+                                        <th class="py-3 px-3">Jenis Kegiatan</th>
+                                        <th class="py-3 px-3">Skala</th>
+                                        <th class="py-3 px-3">Skema</th>
+                                        <th class="py-3 px-3">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pj-proposals-tbody">
+                                    <tr>
+                                        <td colspan="7" class="text-center text-muted py-4">
+                                            Memuat data proposal...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-light d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 py-2 px-3 small text-muted">
+                        <div id="pj-pagination-info">Menampilkan 0 data</div>
+                        <div class="d-flex gap-2">
+                            <button type="button" id="pj-prev-page" class="btn btn-sm btn-outline-secondary" disabled>
+                                Sebelumnya
+                            </button>
+                            <button type="button" id="pj-next-page" class="btn btn-sm btn-outline-secondary" disabled>
+                                Berikutnya
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        @endif
+
         {{-- Modal Lengkapi Profile (Dari Partial) --}}
         @include('dosen.partials.modal_lengkapi_profile')
 
@@ -253,3 +322,163 @@
 @push('styles')
     @include('shared.styles_dashboard')
 @endpush
+
+@if (auth()->user()?->role === 'Dosen Penanggung Jawab')
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const endpointUrl = @json(route('api.penanggung_jawab.proposals.index'));
+    const tbody = document.getElementById('pj-proposals-tbody');
+    const alertBox = document.getElementById('pj-proposals-alert');
+    const infoEl = document.getElementById('pj-pagination-info');
+    const prevBtn = document.getElementById('pj-prev-page');
+    const nextBtn = document.getElementById('pj-next-page');
+    const perPageSelect = document.getElementById('pj-per-page');
+
+    let currentPage = 1;
+    let lastPage = 1;
+
+    const escapeHtml = (value) => {
+        if (value === null || value === undefined) return '';
+        return String(value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    };
+
+    const showAlert = (message, type = 'info') => {
+        alertBox.textContent = message;
+        alertBox.className = `alert alert-${type} small py-2 px-3`;
+        alertBox.classList.remove('d-none');
+    };
+
+    const hideAlert = () => {
+        alertBox.classList.add('d-none');
+        alertBox.textContent = '';
+    };
+
+    const renderAnggota = (anggotaList) => {
+        if (!Array.isArray(anggotaList) || anggotaList.length === 0) {
+            return '<span class="text-muted">-</span>';
+        }
+        const items = anggotaList.map((item) => {
+            const nama = escapeHtml(item?.nama ?? '-');
+            const peran = item?.peran ? ` (${escapeHtml(item.peran)})` : '';
+            const jenis = item?.jenis ? ` [${escapeHtml(item.jenis)}]` : '';
+            return `<li>${nama}${peran}${jenis}</li>`;
+        }).join('');
+        return `<ul class="mb-0 ps-3">${items}</ul>`;
+    };
+
+    const renderRows = (rows) => {
+        if (!Array.isArray(rows) || rows.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">
+                        Belum ada proposal yang ditampilkan.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        tbody.innerHTML = rows.map((item) => {
+            const judul = escapeHtml(item?.judul ?? '-');
+            const pengusul = escapeHtml(item?.pengusul ?? '-');
+            const jenisKegiatan = escapeHtml(item?.jenis_kegiatan ?? '-');
+            const skala = escapeHtml(item?.skala ?? '-');
+            const skema = escapeHtml(item?.skema?.label ?? item?.skema?.id ?? item?.skema ?? '-');
+            const status = escapeHtml(item?.status?.label ?? item?.status?.kode ?? item?.status ?? '-');
+            return `
+                <tr>
+                    <td class="fw-semibold text-dark">${judul}</td>
+                    <td class="text-nowrap">${pengusul}</td>
+                    <td>${renderAnggota(item?.anggota)}</td>
+                    <td class="text-nowrap">${jenisKegiatan}</td>
+                    <td class="text-nowrap">${skala}</td>
+                    <td class="text-nowrap">${skema}</td>
+                    <td class="text-nowrap">
+                        <span class="badge rounded-pill text-bg-light border text-dark">${status}</span>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    };
+
+    const loadProposals = async (page = 1) => {
+        hideAlert();
+        const perPage = perPageSelect.value;
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" class="text-center text-muted py-4">
+                    Memuat data proposal...
+                </td>
+            </tr>
+        `;
+
+        try {
+            const url = new URL(endpointUrl, window.location.origin);
+            url.searchParams.set('page', page);
+            url.searchParams.set('per_page', perPage);
+
+            const response = await fetch(url.toString(), {
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                credentials: 'same-origin',
+            });
+
+            if (response.status === 403) {
+                showAlert('Anda tidak memiliki izin untuk melihat daftar proposal ini.', 'warning');
+                renderRows([]);
+                infoEl.textContent = 'Menampilkan 0 data';
+                prevBtn.disabled = true;
+                nextBtn.disabled = true;
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            const payload = await response.json();
+            const rows = Array.isArray(payload?.data) ? payload.data : [];
+
+            currentPage = payload?.current_page ?? 1;
+            lastPage = payload?.last_page ?? 1;
+            const total = payload?.total ?? rows.length;
+
+            renderRows(rows);
+            infoEl.textContent = `Halaman ${currentPage} dari ${lastPage} (Total: ${total} proposal)`;
+            prevBtn.disabled = currentPage <= 1;
+            nextBtn.disabled = currentPage >= lastPage;
+        } catch (error) {
+            console.error('Gagal memuat daftar seluruh proposal:', error);
+            showAlert('Gagal memuat data proposal. Silakan coba lagi.', 'danger');
+            renderRows([]);
+            infoEl.textContent = 'Menampilkan 0 data';
+            prevBtn.disabled = true;
+            nextBtn.disabled = true;
+        }
+    };
+
+    prevBtn.addEventListener('click', () => {
+        if (currentPage > 1) loadProposals(currentPage - 1);
+    });
+
+    nextBtn.addEventListener('click', () => {
+        if (currentPage < lastPage) loadProposals(currentPage + 1);
+    });
+
+    perPageSelect.addEventListener('change', () => {
+        loadProposals(1);
+    });
+
+    loadProposals(1);
+});
+</script>
+@endpush
+@endif

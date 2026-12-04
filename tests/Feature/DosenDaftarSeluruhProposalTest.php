@@ -8,6 +8,7 @@ use App\Models\ProposalCoreAnggotaMahasiswa;
 use App\Models\ProposalCoreIdentitas;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 class DosenDaftarSeluruhProposalTest extends TestCase
@@ -73,6 +74,51 @@ class DosenDaftarSeluruhProposalTest extends TestCase
             ->assertJsonMissingPath('data.0.abstrak')
             ->assertDontSee('substansi.pdf')
             ->assertDontSee('Isi substansi');
+    }
+
+    public function test_penanggung_jawab_proposal_list_access_is_audited_without_proposal_data(): void
+    {
+        $penanggungJawab = User::create([
+            'name' => 'Penanggung Jawab',
+            'role' => 'Dosen Penanggung Jawab',
+        ]);
+
+        Log::shouldReceive('info')
+            ->once()
+            ->with('Penanggung jawab mengakses daftar seluruh proposal', [
+                'user_id' => $penanggungJawab->id,
+            ]);
+
+        $this->actingAs($penanggungJawab)
+            ->getJson(route('api.penanggung_jawab.proposals.index'))
+            ->assertOk();
+    }
+
+    public function test_only_penanggung_jawab_sees_the_proposal_table_on_the_dosen_dashboard(): void
+    {
+        $this->withoutVite();
+
+        $penanggungJawab = User::create([
+            'name' => 'Penanggung Jawab',
+            'role' => 'Dosen Penanggung Jawab',
+        ]);
+        $pengusul = User::create([
+            'name' => 'Dosen Pengusul',
+            'role' => 'Dosen Pengusul',
+        ]);
+
+        $this->actingAs($penanggungJawab)
+            ->get(route('dosen.dashboard'))
+            ->assertOk()
+            ->assertSee('Daftar Seluruh Proposal (Penanggung Jawab)')
+            ->assertSee('Jenis Kegiatan')
+            ->assertSee('const endpointUrl =', false)
+            ->assertDontSee('admin/rekapitulasi/detail');
+
+        $this->actingAs($pengusul)
+            ->get(route('dosen.dashboard'))
+            ->assertOk()
+            ->assertDontSee('Daftar Seluruh Proposal (Penanggung Jawab)');
     }
 
     public function test_regular_proposer_cannot_access_the_all_proposals_endpoint(): void

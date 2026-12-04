@@ -327,7 +327,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label mb-1">Peran Personil</label>
-                        <input type="text" class="form-control bg-light" id="peran_dosen_form" readonly>
+                        <input type="text" class="form-control bg-light" id="peran_dosen_form" value="Anggota" readonly>
                     </div>
                     <div class="d-flex justify-content-end mb-4 align-items-center">
                         <button class="btn btn-success" type="button" id="btnTambahDosen">Tambahkan Anggota</button>
@@ -405,7 +405,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label mb-1">Peran Personil</label>
-                        <input type="text" class="form-control bg-light" id="peran_mhs_form" readonly>
+                        <input type="text" class="form-control bg-light" id="peran_mhs_form" value="Anggota" readonly>
                     </div>
                     <button type="button" class="btn btn-success float-end mb-3" id="btnTambahMhs">Tambahkan Mahasiswa</button>
                     <table class="table table-bordered">
@@ -729,6 +729,231 @@
                 'Masukkan NPM terlebih dahulu.',
                 'Data mahasiswa tidak ditemukan.'
             );
+
+            const fakultasDosen = document.getElementById('fakultas_dosen_form');
+            const prodiDosen = document.getElementById('prodi_dosen_form');
+            const dosenTbody = document.getElementById('tabelAnggotaDosen');
+            const tambahDosenButton = document.getElementById('btnTambahDosen');
+            const nidnInput = document.getElementById('nidn_input');
+            const namaDosenInput = document.getElementById('nama_dosen_form');
+            const peranDosenInput = document.getElementById('peran_dosen_form');
+
+            if (peranDosenInput) {
+                peranDosenInput.value = 'Anggota';
+            }
+
+            if (fakultasDosen && prodiDosen) {
+                fakultasDosen.addEventListener('change', function() {
+                    const selectedOption = this.options[this.selectedIndex];
+                    const prodis = JSON.parse(selectedOption.dataset.prodis || '[]');
+
+                    prodiDosen.replaceChildren();
+
+                    if (prodis.length === 0) {
+                        prodiDosen.add(new Option('-- Tidak ada program studi --', ''));
+                        prodiDosen.disabled = true;
+                        return;
+                    }
+
+                    if (prodis.length > 1) {
+                        prodiDosen.add(new Option('-- Pilih Program Studi --', ''));
+                    }
+
+                    prodis.forEach((prodi) => {
+                        prodiDosen.add(new Option(prodi.nama, prodi.nama));
+                    });
+
+                    prodiDosen.disabled = false;
+                });
+            }
+
+            if (dosenTbody && tambahDosenButton && nidnInput && namaDosenInput && fakultasDosen && prodiDosen && peranDosenInput) {
+                const renumberDosenRows = () => {
+                    dosenTbody.querySelectorAll('.row-number').forEach((cell, index) => {
+                        cell.textContent = index + 1;
+                    });
+                };
+
+                const nextDosenIndex = () => {
+                    let highestIndex = -1;
+
+                    dosenTbody.querySelectorAll('input[name^="anggota_dosen["]').forEach((input) => {
+                        const match = input.name.match(/^anggota_dosen\[(\d+)\]/);
+                        if (match) {
+                            highestIndex = Math.max(highestIndex, Number(match[1]));
+                        }
+                    });
+
+                    return highestIndex + 1;
+                };
+
+                tambahDosenButton.addEventListener('click', function() {
+                    const nidn = nidnInput.value.trim();
+                    const nama = namaDosenInput.value.trim();
+                    const fakultas = fakultasDosen.value;
+                    const prodi = prodiDosen.value;
+
+                    if (!nidn || !nama || !fakultas || !prodi) {
+                        notifyRight('Periksa identitas dosen dan pilih fakultas serta program studi.', 'danger');
+                        return;
+                    }
+
+                    const existingNidn = Array.from(dosenTbody.querySelectorAll('input[name$="[nidn]"]'))
+                        .some((input) => input.value === nidn);
+                    if (existingNidn) {
+                        notifyRight('Dosen tersebut sudah ditambahkan.', 'warning');
+                        return;
+                    }
+
+                    const index = nextDosenIndex();
+                    const peran = peranDosenInput.value.trim();
+                    const row = dosenTbody.insertRow();
+                    const numberCell = row.insertCell();
+                    numberCell.className = 'text-center row-number';
+                    numberCell.textContent = dosenTbody.rows.length;
+
+                    const identityCell = row.insertCell();
+                    const nameElement = document.createElement('strong');
+                    nameElement.textContent = nama;
+                    const nidnElement = document.createElement('small');
+                    nidnElement.textContent = nidn;
+                    identityCell.append(nameElement, document.createElement('br'), nidnElement);
+
+                    [
+                        ['nidn', nidn],
+                        ['nama', nama],
+                        ['fakultas_dosen', fakultas],
+                        ['prodi_dosen', prodi],
+                        ['peran', peran],
+                    ].forEach(([field, value]) => {
+                        const input = document.createElement('input');
+                        input.type = 'hidden';
+                        input.name = `anggota_dosen[${index}][${field}]`;
+                        input.value = value;
+                        identityCell.appendChild(input);
+                    });
+
+                    row.insertCell().textContent = fakultas;
+                    row.insertCell().textContent = prodi;
+                    const roleCell = row.insertCell();
+                    const roleText = document.createElement('div');
+                    roleText.className = 'role-text';
+                    roleText.textContent = peran;
+                    roleCell.appendChild(roleText);
+
+                    const actionCell = row.insertCell();
+                    actionCell.className = 'text-center';
+                    const removeButton = document.createElement('button');
+                    removeButton.type = 'button';
+                    removeButton.className = 'btn btn-danger btn-sm remove-row';
+                    removeButton.textContent = 'Hapus';
+                    removeButton.addEventListener('click', () => {
+                        row.remove();
+                        renumberDosenRows();
+                    });
+                    actionCell.appendChild(removeButton);
+
+                    nidnInput.value = '';
+                    namaDosenInput.value = '';
+                    nidnInput.focus();
+                });
+            }
+
+            const mhsTbody = document.getElementById('tabelAnggotaMhs');
+            const tambahMhsButton = document.getElementById('btnTambahMhs');
+            const npmInput = document.getElementById('npm_input');
+            const namaMhsInput = document.getElementById('nama_mhs_form');
+            const prodiMhs = document.getElementById('prodi_mhs_form');
+            const peranMhsInput = document.getElementById('peran_mhs_form');
+
+            if (mhsTbody && tambahMhsButton && npmInput && namaMhsInput && prodiMhs && peranMhsInput) {
+                const renumberMhsRows = () => {
+                    mhsTbody.querySelectorAll('.row-number').forEach((cell, index) => {
+                        cell.textContent = index + 1;
+                    });
+                };
+
+                const nextMhsIndex = () => {
+                    let highestIndex = -1;
+
+                    mhsTbody.querySelectorAll('input[name^="anggota_mhs["]').forEach((input) => {
+                        const match = input.name.match(/^anggota_mhs\[(\d+)\]/);
+                        if (match) {
+                            highestIndex = Math.max(highestIndex, Number(match[1]));
+                        }
+                    });
+
+                    return highestIndex + 1;
+                };
+
+                tambahMhsButton.addEventListener('click', function() {
+                    const npm = npmInput.value.trim();
+                    const nama = namaMhsInput.value.trim();
+                    const prodi = prodiMhs.value;
+                    const peran = peranMhsInput.value.trim();
+
+                    if (!npm || !nama || !prodi || !peran) {
+                        notifyRight('Periksa identitas mahasiswa dan pilih program studi.', 'danger');
+                        return;
+                    }
+
+                    const existingNpm = Array.from(mhsTbody.querySelectorAll('input[name$="[npm]"]'))
+                        .some((input) => input.value === npm);
+                    if (existingNpm) {
+                        notifyRight('Mahasiswa tersebut sudah ditambahkan.', 'warning');
+                        return;
+                    }
+
+                    const index = nextMhsIndex();
+                    const row = mhsTbody.insertRow();
+                    const numberCell = row.insertCell();
+                    numberCell.className = 'text-center row-number';
+                    numberCell.textContent = mhsTbody.rows.length;
+
+                    const identityCell = row.insertCell();
+                    const nameElement = document.createElement('strong');
+                    nameElement.textContent = nama;
+                    const npmElement = document.createElement('small');
+                    npmElement.textContent = npm;
+                    identityCell.append(nameElement, document.createElement('br'), npmElement);
+
+                    [
+                        ['npm', npm],
+                        ['nama', nama],
+                        ['prodi', prodi],
+                        ['peran', peran],
+                    ].forEach(([field, value]) => {
+                        const input = document.createElement('input');
+                        input.type = 'hidden';
+                        input.name = `anggota_mhs[${index}][${field}]`;
+                        input.value = value;
+                        identityCell.appendChild(input);
+                    });
+
+                    row.insertCell().textContent = prodi;
+                    const roleCell = row.insertCell();
+                    const roleText = document.createElement('div');
+                    roleText.className = 'role-text';
+                    roleText.textContent = peran;
+                    roleCell.appendChild(roleText);
+
+                    const actionCell = row.insertCell();
+                    actionCell.className = 'text-center';
+                    const removeButton = document.createElement('button');
+                    removeButton.type = 'button';
+                    removeButton.className = 'btn btn-danger btn-sm remove-row';
+                    removeButton.textContent = 'Hapus';
+                    removeButton.addEventListener('click', () => {
+                        row.remove();
+                        renumberMhsRows();
+                    });
+                    actionCell.appendChild(removeButton);
+
+                    npmInput.value = '';
+                    namaMhsInput.value = '';
+                    npmInput.focus();
+                });
+            }
         });
     </script>
 @endsection

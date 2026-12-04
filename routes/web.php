@@ -25,6 +25,7 @@ use App\Http\Controllers\Admin\AdminListStatistikController;
 use App\Http\Controllers\Admin\AdminUploadPanduanController;
 use App\Http\Controllers\Admin\AdminDetailProposalController;
 use App\Http\Controllers\Admin\AdminCustomizationController;
+use App\Http\Controllers\Admin\AdminAnnouncementController;
 
 // --- DOSEN ---
 use App\Http\Controllers\Dosen\DosenDashboardController;
@@ -143,6 +144,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])
             ->middleware('role:Admin')
             ->name('dashboard');
+        Route::get('/pengumuman', [AdminAnnouncementController::class, 'index'])
+            ->middleware('role:Admin')
+            ->name('announcements.index');
 
         Route::get('/rekapitulasi/detail/{id}', [AdminDetailProposalController::class, 'show'])->name('rekapitulasi.detail');
 
