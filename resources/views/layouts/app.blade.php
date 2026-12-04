@@ -11,6 +11,7 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="icon" href="{{ asset('images/cropped_circle_sipengmas.png') }}" type="image/png">
@@ -244,28 +245,29 @@
         document.addEventListener("DOMContentLoaded", function() {
             const userIdMeta = document.querySelector('meta[name="user-id"]');
 
-            if (userIdMeta && window.Echo) {
+            if (userIdMeta && window.EchoReady) {
                 const userId = userIdMeta.getAttribute('content');
 
-                window.Echo.leave(`App.Models.User.${userId}`);
+                window.EchoReady.then((echo) => {
+                    echo.leave(`App.Models.User.${userId}`);
 
-                window.Echo.private(`App.Models.User.${userId}`)
-                    .notification((notification) => {
-                        console.log("Realtime Notif:", notification);
+                    echo.private(`App.Models.User.${userId}`)
+                        .notification((notification) => {
+                            console.log("Realtime Notif:", notification);
 
-                        const notifBadge = document.getElementById('notif-badge');
-                        if (notifBadge) {
-                            notifBadge.classList.remove('d-none');
-                            let currentCount = parseInt(notifBadge.innerText);
-                            if (isNaN(currentCount)) currentCount = 0;
-                            notifBadge.innerText = currentCount + 1;
-                        }
+                            const notifBadge = document.getElementById('notif-badge');
+                            if (notifBadge) {
+                                notifBadge.classList.remove('d-none');
+                                let currentCount = parseInt(notifBadge.innerText);
+                                if (isNaN(currentCount)) currentCount = 0;
+                                notifBadge.innerText = currentCount + 1;
+                            }
 
-                        const notifList = document.getElementById('notification-list');
-                        const noMsg = document.getElementById('no-notif-msg');
-                        if (noMsg) noMsg.style.display = 'none';
+                            const notifList = document.getElementById('notification-list');
+                            const noMsg = document.getElementById('no-notif-msg');
+                            if (noMsg) noMsg.style.display = 'none';
 
-                        const newHtml = `
+                            const newHtml = `
                             <li class="bg-light">
                                 <a href="${notification.url}?read_id=${notification.id}" class="dropdown-item d-flex align-items-start gap-2 py-2">
                                     <div class="bg-success bg-opacity-10 p-2 rounded-circle">
@@ -281,13 +283,16 @@
                             <li><hr class="dropdown-divider"></li>
                         `;
 
-                        if (notifList) {
-                            const header = notifList.querySelector('.dropdown-header');
-                            if (header) header.insertAdjacentHTML('afterend', newHtml);
-                        }
+                            if (notifList) {
+                                const header = notifList.querySelector('.dropdown-header');
+                                if (header) header.insertAdjacentHTML('afterend', newHtml);
+                            }
 
-                        showRealtimeToast(notification.title, notification.message);
-                    });
+                            showRealtimeToast(notification.title, notification.message);
+                        });
+                }).catch((error) => {
+                    console.error('Gagal memuat notifikasi realtime.', error);
+                });
             }
         });
 

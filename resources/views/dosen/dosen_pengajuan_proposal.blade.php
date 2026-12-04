@@ -7,7 +7,7 @@
         $userHasSignature = !empty(Auth::user()->tanda_tangan);
     @endphp
 
-    <div id="floating-alert-container"
+    <div id="proposal-alert-container" aria-live="polite" aria-atomic="false"
         style="position: fixed; top: 20px; right: 20px; z-index: 9999; min-width: 300px; max-width: 400px;">
     </div>
 
@@ -60,23 +60,18 @@
 
     <div class="container">
         @if (session('error'))
-            <script>
-                document.addEventListener('DOMContentLoaded', function() {
-                    if (typeof showFloatingAlert === 'function') {
-                        showFloatingAlert(@json(session('error')), 'danger');
-                    }
-                });
-            </script>
+            <div class="alert alert-danger" role="alert">{{ session('error') }}</div>
         @endif
 
         @if ($errors->any())
-            <script>
-                document.addEventListener('DOMContentLoaded', function() {
-                    if (typeof showFloatingAlert === 'function') {
-                        showFloatingAlert("Terdapat kolom yang belum diisi atau salah. Mohon periksa kembali.", 'danger');
-                    }
-                });
-            </script>
+            <div class="alert alert-danger" role="alert">
+                Terdapat kolom yang belum diisi atau salah. Mohon periksa kembali.
+                <ul class="mb-0 mt-2">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
         @endif
 
         <h1 class="mb-4 ms-4" style="font-weight: 600">Form Pengajuan Proposal</h1>
@@ -107,28 +102,6 @@
                             <label class="form-label fw-bold">Skema yang Dipilih</label>
                             <input type="text" class="form-control bg-light" value="{{ $namaSkema }}" disabled>
                             <input type="hidden" name="skema" value="{{ $skemaId }}">
-                        </div>
-
-                        <div class="col-md-12">
-                            <label for="jenis_kegiatan_id" class="form-label fw-bold">
-                                Jenis Kegiatan <span class="text-danger">*</span>
-                            </label>
-                            <select required class="form-select @error('jenis_kegiatan_id') is-invalid @enderror"
-                                name="jenis_kegiatan_id" id="jenis_kegiatan_id">
-                                <option value="" selected disabled>-- Pilih Jenis Kegiatan --</option>
-                                @if (isset($jenisKegiatan) && count($jenisKegiatan) > 0)
-                                    @foreach ($jenisKegiatan as $jenis)
-                                        <option value="{{ $jenis->id }}" {{ old('jenis_kegiatan_id') == $jenis->id ? 'selected' : '' }}>
-                                            {{ $jenis->nama }}
-                                        </option>
-                                    @endforeach
-                                @else
-                                    <option value="" disabled>Tidak ada jenis kegiatan aktif</option>
-                                @endif
-                            </select>
-                            <div class="invalid-feedback">
-                                @error('jenis_kegiatan_id') {{ $message }} @else Jenis kegiatan wajib dipilih. @enderror
-                            </div>
                         </div>
                     </div>
                 </div>
@@ -174,6 +147,33 @@
                     </div>
 
                     <div class="mb-3">
+                        <label for="jenis_kegiatan_id" class="form-label fw-bold">
+                            Jenis Kegiatan <span class="text-danger">*</span>
+                        </label>
+                        <select required class="form-select @error('jenis_kegiatan_id') is-invalid @enderror"
+                            name="jenis_kegiatan_id" id="jenis_kegiatan_id">
+                            <option value="" disabled {{ old('jenis_kegiatan_id') ? '' : 'selected' }}>
+                                -- Pilih Jenis Kegiatan --
+                            </option>
+                            @forelse ($jenisKegiatan as $jenis)
+                                <option value="{{ $jenis->id }}"
+                                    {{ old('jenis_kegiatan_id') == $jenis->id ? 'selected' : '' }}>
+                                    {{ $jenis->nama }}
+                                </option>
+                            @empty
+                                <option value="" disabled>Tidak ada jenis kegiatan aktif</option>
+                            @endforelse
+                        </select>
+                        <div class="invalid-feedback">
+                            @error('jenis_kegiatan_id')
+                                {{ $message }}
+                            @else
+                                Jenis kegiatan wajib dipilih.
+                            @enderror
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
                         <div class="d-flex justify-content-between align-items-center">
                             <label for="abstrak" class="form-label">Abstrak <span class="text-danger">*</span></label>
                             <small id="abstrak-counter" class="form-text text-muted">0/500</small>
@@ -187,15 +187,51 @@
 
                     <div class="mb-3">
                         <div class="d-flex justify-content-between align-items-center">
-                            <label for="keyword" class="form-label">Keyword <span class="text-danger">*</span></label>
+                            <label for="keyword-entry" class="form-label">Keyword <span class="text-danger">*</span></label>
                             <small id="keyword-counter" class="form-text text-muted">0/150</small>
                         </div>
-                        <textarea required class="form-control @error('keyword') is-invalid @enderror" name="keyword" id="keyword"
-                            rows="2" maxlength="150">{{ old('keyword') }}</textarea>
-                        <div class="invalid-feedback">
-                            @error('keyword') {{ $message }} @else Keyword wajib diisi. @enderror
+                        <div id="keyword-input-shell"
+                            class="keyword-input-shell d-flex flex-wrap align-items-center gap-2 border rounded p-2 {{ $errors->has('keyword') ? 'border-danger' : 'border-secondary' }}">
+                            <div id="keyword-tags" class="d-flex flex-wrap gap-2" role="list"
+                                aria-label="Keyword yang dipilih"></div>
+                            <input type="text" class="form-control keyword-entry border-0 shadow-none px-1"
+                                id="keyword-entry" autocomplete="off" aria-describedby="keyword-help keyword-client-error"
+                                aria-invalid="{{ $errors->has('keyword') ? 'true' : 'false' }}">
                         </div>
+                        <input type="hidden" name="keyword" id="keyword" value="{{ old('keyword') }}">
+                        <div id="keyword-help" class="form-text">Ketik keyword lalu tekan Enter untuk menambahkannya.</div>
+                        <div id="keyword-client-error" class="small text-danger mt-1" role="alert" hidden></div>
+                        @error('keyword')
+                            <div id="keyword-server-error" class="invalid-feedback d-block">{{ $message }}</div>
+                        @enderror
                     </div>
+                    <style>
+                        .keyword-input-shell {
+                            min-height: 48px;
+                        }
+
+                        .keyword-input-shell:focus-within {
+                            border-color: #198754 !important;
+                            box-shadow: 0 0 0 .2rem rgba(25, 135, 84, .15);
+                        }
+
+                        .keyword-chip {
+                            border-radius: 50px;
+                        }
+
+                        .keyword-chip-remove {
+                            border: 0;
+                            padding: 0;
+                            background: transparent;
+                            color: inherit;
+                            line-height: 1;
+                        }
+
+                        .keyword-entry {
+                            flex: 1 1 12rem;
+                            min-width: 8rem;
+                        }
+                    </style>
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
@@ -327,7 +363,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label mb-1">Peran Personil</label>
-                        <input type="text" class="form-control bg-light" id="peran_dosen_form" value="Anggota" readonly>
+                        <input type="text" class="form-control bg-light" id="peran_dosen_form" readonly>
                     </div>
                     <div class="d-flex justify-content-end mb-4 align-items-center">
                         <button class="btn btn-success" type="button" id="btnTambahDosen">Tambahkan Anggota</button>
@@ -368,6 +404,7 @@
                             @endif
                         </tbody>
                     </table>
+                    <div id="validation-anggota-dosen" class="invalid-feedback" role="alert"></div>
                 </div>
             </div>
 
@@ -405,7 +442,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label mb-1">Peran Personil</label>
-                        <input type="text" class="form-control bg-light" id="peran_mhs_form" value="Anggota" readonly>
+                        <input type="text" class="form-control bg-light" id="peran_mhs_form" readonly>
                     </div>
                     <button type="button" class="btn btn-success float-end mb-3" id="btnTambahMhs">Tambahkan Mahasiswa</button>
                     <table class="table table-bordered">
@@ -441,6 +478,7 @@
                             @endif
                         </tbody>
                     </table>
+                    <div id="validation-anggota-mhs" class="invalid-feedback" role="alert"></div>
                 </div>
             </div>
 
@@ -578,8 +616,19 @@
                 </div>
             </div>
 
-            <div class="d-grid gap-2 mb-5">
-                <button type="submit" class="btn btn-primary btn-lg fw-bold">Ajukan Proposal Sekarang</button>
+            <div class="d-flex justify-content-end mb-5">
+                <button type="submit" class="btn btn-primary d-flex align-items-center gap-2" id="btnSubmitProposal">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+                        class="bi bi-send-fill" viewBox="0 0 16 16" aria-hidden="true">
+                        <path
+                            d="M15.964.686a.5.5 0 0 0-.65-.65L.767 5.855H.766l-.452.18a.5.5 0 0 0-.082.887l.41.26.001.002 4.995 3.178 3.178 4.995.002.002.26.41a.5.5 0 0 0 .886-.083l6-15Zm-1.833 1.89L6.637 10.07l-.215-.338a.5.5 0 0 0-.154-.154l-.338-.215 7.494-7.494 1.178-.471-.47 1.178Z" />
+                    </svg>
+                    <span id="btnSubmitProposalText">Ajukan Proposal Pengabdian</span>
+                    <span id="btnSubmitProposalLoader" class="d-none">
+                        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                        Memproses...
+                    </span>
+                </button>
             </div>
         </form>
     </div>
@@ -587,12 +636,7 @@
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             function notifyRight(message, type = 'danger') {
-                if (typeof window.showFloatingAlert === 'function') {
-                    window.showFloatingAlert(message, type);
-                    return;
-                }
-
-                const container = document.getElementById('floating-alert-container');
+                const container = document.getElementById('proposal-alert-container');
                 if (!container) {
                     alert(message);
                     return;
@@ -601,13 +645,20 @@
                 const alertEl = document.createElement('div');
                 alertEl.className = `alert alert-${type} alert-dismissible fade show shadow-sm mb-2`;
                 alertEl.setAttribute('role', 'alert');
-                alertEl.innerHTML = `
-                    <div class="d-flex align-items-center">
-                        <i class="bi ${type === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'} me-2"></i>
-                        <div>${message}</div>
-                    </div>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                `;
+                const content = document.createElement('div');
+                content.className = 'd-flex align-items-center';
+                const icon = document.createElement('i');
+                icon.className = `bi ${type === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'} me-2`;
+                const text = document.createElement('div');
+                text.textContent = message;
+                content.append(icon, text);
+
+                const closeButton = document.createElement('button');
+                closeButton.type = 'button';
+                closeButton.className = 'btn-close';
+                closeButton.setAttribute('aria-label', 'Tutup');
+                closeButton.addEventListener('click', () => alertEl.remove());
+                alertEl.append(content, closeButton);
 
                 container.appendChild(alertEl);
 
@@ -616,6 +667,326 @@
                     setTimeout(() => alertEl.remove(), 200);
                 }, 4000);
             }
+
+            const keywordField = document.getElementById('keyword');
+            const keywordEntry = document.getElementById('keyword-entry');
+            const keywordTagsContainer = document.getElementById('keyword-tags');
+            const keywordInputShell = document.getElementById('keyword-input-shell');
+            const keywordCounter = document.getElementById('keyword-counter');
+            const keywordClientError = document.getElementById('keyword-client-error');
+            const keywordServerError = document.getElementById('keyword-server-error');
+            const keywordLimit = 150;
+            const initialKeywordValue = keywordField.value.trim();
+            let keywordValues = initialKeywordValue
+                ? initialKeywordValue.split(',').map((keyword) => keyword.trim()).filter(Boolean)
+                : [];
+            keywordValues = keywordValues.filter((keyword, index, values) => values.findIndex((value) =>
+                value.toLocaleLowerCase() === keyword.toLocaleLowerCase()) === index);
+
+            if (keywordValues.join(', ').length > keywordLimit) {
+                keywordValues = initialKeywordValue ? [initialKeywordValue] : [];
+            }
+
+            const serializeKeywords = (values = keywordValues) => values.join(', ');
+
+            const updateKeywordState = () => {
+                const serialized = serializeKeywords();
+                const pending = keywordEntry.value.trim();
+                const pendingKeywords = pending ? pending.split(',').map((keyword) => keyword.trim()).filter(Boolean) : [];
+                const pendingLength = pendingKeywords.length
+                    ? (keywordValues.length ? 2 : 0) + pendingKeywords.join(', ').length
+                    : 0;
+
+                keywordField.value = serialized;
+                keywordCounter.textContent = `${serialized.length + pendingLength}/${keywordLimit}`;
+                keywordEntry.maxLength = Math.max(0, keywordLimit - serialized.length - (keywordValues.length ? 2 : 0));
+            };
+
+            const showKeywordError = (message) => {
+                keywordClientError.textContent = message;
+                keywordClientError.hidden = !message;
+                if (!message) keywordServerError?.remove();
+                keywordEntry.setAttribute('aria-invalid', message ? 'true' : 'false');
+                keywordInputShell.classList.toggle('border-danger', Boolean(message));
+                keywordInputShell.classList.toggle('border-secondary', !message);
+            };
+
+            const renderKeywordTags = () => {
+                keywordTagsContainer.replaceChildren();
+
+                keywordValues.forEach((keyword, index) => {
+                    const chip = document.createElement('span');
+                    chip.className = 'keyword-chip badge bg-success text-white d-inline-flex align-items-center gap-2 px-3 py-2';
+                    chip.setAttribute('role', 'listitem');
+
+                    const label = document.createElement('span');
+                    label.textContent = keyword;
+
+                    const removeButton = document.createElement('button');
+                    removeButton.type = 'button';
+                    removeButton.className = 'keyword-chip-remove';
+                    removeButton.setAttribute('aria-label', `Hapus keyword ${keyword}`);
+                    removeButton.textContent = '×';
+                    removeButton.addEventListener('click', () => {
+                        keywordValues.splice(index, 1);
+                        showKeywordError('');
+                        renderKeywordTags();
+                        updateKeywordState();
+                        keywordEntry.focus();
+                    });
+
+                    chip.append(label, removeButton);
+                    keywordTagsContainer.appendChild(chip);
+                });
+            };
+
+            const commitPendingKeyword = () => {
+                const pending = keywordEntry.value.trim();
+                if (!pending) return true;
+
+                const existing = new Set(keywordValues.map((keyword) => keyword.toLocaleLowerCase()));
+                const additions = pending.split(',').map((keyword) => keyword.trim()).filter(Boolean)
+                    .filter((keyword) => {
+                        const normalized = keyword.toLocaleLowerCase();
+                        if (existing.has(normalized)) return false;
+                        existing.add(normalized);
+                        return true;
+                    });
+
+                if (!additions.length) {
+                    keywordEntry.value = '';
+                    showKeywordError('Keyword tersebut sudah ditambahkan.');
+                    updateKeywordState();
+                    return true;
+                }
+
+                const nextValues = [...keywordValues, ...additions];
+                if (serializeKeywords(nextValues).length > keywordLimit) {
+                    showKeywordError('Total keyword maksimal 150 karakter.');
+                    return false;
+                }
+
+                keywordValues = nextValues;
+                keywordEntry.value = '';
+                showKeywordError('');
+                renderKeywordTags();
+                updateKeywordState();
+                return true;
+            };
+
+            keywordEntry.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    commitPendingKeyword();
+                }
+            });
+            keywordEntry.addEventListener('input', () => {
+                showKeywordError('');
+                updateKeywordState();
+            });
+            keywordInputShell.addEventListener('click', (event) => {
+                if (!event.target.closest('.keyword-chip-remove')) keywordEntry.focus();
+            });
+            renderKeywordTags();
+            updateKeywordState();
+
+            const proposalForm = document.getElementById('formPengajuan');
+            const submitButton = document.getElementById('btnSubmitProposal');
+            const submitButtonText = document.getElementById('btnSubmitProposalText');
+            const submitButtonLoader = document.getElementById('btnSubmitProposalLoader');
+            let isSubmitting = false;
+            let submissionSucceeded = false;
+            const validationFeedbackOriginals = new WeakMap();
+
+            const clearMemberValidation = (group) => {
+                const feedback = document.getElementById(`validation-anggota-${group}`);
+                if (!feedback) return;
+                feedback.textContent = '';
+                feedback.classList.remove('d-block');
+            };
+
+            const getFieldControl = (fieldName) => {
+                if (fieldName === 'keyword') return keywordEntry;
+
+                const [root, ...nested] = fieldName.split('.');
+                const inputName = root + nested.map((part) => `[${part}]`).join('');
+                return Array.from(proposalForm.elements).find((element) => element.name === inputName) || null;
+            };
+
+            const getVisibleFieldControl = (fieldName) => {
+                const control = getFieldControl(fieldName);
+                if (!control || control.type !== 'hidden') return control;
+                return control.previousElementSibling || control.parentElement.querySelector('.form-control');
+            };
+
+            const clearValidationForField = (fieldName) => {
+                const control = getVisibleFieldControl(fieldName);
+                if (!control) return;
+
+                if (control.dataset.ajaxValidationField) {
+                    control.classList.remove('is-invalid');
+                    control.removeAttribute('data-ajax-validation-field');
+                    if (control.id === 'keyword-entry') {
+                        control.setAttribute('aria-invalid', 'false');
+                    } else {
+                        control.removeAttribute('aria-invalid');
+                    }
+                }
+
+                const wrapper = control.closest('.mb-3') || control.closest('.col-md-6') || control.parentElement;
+                wrapper.querySelectorAll('.invalid-feedback').forEach((feedback) => {
+                    if (feedback.classList.contains('ajax-validation-feedback')) {
+                        feedback.remove();
+                        return;
+                    }
+                    const original = validationFeedbackOriginals.get(feedback);
+                    if (!original) return;
+                    feedback.innerHTML = original.html;
+                    feedback.className = original.className;
+                    validationFeedbackOriginals.delete(feedback);
+                });
+            };
+
+            const clearAjaxValidationErrors = () => {
+                proposalForm.querySelectorAll('[data-ajax-validation-field]').forEach((control) => {
+                    control.classList.remove('is-invalid');
+                    control.removeAttribute('data-ajax-validation-field');
+                    if (control.id === 'keyword-entry') {
+                        control.setAttribute('aria-invalid', 'false');
+                    } else {
+                        control.removeAttribute('aria-invalid');
+                    }
+                });
+                proposalForm.querySelectorAll('.ajax-validation-feedback').forEach((feedback) => feedback.remove());
+                proposalForm.querySelectorAll('.invalid-feedback').forEach((feedback) => {
+                    const original = validationFeedbackOriginals.get(feedback);
+                    if (!original) return;
+                    feedback.innerHTML = original.html;
+                    feedback.className = original.className;
+                    validationFeedbackOriginals.delete(feedback);
+                });
+                clearMemberValidation('dosen');
+                clearMemberValidation('mhs');
+            };
+
+            const displayValidationErrors = (errors) => {
+                const memberErrors = { dosen: [], mhs: [] };
+                let firstErrorElement = null;
+
+                Object.entries(errors).forEach(([fieldName, messages]) => {
+                    const message = (Array.isArray(messages) ? messages : [messages]).join(' ');
+                    if (fieldName === 'anggota_dosen' || fieldName.startsWith('anggota_dosen.')) {
+                        memberErrors.dosen.push(message);
+                        return;
+                    }
+                    if (fieldName === 'anggota_mhs' || fieldName.startsWith('anggota_mhs.')) {
+                        memberErrors.mhs.push(message);
+                        return;
+                    }
+
+                    const control = getVisibleFieldControl(fieldName);
+                    if (!control) return;
+
+                    control.classList.add('is-invalid');
+                    control.setAttribute('aria-invalid', 'true');
+                    control.dataset.ajaxValidationField = 'true';
+                    const wrapper = control.closest('.mb-3') || control.closest('.col-md-6') || control.parentElement;
+                    let feedback = wrapper.querySelector('.invalid-feedback');
+
+                    if (!feedback) {
+                        feedback = document.createElement('div');
+                        feedback.className = 'invalid-feedback d-block ajax-validation-feedback';
+                        wrapper.appendChild(feedback);
+                    } else if (!validationFeedbackOriginals.has(feedback)) {
+                        validationFeedbackOriginals.set(feedback, {
+                            html: feedback.innerHTML,
+                            className: feedback.className,
+                        });
+                    }
+
+                    feedback.textContent = message;
+                    feedback.classList.add('d-block');
+                    firstErrorElement ||= control;
+                });
+
+                ['dosen', 'mhs'].forEach((group) => {
+                    if (!memberErrors[group].length) return;
+
+                    const feedback = document.getElementById(`validation-anggota-${group}`);
+                    feedback.textContent = [...new Set(memberErrors[group])].join(' ');
+                    feedback.classList.add('d-block');
+                    feedback.tabIndex = -1;
+                    firstErrorElement ||= feedback;
+                });
+
+                return firstErrorElement;
+            };
+
+            proposalForm.addEventListener('input', (event) => {
+                const control = event.target;
+                const fieldName = control.id === 'keyword-entry' ? 'keyword' : control.name;
+                if (fieldName) clearValidationForField(fieldName);
+            });
+            proposalForm.addEventListener('change', (event) => {
+                if (event.target.name) clearValidationForField(event.target.name);
+            });
+
+            proposalForm?.addEventListener('submit', async function(event) {
+                event.preventDefault();
+                if (isSubmitting) return;
+                if (!commitPendingKeyword()) {
+                    keywordEntry.focus();
+                    return;
+                }
+
+                isSubmitting = true;
+                const originalLabel = submitButtonText.textContent;
+                submitButton.disabled = true;
+                submitButtonText.textContent = 'Mengirim pengajuan...';
+                submitButtonLoader.classList.remove('d-none');
+
+                try {
+                    const response = await fetch(proposalForm.action, {
+                        method: 'POST',
+                        body: new FormData(proposalForm),
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        credentials: 'same-origin',
+                    });
+                    const payload = await response.json().catch(() => ({}));
+
+                    if (response.ok && payload.success && payload.redirect) {
+                        submissionSucceeded = true;
+                        window.location.assign(payload.redirect);
+                        return;
+                    }
+
+                    if (payload.errors && typeof payload.errors === 'object') {
+                        clearAjaxValidationErrors();
+                        const firstError = displayValidationErrors(payload.errors);
+                        if (firstError) {
+                            firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            firstError.focus?.({ preventScroll: true });
+                        } else {
+                            notifyRight('Beberapa isian belum sesuai. Periksa kembali formulir.', 'danger');
+                        }
+                    } else {
+                        const message = payload.message || `Pengajuan gagal dikirim (HTTP ${response.status}). Data formulir tetap tersedia.`;
+                        notifyRight(message, 'danger');
+                    }
+                } catch (error) {
+                    notifyRight('Gagal menghubungi server. Data formulir tetap tersedia; periksa koneksi lalu coba lagi.', 'danger');
+                } finally {
+                    if (!submissionSucceeded) {
+                        isSubmitting = false;
+                        submitButton.disabled = false;
+                        submitButtonText.textContent = originalLabel;
+                        submitButtonLoader.classList.add('d-none');
+                    }
+                }
+            });
 
             const rabInputs = document.querySelectorAll('.rab-item');
             const totalDisplay = document.getElementById('total_anggaran_display');
@@ -697,12 +1068,10 @@
                             namaTarget.value = data.nama;
                             notifyRight(`Data ditemukan: ${data.nama}`, 'success');
                         } else {
-                            namaTarget.value = '';
                             notifyRight(data.message || `${msgGagal} (status ${res.status})`, 'danger');
                         }
                     } catch (err) {
-                        namaTarget.value = '';
-                        notifyRight('Gagal menghubungi server saat mengecek data.', 'danger');
+                        notifyRight('Gagal menghubungi server saat mengecek data. Isian formulir tetap tersedia.', 'danger');
                     } finally {
                         btn.disabled = false;
                         btn.textContent = labelAwal;
@@ -730,17 +1099,61 @@
                 'Data mahasiswa tidak ditemukan.'
             );
 
+            const dosenTbody = document.getElementById('tabelAnggotaDosen');
+            const mhsTbody = document.getElementById('tabelAnggotaMhs');
+            const peranDosenInput = document.getElementById('peran_dosen_form');
+            const peranMhsInput = document.getElementById('peran_mhs_form');
+
+            const updateMemberRows = (tbody, rolePrefix) => {
+                if (!tbody) return;
+
+                Array.from(tbody.rows).forEach((row, index) => {
+                    const rowNumber = row.querySelector('.row-number');
+                    if (rowNumber) rowNumber.textContent = index + 1;
+
+                    const role = `${rolePrefix} ${index + 1}`;
+                    const roleText = row.querySelector('.role-text');
+                    if (roleText) roleText.textContent = role;
+
+                    row.querySelectorAll('input[type="hidden"]').forEach((input) => {
+                        input.name = input.name.replace(/\[\d+\]/, `[${index}]`);
+                        if (input.name.endsWith('[peran]')) input.value = role;
+                    });
+                });
+            };
+
+            const updateMemberRoleInputs = () => {
+                if (peranDosenInput) {
+                    peranDosenInput.value = `Anggota Pengusul ${dosenTbody.rows.length + 1}`;
+                }
+                if (peranMhsInput) {
+                    peranMhsInput.value = `Anggota Mahasiswa ${mhsTbody.rows.length + 1}`;
+                }
+            };
+
+            updateMemberRows(dosenTbody, 'Anggota Pengusul');
+            updateMemberRows(mhsTbody, 'Anggota Mahasiswa');
+            updateMemberRoleInputs();
+
+            document.addEventListener('click', function(event) {
+                const removeButton = event.target.closest?.('.remove-row');
+                if (!removeButton) return;
+
+                const row = removeButton.closest('tr');
+                const tbody = row?.closest('tbody');
+                if (!row || !tbody || !['tabelAnggotaDosen', 'tabelAnggotaMhs'].includes(tbody.id)) return;
+
+                row.remove();
+                updateMemberRows(tbody, tbody.id === 'tabelAnggotaDosen' ? 'Anggota Pengusul' : 'Anggota Mahasiswa');
+                updateMemberRoleInputs();
+                clearMemberValidation(tbody.id === 'tabelAnggotaDosen' ? 'dosen' : 'mhs');
+            });
+
             const fakultasDosen = document.getElementById('fakultas_dosen_form');
             const prodiDosen = document.getElementById('prodi_dosen_form');
-            const dosenTbody = document.getElementById('tabelAnggotaDosen');
             const tambahDosenButton = document.getElementById('btnTambahDosen');
             const nidnInput = document.getElementById('nidn_input');
             const namaDosenInput = document.getElementById('nama_dosen_form');
-            const peranDosenInput = document.getElementById('peran_dosen_form');
-
-            if (peranDosenInput) {
-                peranDosenInput.value = 'Anggota';
-            }
 
             if (fakultasDosen && prodiDosen) {
                 fakultasDosen.addEventListener('change', function() {
@@ -768,12 +1181,6 @@
             }
 
             if (dosenTbody && tambahDosenButton && nidnInput && namaDosenInput && fakultasDosen && prodiDosen && peranDosenInput) {
-                const renumberDosenRows = () => {
-                    dosenTbody.querySelectorAll('.row-number').forEach((cell, index) => {
-                        cell.textContent = index + 1;
-                    });
-                };
-
                 const nextDosenIndex = () => {
                     let highestIndex = -1;
 
@@ -847,11 +1254,10 @@
                     removeButton.type = 'button';
                     removeButton.className = 'btn btn-danger btn-sm remove-row';
                     removeButton.textContent = 'Hapus';
-                    removeButton.addEventListener('click', () => {
-                        row.remove();
-                        renumberDosenRows();
-                    });
                     actionCell.appendChild(removeButton);
+                    updateMemberRows(dosenTbody, 'Anggota Pengusul');
+                    updateMemberRoleInputs();
+                    clearMemberValidation('dosen');
 
                     nidnInput.value = '';
                     namaDosenInput.value = '';
@@ -859,20 +1265,12 @@
                 });
             }
 
-            const mhsTbody = document.getElementById('tabelAnggotaMhs');
             const tambahMhsButton = document.getElementById('btnTambahMhs');
             const npmInput = document.getElementById('npm_input');
             const namaMhsInput = document.getElementById('nama_mhs_form');
             const prodiMhs = document.getElementById('prodi_mhs_form');
-            const peranMhsInput = document.getElementById('peran_mhs_form');
 
             if (mhsTbody && tambahMhsButton && npmInput && namaMhsInput && prodiMhs && peranMhsInput) {
-                const renumberMhsRows = () => {
-                    mhsTbody.querySelectorAll('.row-number').forEach((cell, index) => {
-                        cell.textContent = index + 1;
-                    });
-                };
-
                 const nextMhsIndex = () => {
                     let highestIndex = -1;
 
@@ -943,11 +1341,10 @@
                     removeButton.type = 'button';
                     removeButton.className = 'btn btn-danger btn-sm remove-row';
                     removeButton.textContent = 'Hapus';
-                    removeButton.addEventListener('click', () => {
-                        row.remove();
-                        renumberMhsRows();
-                    });
                     actionCell.appendChild(removeButton);
+                    updateMemberRows(mhsTbody, 'Anggota Mahasiswa');
+                    updateMemberRoleInputs();
+                    clearMemberValidation('mhs');
 
                     npmInput.value = '';
                     namaMhsInput.value = '';

@@ -40,12 +40,12 @@ class DosenCekAnggotaProposal extends Controller
                 'message' => 'Data tidak ditemukan',
             ]);
         } catch (\Exception $e) {
-            Log::error("Detail Error LDAP: " . $e->getMessage());
+            Log::error('Detail Error LDAP: '.$e->getMessage());
 
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan: ' . $e->getMessage(),
-            ], 500);
+                'message' => 'Server direktori LDAP sedang tidak dapat dihubungi. Coba kembali beberapa saat lagi.',
+            ], 503);
         }
     }
 }

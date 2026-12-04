@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Fakultas;
 use App\Models\JenisKegiatan;
 use App\Models\Prodi;
-use App\Models\Skala;
 use App\Models\Skema;
 
 class DosenPengajuanSkemaDanForm extends Controller
@@ -36,14 +35,18 @@ class DosenPengajuanSkemaDanForm extends Controller
 
     public function showForm($year, $skemaId, $role)
     {
-        $dataFakultas = Fakultas::with('prodis')->get();
-        $skema = Skema::where('is_active', true)
+        $dataFakultas = Fakultas::query()
+            ->select(['id', 'nama'])
+            ->with(['prodis:id,fakultas_id,nama'])
+            ->get();
+        $skema = Skema::query()
+            ->select(['id', 'nama'])
+            ->where('is_active', true)
             ->whereHas('skala', fn ($query) => $query->where('is_active', true))
             ->findOrFail($skemaId);
         $namaSkema = $skema->nama;
-        $prodis = Prodi::all();
-        $skalas = Skala::active()->orderBy('nama')->get();
-        $jenisKegiatan = JenisKegiatan::active()->orderBy('nama')->get();
+        $prodis = Prodi::query()->get(['nama']);
+        $jenisKegiatan = JenisKegiatan::active()->orderBy('nama')->get(['id', 'nama']);
 
         return view('dosen.dosen_pengajuan_proposal', [
             'skemaId' => $skemaId,
@@ -52,7 +55,6 @@ class DosenPengajuanSkemaDanForm extends Controller
             'namaSkema' => $namaSkema,
             'prodis' => $prodis,
             'dataFakultas' => $dataFakultas,
-            'skalas' => $skalas,
             'jenisKegiatan' => $jenisKegiatan,
         ]);
     }

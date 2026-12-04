@@ -1,0 +1,253 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\JenisKegiatan;
+use App\Models\Proposal;
+use App\Models\ProposalCoreIdentitas;
+use App\Models\Skala;
+use App\Models\Skema;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use LdapRecord\Connection;
+use LdapRecord\Container;
+use Mockery;
+use Tests\TestCase;
+
+class ProposalSubmissionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_proposal_form_field_names_are_accepted_by_the_submission_endpoint(): void
+    {
+        [$skema] = $this->createOptions();
+        $user = $this->createDosen();
+
+        $response = $this->actingAs($user)
+            ->postJson(route('dosen.tesproposal.store'), [
+                'tahun_pelaksanaan' => 2026,
+                'skala_pelaksanaan' => 'Prodi',
+                'skema' => $skema->id,
+            ]);
+
+        $response
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['honor', 'kota_pengesahan'])
+            ->assertJsonPath('errors.honor.0', 'Kolom honor wajib diisi.')
+            ->assertJsonPath('errors.kota_pengesahan.0', 'Kolom kota pengesahan wajib diisi.')
+            ->assertJsonMissingPath('errors.honor_output')
+            ->assertJsonMissingPath('errors.kota');
+    }
+
+    public function test_activity_type_field_is_inside_the_proposal_identity_section(): void
+    {
+        [$skema] = $this->createOptions();
+
+        $this->actingAs($this->createDosen())
+            ->get(route('dosen.pengajuan.form', [
+                'year' => 2026,
+                'skemaId' => $skema->id,
+                'role' => 'Prodi',
+            ]))
+            ->assertOk()
+            ->assertSeeInOrder([
+                '1. Identitas Usulan',
+                'Jenis Kegiatan',
+                'Abstrak',
+            ]);
+    }
+
+    public function test_proposal_form_restores_main_submit_button_and_numbered_member_roles(): void
+    {
+        [$skema] = $this->createOptions();
+
+        $this->actingAs($this->createDosen())
+            ->get(route('dosen.pengajuan.form', [
+                'year' => 2026,
+                'skemaId' => $skema->id,
+                'role' => 'Prodi',
+            ]))
+            ->assertOk()
+            ->assertSee('Ajukan Proposal Pengabdian')
+            ->assertSee('const role = `${rolePrefix} ${index + 1}`;', false)
+            ->assertSee("updateMemberRows(dosenTbody, 'Anggota Pengusul')", false)
+            ->assertSee("updateMemberRows(mhsTbody, 'Anggota Mahasiswa')", false);
+    }
+
+    public function test_proposal_form_renders_enter_to_add_green_rounded_keyword_chips(): void
+    {
+        [$skema] = $this->createOptions();
+
+        $this->actingAs($this->createDosen())
+            ->get(route('dosen.pengajuan.form', [
+                'year' => 2026,
+                'skemaId' => $skema->id,
+                'role' => 'Prodi',
+            ]))
+            ->assertOk()
+            ->assertSee('id="keyword-entry"', false)
+            ->assertSee('type="hidden" name="keyword" id="keyword"', false)
+            ->assertSee("event.key === 'Enter'", false)
+            ->assertSee('bg-success', false)
+            ->assertSee('border-radius: 50px;', false);
+    }
+
+    public function test_proposal_form_renders_inline_validation_feedback_targets(): void
+    {
+        [$skema] = $this->createOptions();
+
+        $this->actingAs($this->createDosen())
+            ->get(route('dosen.pengajuan.form', [
+                'year' => 2026,
+                'skemaId' => $skema->id,
+                'role' => 'Prodi',
+            ]))
+            ->assertOk()
+            ->assertSee('id="validation-anggota-dosen"', false)
+            ->assertSee('id="validation-anggota-mhs"', false)
+            ->assertSee('displayValidationErrors(payload.errors)', false)
+            ->assertDontSee('validationMessages.join');
+    }
+
+    public function test_submission_maps_form_values_to_proposal_records_and_returns_json_success(): void
+    {
+        Storage::fake('public');
+        [$skema, $jenisKegiatan] = $this->createOptions();
+        $user = $this->createDosen();
+
+        $response = $this->actingAs($user)
+            ->postJson(route('dosen.tesproposal.store'), $this->validSubmission($skema, $jenisKegiatan))
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('redirect', route('dosen.dashboard'));
+
+        $proposal = Proposal::firstOrFail();
+        $this->assertSame(1000000, $proposal->biaya->honor_output);
+        $this->assertSame(2000000, $proposal->biaya->belanja_non_operasional);
+        $this->assertSame(3000000, $proposal->biaya->transportasi);
+        $this->assertSame(4000000, $proposal->biaya->lain_lain);
+        $this->assertSame('pengabdian, layanan masyarakat', ProposalCoreIdentitas::firstOrFail()->keyword);
+        $this->assertSame('Jakarta', $proposal->pengesahan->kota);
+        $this->assertSame('Dekan', $proposal->pengesahan->jabatan_mengetahui);
+        Storage::disk('public')->assertExists($proposal->file_proposal);
+    }
+
+    public function test_submission_failure_returns_json_without_exposing_exception_details(): void
+    {
+        Storage::fake('public');
+        [$skema, $jenisKegiatan] = $this->createOptions();
+        $user = $this->createDosen();
+
+        Proposal::creating(function (): void {
+            throw new \RuntimeException('private database detail');
+        });
+
+        $this->actingAs($user)
+            ->postJson(route('dosen.tesproposal.store'), $this->validSubmission($skema, $jenisKegiatan))
+            ->assertInternalServerError()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', 'Pengajuan belum tersimpan karena terjadi kesalahan. Data formulir tetap tersedia; silakan coba lagi.')
+            ->assertDontSee('private database detail');
+
+        $this->assertSame(0, Proposal::count());
+        $this->assertSame([], Storage::disk('public')->allFiles('proposal_files'));
+    }
+
+    public function test_ldap_check_failure_returns_a_retryable_message_without_exposing_details(): void
+    {
+        $originalContainer = Container::getInstance();
+        $connection = Mockery::mock(Connection::class);
+        $connection->shouldReceive('setDispatcher')->once();
+        $connection->shouldReceive('query')
+            ->once()
+            ->andThrow(new \RuntimeException('private LDAP connection detail'));
+        $ldapContainer = new Container;
+        $ldapContainer->addConnection($connection);
+        $ldapContainer->setAsGlobal();
+
+        try {
+            $this->actingAs($this->createDosen())
+                ->getJson(route('dosen.pengajuan.check-dosen', ['id' => '1234567890']))
+                ->assertStatus(503)
+                ->assertJsonPath('success', false)
+                ->assertJsonPath('message', 'Server direktori LDAP sedang tidak dapat dihubungi. Coba kembali beberapa saat lagi.')
+                ->assertDontSee('private LDAP connection detail');
+        } finally {
+            Container::setInstance($originalContainer);
+        }
+    }
+
+    private function createDosen(): User
+    {
+        return User::create([
+            'name' => 'Dosen Pengusul',
+            'role' => 'Dosen Pengusul',
+        ]);
+    }
+
+    private function createOptions(): array
+    {
+        $skala = Skala::create([
+            'nama' => 'Prodi',
+            'is_active' => true,
+        ]);
+        $skema = Skema::create([
+            'skala_id' => $skala->id,
+            'label_dropdown' => 'Teknik Informatika',
+            'nama' => 'Skema Prodi',
+            'is_active' => true,
+        ]);
+        $jenisKegiatan = JenisKegiatan::create([
+            'nama' => 'Pemberdayaan',
+            'is_active' => true,
+        ]);
+
+        return [$skema, $jenisKegiatan];
+    }
+
+    private function validSubmission(Skema $skema, JenisKegiatan $jenisKegiatan): array
+    {
+        return [
+            'tahun_pelaksanaan' => 2026,
+            'skala_pelaksanaan' => 'Prodi',
+            'skema' => $skema->id,
+            'file_proposal' => UploadedFile::fake()->create('proposal.pdf', 100, 'application/pdf'),
+            'judul' => 'Judul proposal',
+            'abstrak' => 'Abstrak proposal.',
+            'keyword' => 'pengabdian, layanan masyarakat',
+            'periode_kegiatan' => 1,
+            'jenis_kegiatan_id' => $jenisKegiatan->id,
+            'bidang_fokus' => 'Teknologi Informasi',
+            'rumpun_ilmu' => 'Komputer',
+            'nama_institusi_mitra' => 'Mitra',
+            'penanggung_jawab_mitra' => '',
+            'alamat_mitra' => 'Alamat mitra',
+            'anggota_dosen' => [[
+                'nidn' => '1234567890',
+                'nama' => 'Anggota Dosen',
+                'prodi_dosen' => 'Teknik Informatika',
+                'fakultas_dosen' => 'Fakultas Teknologi',
+                'peran' => 'Anggota',
+            ]],
+            'anggota_mhs' => [[
+                'npm' => '20260001',
+                'nama' => 'Anggota Mahasiswa',
+                'prodi' => 'Teknik Informatika',
+                'peran' => 'Anggota',
+            ]],
+            'honor' => '1.000.000',
+            'biaya_inovasi' => '2.000.000',
+            'perjalanan_transportasi' => '3.000.000',
+            'luaran' => '4.000.000',
+            'kota_pengesahan' => 'Jakarta',
+            'mengetahui_jabatan' => 'Dekan',
+            'mengetahui_nama' => 'Nama Dekan',
+            'mengetahui_nip' => '12345678901234567890',
+            'menyetujui_jabatan' => 'Ketua',
+            'menyetujui_nama' => 'Nama Ketua',
+            'menyetujui_nip' => '12345678901234567891',
+        ];
+    }
+}

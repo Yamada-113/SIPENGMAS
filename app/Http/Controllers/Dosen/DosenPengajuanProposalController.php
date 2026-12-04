@@ -18,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class DosenPengajuanProposalController extends Controller
@@ -55,7 +56,7 @@ class DosenPengajuanProposalController extends Controller
             'rumpun_ilmu' => 'required|string|max:50',
             'nama_institusi_mitra' => 'required|string|max:50',
             'penanggung_jawab_mitra' => 'nullable|string|max:50',
-            // 'alamat_mitra' => 'required|string|max:250',
+            'alamat_mitra' => 'required|string|max:250',
             // 'objek_pengabdian' => 'required|string|max:50',
             // 'instansi_terlibat' => 'nullable|string|max:50',
             // 'lokasi_pengabdian' => 'required|string|max:250',
@@ -71,24 +72,76 @@ class DosenPengajuanProposalController extends Controller
             'anggota_mhs.*.nama' => 'required|string|max:100',
             'anggota_mhs.*.prodi' => 'required|string|max:100',
             'anggota_mhs.*.peran' => 'required|string|max:50',
-            'honor_output' => 'required|string',
-            'belanja_non_operasional' => 'required|string',
+            'honor' => 'required|string',
+            'biaya_inovasi' => 'required|string',
             // 'bahan_habis_pakai' => 'required|string',
-            'transportasi' => 'required|string',
-            'lain_lain' => 'required|string',
-            'kota' => 'required|string|max:30',
-            'jabatan_mengetahui' => 'required|string|max:50',
-            'nama_mengetahui' => 'required|string|max:100',
-            'nip_mengetahui' => 'required|string|max:20',
-            'jabatan_menyetujui' => 'required|string|max:50',
-            'nama_menyetujui' => 'required|string|max:100',
-            'nip_menyetujui' => 'required|string|max:20',
+            'perjalanan_transportasi' => 'required|string',
+            'luaran' => 'required|string',
+            'kota_pengesahan' => 'required|string|max:20',
+            'mengetahui_jabatan' => 'required|string|max:50',
+            'mengetahui_nama' => 'required|string|max:100',
+            'mengetahui_nip' => 'required|string|max:20',
+            'menyetujui_jabatan' => 'required|string|max:50',
+            'menyetujui_nama' => 'required|string|max:100',
+            'menyetujui_nip' => 'required|string|max:20',
+        ], [
+            'required' => 'Kolom :attribute wajib diisi.',
+            'string' => 'Kolom :attribute harus berupa teks.',
+            'integer' => 'Kolom :attribute harus berupa angka bulat.',
+            'array' => 'Data :attribute tidak valid.',
+            'min.array' => 'Tambahkan minimal :min :attribute.',
+            'min.numeric' => 'Nilai :attribute minimal :min.',
+            'max.string' => 'Panjang kolom :attribute maksimal :max karakter.',
+            'max.file' => 'Ukuran :attribute maksimal :max KB.',
+            'max.numeric' => 'Nilai :attribute maksimal :max.',
+            'file' => ':attribute tidak valid.',
+            'uploaded' => ':attribute gagal diunggah. Silakan coba kembali.',
+            'mimes' => 'Format :attribute harus berupa: :values.',
+            'exists' => 'Pilihan :attribute tidak valid atau sudah tidak aktif.',
+        ], [
+            'tahun_pelaksanaan' => 'tahun pelaksanaan',
+            'skala_pelaksanaan' => 'skala pelaksanaan',
+            'skema' => 'skema',
+            'file_proposal' => 'berkas proposal',
+            'judul' => 'judul',
+            'abstrak' => 'abstrak',
+            'keyword' => 'keyword',
+            'periode_kegiatan' => 'periode kegiatan',
+            'jenis_kegiatan_id' => 'jenis kegiatan',
+            'bidang_fokus' => 'bidang fokus',
+            'rumpun_ilmu' => 'rumpun ilmu',
+            'nama_institusi_mitra' => 'nama institusi mitra',
+            'penanggung_jawab_mitra' => 'penanggung jawab mitra',
+            'alamat_mitra' => 'alamat mitra',
+            'anggota_dosen' => 'anggota dosen',
+            'anggota_dosen.*.nidn' => 'NIP anggota dosen',
+            'anggota_dosen.*.nama' => 'nama anggota dosen',
+            'anggota_dosen.*.prodi_dosen' => 'program studi anggota dosen',
+            'anggota_dosen.*.fakultas_dosen' => 'fakultas anggota dosen',
+            'anggota_dosen.*.peran' => 'peran anggota dosen',
+            'anggota_mhs' => 'anggota mahasiswa',
+            'anggota_mhs.*.npm' => 'NPM anggota mahasiswa',
+            'anggota_mhs.*.nama' => 'nama anggota mahasiswa',
+            'anggota_mhs.*.prodi' => 'program studi anggota mahasiswa',
+            'anggota_mhs.*.peran' => 'peran anggota mahasiswa',
+            'honor' => 'honor',
+            'biaya_inovasi' => 'biaya inovasi',
+            'perjalanan_transportasi' => 'biaya perjalanan atau transportasi',
+            'luaran' => 'biaya luaran',
+            'kota_pengesahan' => 'kota pengesahan',
+            'mengetahui_jabatan' => 'jabatan pihak yang mengetahui',
+            'mengetahui_nama' => 'nama pihak yang mengetahui',
+            'mengetahui_nip' => 'NIP pihak yang mengetahui',
+            'menyetujui_jabatan' => 'jabatan pihak yang menyetujui',
+            'menyetujui_nama' => 'nama pihak yang menyetujui',
+            'menyetujui_nip' => 'NIP pihak yang menyetujui',
         ]);
+
+        $filePath = null;
 
         try {
             DB::beginTransaction();
 
-            $filePath = null;
             if ($request->hasFile('file_proposal')) {
                 $file = $request->file('file_proposal');
                 $originalName = $file->getClientOriginalName();
@@ -107,20 +160,28 @@ class DosenPengajuanProposalController extends Controller
 
             $jenisKegiatan = JenisKegiatan::active()->findOrFail($validated['jenis_kegiatan_id']);
 
-            $proposal->identitas()->create(array_merge(
-                $request->only(['judul', 'abstrak', 'keyword', 'periode_kegiatan', 'bidang_fokus']),
-                [
-                    'jenis_kegiatan_id' => $jenisKegiatan->id,
-                    'jenis_kegiatan_nama' => $jenisKegiatan->nama,
-                ]
-            ));
+            $proposal->identitas()->create([
+                'judul' => $validated['judul'],
+                'abstrak' => $validated['abstrak'],
+                'keyword' => $validated['keyword'],
+                'periode_kegiatan' => $validated['periode_kegiatan'],
+                'bidang_fokus' => $validated['bidang_fokus'],
+                'jenis_kegiatan_id' => $jenisKegiatan->id,
+                'jenis_kegiatan_nama' => $jenisKegiatan->nama,
+            ]);
 
-            ProposalCoreAtribut::create(array_merge(['proposal_id' => $proposal->id], $request->only(['rumpun_ilmu', 'nama_institusi_mitra', 'penanggung_jawab_mitra', 'alamat_mitra'])));
+            ProposalCoreAtribut::create([
+                'proposal_id' => $proposal->id,
+                'rumpun_ilmu' => $validated['rumpun_ilmu'],
+                'nama_institusi_mitra' => $validated['nama_institusi_mitra'],
+                'penanggung_jawab_mitra' => $validated['penanggung_jawab_mitra'] ?? null,
+                'alamat_mitra' => $validated['alamat_mitra'],
+            ]);
 
             // ProposalCoreUraian::create(array_merge(['proposal_id' => $proposal->id], $request->only(['objek_pengabdian', 'instansi_terlibat', 'lokasi_pengabdian', 'temuan_ditargetkan'])));
 
             $listAnggotaBerhasilDisimpan = [];
-            foreach ($request->anggota_dosen as $item) {
+            foreach ($validated['anggota_dosen'] as $item) {
                 $anggotaBaru = ProposalCoreAnggotaDosen::create([
                     'proposal_id' => $proposal->id,
                     'nidn' => $item['nidn'],
@@ -134,7 +195,7 @@ class DosenPengajuanProposalController extends Controller
             }
 
             $mhsData = [];
-            foreach ($request->anggota_mhs as $item) {
+            foreach ($validated['anggota_mhs'] as $item) {
                 $mhsData[] = [
                     'proposal_id' => $proposal->id,
                     'npm' => $item['npm'],
@@ -149,16 +210,25 @@ class DosenPengajuanProposalController extends Controller
 
             ProposalCoreBiaya::create([
                 'proposal_id' => $proposal->id,
-                'honor_output' => (int) str_replace(['.', ','], '', $request->honor_output),
-                'belanja_non_operasional' => (int) str_replace(['.', ','], '', $request->belanja_non_operasional),
+                'honor_output' => (int) str_replace(['.', ','], '', $validated['honor']),
+                'belanja_non_operasional' => (int) str_replace(['.', ','], '', $validated['biaya_inovasi']),
                 // 'bahan_habis_pakai' => (int) str_replace(['.', ','], '', $request->bahan_habis_pakai),
-                'transportasi' => (int) str_replace(['.', ','], '', $request->transportasi),
-                'lain_lain' => (int) str_replace(['.', ','], '', $request->lain_lain),
+                'transportasi' => (int) str_replace(['.', ','], '', $validated['perjalanan_transportasi']),
+                'lain_lain' => (int) str_replace(['.', ','], '', $validated['luaran']),
                 'jumlah_tendik' => (int) str_replace(['.', ','], '', $request->jumlah_tendik ?? 0),
                 'jumlah_mahasiswa' => (int) str_replace(['.', ','], '', $request->jumlah_mahasiswa ?? 0),
             ]);
 
-            ProposalCorePengesahan::create(array_merge(['proposal_id' => $proposal->id], $request->only(['kota', 'jabatan_mengetahui', 'nama_mengetahui', 'nip_mengetahui', 'jabatan_menyetujui', 'nama_menyetujui', 'nip_menyetujui'])));
+            ProposalCorePengesahan::create([
+                'proposal_id' => $proposal->id,
+                'kota' => $validated['kota_pengesahan'],
+                'jabatan_mengetahui' => $validated['mengetahui_jabatan'],
+                'nama_mengetahui' => $validated['mengetahui_nama'],
+                'nip_mengetahui' => $validated['mengetahui_nip'],
+                'jabatan_menyetujui' => $validated['menyetujui_jabatan'],
+                'nama_menyetujui' => $validated['menyetujui_nama'],
+                'nip_menyetujui' => $validated['menyetujui_nip'],
+            ]);
 
             DB::commit();
 
@@ -168,12 +238,35 @@ class DosenPengajuanProposalController extends Controller
                 Log::error('Gagal kirim notifikasi: '.$notifError->getMessage());
             }
 
-            return redirect()->route('dosen.dashboard')->with('success', 'Proposal berhasil disimpan! Undangan telah dikirim ke anggota.');
+            $successMessage = 'Proposal berhasil disimpan! Undangan telah dikirim ke anggota.';
+            if ($request->expectsJson()) {
+                session()->flash('success', $successMessage);
+
+                return response()->json([
+                    'success' => true,
+                    'redirect' => route('dosen.dashboard'),
+                ]);
+            }
+
+            return redirect()->route('dosen.dashboard')->with('success', $successMessage);
         } catch (Exception $e) {
-            DB::rollBack();
+            if (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+            if ($filePath) {
+                Storage::disk('public')->delete($filePath);
+            }
             Log::error('Gagal simpan proposal: '.$e->getMessage());
 
-            return back()->withInput()->with('error', 'Terjadi kesalahan sistem: '.$e->getMessage());
+            $errorMessage = 'Pengajuan belum tersimpan karena terjadi kesalahan. Data formulir tetap tersedia; silakan coba lagi.';
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $errorMessage,
+                ], 500);
+            }
+
+            return back()->withInput()->with('error', $errorMessage);
         }
     }
 }
