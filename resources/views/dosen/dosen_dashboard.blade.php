@@ -110,6 +110,7 @@
                 @include('shared.partials.announcements', [
                     'kategori' => 'Penelitian',
                     'isActive' => $activeModule === 'penelitian',
+                    'moreUrl' => route('dosen.call_penelitian'),
                 ])
 
                 <div class="row mb-4 g-3">
@@ -333,6 +334,7 @@
         @include('shared.partials.announcements', [
             'kategori' => 'Pengabdian',
             'isActive' => $activeModule === 'pengabdian',
+            'moreUrl' => route('dosen.call_pengabdian'),
         ])
 
         {{-- 3. Profil & Statistik --}}

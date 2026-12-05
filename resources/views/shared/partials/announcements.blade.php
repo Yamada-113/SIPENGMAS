@@ -10,15 +10,22 @@
     <div class="col-12">
         <div class="card shadow-sm border-0">
             <div class="card-header bg-white border-bottom-0 pt-3 pb-2">
-                <h6 class="fw-bold mb-0 text-secondary text-uppercase" style="letter-spacing: 0.5px;">
-                    <i class="bi bi-megaphone me-2"></i>Call {{ $kategori }}
-                </h6>
+                <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center gap-2">
+                    <h6 class="fw-bold mb-0 text-secondary text-uppercase" style="letter-spacing: 0.5px;">
+                        <i class="bi bi-megaphone me-2"></i>Call {{ $kategori }}
+                    </h6>
+                    @isset($moreUrl)
+                        <a href="{{ $moreUrl }}" class="btn btn-sm btn-outline-success text-nowrap">
+                            Lihat semua Call {{ $kategori }}
+                        </a>
+                    @endisset
+                </div>
             </div>
             <div id="{{ $callId }}-alert" class="alert d-none mx-3 mb-3" role="alert"></div>
             <div id="{{ $callId }}-list" class="list-group list-group-flush">
                 <div class="list-group-item text-center text-muted py-4">Memuat pengumuman...</div>
             </div>
-            <div class="card-footer bg-light d-flex justify-content-between align-items-center py-2">
+            <div class="card-footer bg-light d-flex flex-column flex-sm-row justify-content-sm-between align-items-start align-items-sm-center gap-2 py-2">
                 <small class="text-muted" id="{{ $callId }}-pagination">Memuat daftar...</small>
                 <div class="d-flex gap-2">
                     <button type="button" id="{{ $callId }}-prev" class="btn btn-sm btn-outline-secondary" disabled>
@@ -92,7 +99,7 @@
                     const apply = document.createElement('a');
                     apply.href = applicationUrl;
                     apply.className = 'btn btn-sm btn-success text-nowrap';
-                    apply.textContent = 'Ajukan Sekarang';
+                    apply.textContent = 'Ajukan Proposal';
 
                     const actions = document.createElement('div');
                     actions.className = 'd-flex flex-column flex-sm-row gap-2';
@@ -143,9 +150,11 @@
             };
 
             const moduleTab = document.getElementById(tabId);
-            moduleTab.addEventListener('shown.bs.tab', () => {
-                if (!hasLoaded && !isLoading) loadAnnouncements();
-            });
+            if (moduleTab) {
+                moduleTab.addEventListener('shown.bs.tab', () => {
+                    if (!hasLoaded && !isLoading) loadAnnouncements();
+                });
+            }
 
             previousButton.addEventListener('click', () => loadAnnouncements(currentPage - 1));
             nextButton.addEventListener('click', () => loadAnnouncements(currentPage + 1));

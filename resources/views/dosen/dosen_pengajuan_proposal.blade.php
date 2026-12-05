@@ -1043,7 +1043,9 @@
                     }
                 });
 
-                btn.addEventListener('click', async function() {
+                btn.addEventListener('click', async function(event) {
+                    event.preventDefault();
+
                     const nilai = input.value.trim();
                     if (!nilai) {
                         notifyRight(msgKosong, 'danger');

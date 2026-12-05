@@ -13,6 +13,16 @@ use App\Models\Jabatan;
 
 class DosenDashboardController extends Controller
 {
+    public function callPenelitian()
+    {
+        return view('dosen.call_penelitian');
+    }
+
+    public function callPengabdian()
+    {
+        return view('dosen.call_pengabdian');
+    }
+
     public function index()
     {
         /** @var \App\Models\User $user */

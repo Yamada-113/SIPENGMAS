@@ -223,6 +223,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/pengabdian', [DosenDashboardController::class, 'index'])
             ->middleware('role:Dosen,Dosen Pengusul,Dosen Penanggung Jawab')
             ->name('pengabdian');
+        Route::get('/call-penelitian', [DosenDashboardController::class, 'callPenelitian'])
+            ->middleware('role:Dosen,Dosen Pengusul,Dosen Penanggung Jawab')
+            ->name('call_penelitian');
+        Route::get('/call-pengabdian', [DosenDashboardController::class, 'callPengabdian'])
+            ->middleware('role:Dosen,Dosen Pengusul,Dosen Penanggung Jawab')
+            ->name('call_pengabdian');
 
         // Pengajuan
         Route::controller(DosenPengajuanSkemaDanForm::class)->group(function () {

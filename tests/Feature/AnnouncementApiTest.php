@@ -55,15 +55,54 @@ class AnnouncementApiTest extends TestCase
             ->assertSee('Call Pengabdian')
             ->assertSee('Call Penelitian')
             ->assertSee('call-for-proposal-penelitian-list')
+            ->assertSee('Lihat semua Call Penelitian')
+            ->assertSee(route('dosen.call_penelitian'))
             ->assertSee('kategori=Penelitian')
             ->assertSee('call-for-proposal-pengabdian-list')
+            ->assertSee('Lihat semua Call Pengabdian')
+            ->assertSee(route('dosen.call_pengabdian'))
             ->assertSee('kategori=Pengabdian')
             ->assertSee('aktif=1')
             ->assertSee('Batas waktu pendaftaran:')
-            ->assertSee('Ajukan Sekarang')
+            ->assertSee('Ajukan Proposal')
+            ->assertSee(route('dosen.pengajuan.skema'))
             ->assertSee('flex-column flex-md-row', false)
             ->assertSee('flex-column flex-sm-row', false)
             ->assertSee('Unduh Panduan PDF');
+    }
+
+    public function test_proposer_can_open_a_research_calls_page_filtered_to_research_category(): void
+    {
+        $this->withoutVite();
+        $proposer = User::create([
+            'name' => 'Dosen Pengusul',
+            'role' => 'Dosen Pengusul',
+        ]);
+
+        $this->actingAs($proposer)
+            ->get(route('dosen.call_penelitian'))
+            ->assertOk()
+            ->assertSee('Daftar Call Penelitian')
+            ->assertSee('kategori=Penelitian')
+            ->assertDontSee('kategori=Pengabdian')
+            ->assertDontSee('Call Pengabdian');
+    }
+
+    public function test_proposer_can_open_a_community_service_calls_page_filtered_to_community_service_category(): void
+    {
+        $this->withoutVite();
+        $proposer = User::create([
+            'name' => 'Dosen Pengusul',
+            'role' => 'Dosen Pengusul',
+        ]);
+
+        $this->actingAs($proposer)
+            ->get(route('dosen.call_pengabdian'))
+            ->assertOk()
+            ->assertSee('Daftar Call Pengabdian')
+            ->assertSee('kategori=Pengabdian')
+            ->assertDontSee('kategori=Penelitian')
+            ->assertDontSee('Call Penelitian');
     }
 
     public function test_admin_can_create_published_announcement_with_private_pdf_attachment(): void
@@ -224,6 +263,36 @@ class AnnouncementApiTest extends TestCase
             ->assertJsonPath('data.0.id', $research->id)
             ->assertJsonPath('data.0.kategori', 'Penelitian')
             ->assertJsonPath('data.0.title', 'Call Penelitian');
+    }
+
+    public function test_community_service_category_filter_excludes_research_announcements(): void
+    {
+        $communityService = Announcement::create([
+            'title' => 'Call Pengabdian',
+            'content' => 'Pendaftaran pengabdian dibuka.',
+            'kategori' => 'Pengabdian',
+            'attachment_path' => 'announcements/pengabdian.pdf',
+            'is_published' => true,
+        ]);
+        Announcement::create([
+            'title' => 'Call Penelitian',
+            'content' => 'Pendaftaran penelitian dibuka.',
+            'kategori' => 'Penelitian',
+            'attachment_path' => 'announcements/penelitian.pdf',
+            'is_published' => true,
+        ]);
+        $user = User::create([
+            'name' => 'Dosen Pengusul',
+            'role' => 'Dosen Pengusul',
+        ]);
+
+        $this->actingAs($user)
+            ->getJson(route('api.announcements.index', ['kategori' => 'Pengabdian']))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $communityService->id)
+            ->assertJsonPath('data.0.kategori', 'Pengabdian')
+            ->assertJsonPath('data.0.title', 'Call Pengabdian');
     }
 
     public function test_active_call_filter_includes_today_and_excludes_expired_future_and_draft_calls(): void
