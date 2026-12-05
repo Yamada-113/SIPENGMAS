@@ -49,7 +49,8 @@ class ProposalSubmissionTest extends TestCase
         $this->actingAs($this->createDosen())
             ->get(route('dosen.pengajuan.skema'))
             ->assertOk()
-            ->assertSee(route('api.skemas.active'))
+            ->assertSee(json_encode(route('api.skemas.active')), false)
+            ->assertSee('id="skema_terpilih"', false)
             ->assertSee('fetch(endpoint', false);
     }
 

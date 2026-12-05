@@ -83,6 +83,7 @@ class AnnouncementApiTest extends TestCase
             ->get(route('dosen.call_penelitian'))
             ->assertOk()
             ->assertSee('Daftar Call Penelitian')
+            ->assertDontSee('Kembali ke Dasbor')
             ->assertSee('kategori=Penelitian')
             ->assertDontSee('kategori=Pengabdian')
             ->assertDontSee('Call Pengabdian');
@@ -100,6 +101,7 @@ class AnnouncementApiTest extends TestCase
             ->get(route('dosen.call_pengabdian'))
             ->assertOk()
             ->assertSee('Daftar Call Pengabdian')
+            ->assertDontSee('Kembali ke Dasbor')
             ->assertSee('kategori=Pengabdian')
             ->assertDontSee('kategori=Penelitian')
             ->assertDontSee('Call Penelitian');
