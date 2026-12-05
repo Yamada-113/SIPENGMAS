@@ -16,6 +16,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\DashboardRedirectController;
 use App\Http\Controllers\Admin\JenisKegiatanController;
 use App\Http\Controllers\Api\JenisKegiatanController as ApiJenisKegiatanController;
+use App\Http\Controllers\Api\SkemaController as ApiSkemaController;
 
 // --- ADMIN ---
 use App\Http\Controllers\Admin\AdminDashboardController;
@@ -94,6 +95,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/api/ldap-check', [DosenCekAnggotaProposal::class, 'checkId'])->name('api.ldap_check');
     Route::get('/api/jenis-kegiatan', [ApiJenisKegiatanController::class, 'index'])
         ->name('api.jenis_kegiatan');
+    Route::get('/api/skemas/aktif', [ApiSkemaController::class, 'active'])
+        ->name('api.skemas.active');
     Route::get('/api/penanggung-jawab/proposals', [DosenDaftarSeluruhProposalController::class, 'index'])
         ->middleware('role:Dosen Penanggung Jawab')
         ->name('api.penanggung_jawab.proposals.index');
@@ -214,6 +217,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/dashboard', [DosenDashboardController::class, 'index'])
             ->middleware('role:Dosen,Dosen Pengusul,Dosen Penanggung Jawab')
             ->name('dashboard');
+        Route::get('/penelitian', [DosenDashboardController::class, 'index'])
+            ->middleware('role:Dosen,Dosen Pengusul,Dosen Penanggung Jawab')
+            ->name('penelitian');
+        Route::get('/pengabdian', [DosenDashboardController::class, 'index'])
+            ->middleware('role:Dosen,Dosen Pengusul,Dosen Penanggung Jawab')
+            ->name('pengabdian');
 
         // Pengajuan
         Route::controller(DosenPengajuanSkemaDanForm::class)->group(function () {
@@ -223,7 +232,7 @@ Route::middleware('auth')->group(function () {
 
         // Cek LDAP Dosen & Mahasiswa
         Route::get('/pengajuan/check-dosen', [DosenCekAnggotaProposal::class, 'checkId'])->name('pengajuan.check-dosen');
-        Route::get('/pengajuan/check-mahasiswa', [DosenCekAnggotaProposal::class, 'checkId'])->name('pengajuan.check-mahasiswa');
+        Route::get('/pengajuan/check-mahasiswa', [DosenCekAnggotaProposal::class, 'checkMahasiswa'])->name('pengajuan.check-mahasiswa');
 
         Route::post('/tesproposal/store', [DosenPengajuanProposalController::class, 'store'])->name('tesproposal.store');
         Route::post('/pengajuan/lampiran/{proposal_id}', [DosenLampiranProposalController::class, 'store'])->name('lampiran.store');

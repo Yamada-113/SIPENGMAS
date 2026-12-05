@@ -59,10 +59,11 @@
         <div class="card shadow-sm mb-4">
             <div class="card-body">
                 <form id="formSkema">
+                    <div id="skema-load-error" class="alert alert-danger d-none" role="alert"></div>
                     <div class="row mb-4">
                         <div class="col-md-6">
                             <label for="skema_terpilih" class="form-label fw-bold">Pilih Skema Pengabdian</label>
-                            <select class="form-select form-select-sm" id="skema_terpilih"> {{-- ID HARUS 'skema_terpilih' --}}
+                            <select class="form-select form-select-sm" id="skema_terpilih" disabled>
                                 <option value="" disabled selected>--- Pilih Skala Terlebih Dahulu ---</option>
                             </select>
                         </div>
@@ -90,16 +91,14 @@
 @push('scripts')
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-
-            // 1. DATA
-            const dataSkema = @json($skemaList);
-
             const yearSelect = document.getElementById('year_pelaksanaan');
             const skalaSelect = document.getElementById('skala_pelaksanaan');
             const skemaSelect = document.getElementById('skema_terpilih');
             const btnLanjut = document.getElementById('btnLanjut');
+            const loadError = document.getElementById('skema-load-error');
+            const endpoint = @json(route('api.skemas.active'));
+            let dataSkema = [];
 
-            // 2. LOGIC ENABLE BUTTON
             function checkAndEnableLanjut() {
                 if (skemaSelect.value && skemaSelect.value !== "") {
                     btnLanjut.disabled = false;
@@ -110,10 +109,9 @@
                 }
             }
 
-            // 3. LOGIC UPDATE DROPDOWN
             function updateSkemaOptions() {
                 const skala = skalaSelect.value;
-                const options = dataSkema[skala];
+                const options = dataSkema.filter(option => option.skala === skala);
 
                 skemaSelect.innerHTML = '<option value="" disabled selected>--- Pilih Skema ---</option>';
 
@@ -130,7 +128,40 @@
                 checkAndEnableLanjut();
             }
 
-            // 4. LISTENERS
+            async function loadSkemaOptions() {
+                try {
+                    const response = await fetch(endpoint, {
+                        headers: { 'Accept': 'application/json' },
+                        credentials: 'same-origin',
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`Daftar skema tidak dapat dimuat (HTTP ${response.status}).`);
+                    }
+
+                    const payload = await response.json();
+                    if (!Array.isArray(payload.data)) {
+                        throw new Error('Format data skema tidak valid.');
+                    }
+
+                    dataSkema = payload.data;
+                    skemaSelect.disabled = false;
+                    updateSkemaOptions();
+
+                    if (dataSkema.length === 0) {
+                        loadError.textContent = 'Belum ada skema aktif yang tersedia.';
+                        loadError.classList.remove('d-none');
+                    }
+                } catch (error) {
+                    console.error('Gagal memuat daftar skema aktif:', error);
+                    loadError.textContent = 'Daftar skema aktif gagal dimuat. Muat ulang halaman untuk mencoba kembali.';
+                    loadError.classList.remove('d-none');
+                    skemaSelect.innerHTML = '<option value="" selected>Daftar skema gagal dimuat</option>';
+                    skemaSelect.disabled = true;
+                    checkAndEnableLanjut();
+                }
+            }
+
             if (skalaSelect) skalaSelect.addEventListener('change', updateSkemaOptions);
             if (yearSelect) yearSelect.addEventListener('change', checkAndEnableLanjut);
             if (skemaSelect) skemaSelect.addEventListener('change', checkAndEnableLanjut);
@@ -154,8 +185,7 @@
                 });
             }
 
-            // 5. INIT
-            updateSkemaOptions();
+            loadSkemaOptions();
         });
     </script>
 @endpush

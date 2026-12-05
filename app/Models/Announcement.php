@@ -9,6 +9,9 @@ class Announcement extends Model
     protected $fillable = [
         'title',
         'content',
+        'kategori',
+        'tanggal_buka',
+        'tanggal_tutup',
         'attachment_path',
         'is_published',
     ];
@@ -21,6 +24,8 @@ class Announcement extends Model
     {
         return [
             'is_published' => 'boolean',
+            'tanggal_buka' => 'date:Y-m-d',
+            'tanggal_tutup' => 'date:Y-m-d',
         ];
     }
 }

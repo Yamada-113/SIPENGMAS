@@ -9,6 +9,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -18,11 +20,27 @@ class AnnouncementController extends Controller
     {
         $validated = $request->validate([
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'kategori' => ['sometimes', 'required', Rule::in(['Penelitian', 'Pengabdian'])],
+            'aktif' => ['sometimes', 'boolean'],
         ]);
+        $activeOnly = filter_var($validated['aktif'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $isAdmin = $request->user()->role === 'Admin';
+        $today = today()->toDateString();
 
         $announcements = Announcement::query()
             ->when(
-                $request->user()->role !== 'Admin',
+                isset($validated['kategori']),
+                fn ($query) => $query->where('kategori', $validated['kategori'])
+            )
+            ->when(
+                $activeOnly,
+                fn ($query) => $query
+                    ->where('is_published', true)
+                    ->where('tanggal_buka', '<=', $today)
+                    ->where('tanggal_tutup', '>=', $today)
+            )
+            ->when(
+                ! $activeOnly && ! $isAdmin,
                 fn ($query) => $query->where('is_published', true)
             )
             ->latest()
@@ -44,6 +62,9 @@ class AnnouncementController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'content' => ['required', 'string'],
+            'kategori' => ['required', Rule::in(['Penelitian', 'Pengabdian'])],
+            'tanggal_buka' => ['required', 'date_format:Y-m-d'],
+            'tanggal_tutup' => ['required', 'date_format:Y-m-d', 'after_or_equal:tanggal_buka'],
             'attachment' => ['required', 'file', 'mimes:pdf', 'max:5120'],
             'is_published' => ['required', 'boolean'],
         ]);
@@ -51,6 +72,9 @@ class AnnouncementController extends Controller
         $announcement = Announcement::create([
             'title' => $validated['title'],
             'content' => $validated['content'],
+            'kategori' => $validated['kategori'],
+            'tanggal_buka' => $validated['tanggal_buka'],
+            'tanggal_tutup' => $validated['tanggal_tutup'],
             'attachment_path' => $this->storeAttachment($validated['attachment']),
             'is_published' => $validated['is_published'],
         ]);
@@ -63,14 +87,28 @@ class AnnouncementController extends Controller
         $validated = $request->validate([
             'title' => ['sometimes', 'required', 'string', 'max:255'],
             'content' => ['sometimes', 'required', 'string'],
+            'kategori' => ['sometimes', 'required', Rule::in(['Penelitian', 'Pengabdian'])],
+            'tanggal_buka' => ['sometimes', 'required', 'date_format:Y-m-d'],
+            'tanggal_tutup' => ['sometimes', 'required', 'date_format:Y-m-d'],
             'attachment' => ['sometimes', 'required', 'file', 'mimes:pdf', 'max:5120'],
             'is_published' => ['sometimes', 'boolean'],
         ]);
+        $tanggalBuka = $validated['tanggal_buka'] ?? $announcement->tanggal_buka?->format('Y-m-d');
+        $tanggalTutup = $validated['tanggal_tutup'] ?? $announcement->tanggal_tutup?->format('Y-m-d');
+
+        if ($tanggalBuka && $tanggalTutup && $tanggalTutup < $tanggalBuka) {
+            throw ValidationException::withMessages([
+                'tanggal_tutup' => 'Tanggal tutup harus sama dengan atau setelah tanggal buka.',
+            ]);
+        }
 
         $oldAttachmentPath = $announcement->attachment_path;
         $updates = [
             'title' => $validated['title'] ?? $announcement->title,
             'content' => $validated['content'] ?? $announcement->content,
+            'kategori' => $validated['kategori'] ?? $announcement->kategori,
+            'tanggal_buka' => $tanggalBuka,
+            'tanggal_tutup' => $tanggalTutup,
             'is_published' => $validated['is_published'] ?? $announcement->is_published,
         ];
 
@@ -121,6 +159,9 @@ class AnnouncementController extends Controller
             'id' => $announcement->id,
             'title' => $announcement->title,
             'content' => $announcement->content,
+            'kategori' => $announcement->kategori,
+            'tanggal_buka' => $announcement->tanggal_buka?->format('Y-m-d'),
+            'tanggal_tutup' => $announcement->tanggal_tutup?->format('Y-m-d'),
             'is_published' => $announcement->is_published,
             'attachment_url' => route('api.announcements.download', $announcement),
             'created_at' => $announcement->created_at,

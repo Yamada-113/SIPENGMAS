@@ -205,7 +205,7 @@
 
     <main class="py-4">
         @php
-            $isNotDashboard = !request()->routeIs('*.dashboard');
+            $isNotDashboard = !request()->routeIs('*.dashboard', 'dosen.penelitian', 'dosen.pengabdian');
             $previousUrl = url()->previous();
             $homeUrl = auth()->check()
                 ? route('dashboard')

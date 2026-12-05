@@ -66,6 +66,10 @@ class DosenDashboardController extends Controller
         foreach ($fakultas as $f) {
             $fakultasData[$f->nama] = $f->prodis->pluck('nama');
         }
-        return view('dosen.dosen_dashboard', compact('stats', 'lastProposal', 'showProfileModal', 'kumpulanPanduan', 'fakultas', 'jabatans', 'fakultasData'));
+        $activeModule = request()->routeIs('dosen.penelitian') || request()->query('modul') === 'penelitian'
+            ? 'penelitian'
+            : 'pengabdian';
+
+        return view('dosen.dosen_dashboard', compact('stats', 'lastProposal', 'showProfileModal', 'kumpulanPanduan', 'fakultas', 'jabatans', 'fakultasData', 'activeModule'));
     }
 }

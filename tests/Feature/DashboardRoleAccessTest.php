@@ -66,8 +66,8 @@ class DashboardRoleAccessTest extends TestCase
 
     public function test_guests_are_redirected_to_login_for_each_integrated_module(): void
     {
-        foreach (['penelitian', 'pengabdian'] as $module) {
-            $this->get(route('dosen.dashboard', ['modul' => $module]))
+        foreach (['dosen.penelitian', 'dosen.pengabdian'] as $moduleRoute) {
+            $this->get(route($moduleRoute))
                 ->assertRedirect(route('login'));
         }
     }
@@ -80,14 +80,49 @@ class DashboardRoleAccessTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get(route('dosen.dashboard', ['modul' => 'penelitian']))
+            ->get(route('dosen.penelitian'))
             ->assertOk()
+            ->assertDontSee('class="btn btn-secondary btn-sm d-flex align-items-center shadow-sm"', false)
+            ->assertDontSee('class="btn btn-outline-secondary btn-sm d-flex align-items-center shadow-sm"', false)
             ->assertSee('class="nav-link active" id="penelitian-tab"', false)
+            ->assertSee('href="' . route('dosen.penelitian') . '"', false)
+            ->assertSee('data-bs-toggle="tab" data-bs-target="#penelitian-pane"', false)
             ->assertSee('id="pengabdian-tab"', false)
+            ->assertSee('href="' . route('dosen.pengabdian') . '"', false)
+            ->assertSee('data-bs-toggle="tab" data-bs-target="#pengabdian-pane"', false)
             ->assertSee('class="tab-pane fade show active" id="penelitian-pane"', false)
+            ->assertSee('window.history.replaceState', false)
             ->assertSee('Usulan Penelitian Baru')
             ->assertSee('Belum ada proposal.')
             ->assertSee('Panduan Penelitian');
+    }
+
+    public function test_integrated_module_routes_select_their_module_context(): void
+    {
+        $user = User::create([
+            'name' => 'Dosen',
+            'role' => 'Dosen',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('dosen.pengabdian'))
+            ->assertOk()
+            ->assertDontSee('class="btn btn-secondary btn-sm d-flex align-items-center shadow-sm"', false)
+            ->assertDontSee('class="btn btn-outline-secondary btn-sm d-flex align-items-center shadow-sm"', false)
+            ->assertSee('class="nav-link active" id="pengabdian-tab"', false)
+            ->assertSee('class="tab-pane fade show active" id="pengabdian-pane"', false);
+    }
+
+    public function test_integrated_module_routes_reject_users_without_a_dosen_role(): void
+    {
+        $user = User::create([
+            'name' => 'Admin',
+            'role' => 'Admin',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('dosen.penelitian'))
+            ->assertForbidden();
     }
 
     public function test_dashboard_allows_the_matching_role(): void

@@ -1,22 +1,30 @@
-<div class="row mb-4" id="call-for-proposal-section">
+@php
+    $callId = 'call-for-proposal-' . strtolower($kategori);
+    $callEndpoint = route('api.announcements.index', [
+        'kategori' => $kategori,
+        'aktif' => 1,
+    ]);
+@endphp
+
+<div class="row mb-4" id="{{ $callId }}-section">
     <div class="col-12">
         <div class="card shadow-sm border-0">
             <div class="card-header bg-white border-bottom-0 pt-3 pb-2">
                 <h6 class="fw-bold mb-0 text-secondary text-uppercase" style="letter-spacing: 0.5px;">
-                    <i class="bi bi-megaphone me-2"></i>Call for Proposal Terpusat
+                    <i class="bi bi-megaphone me-2"></i>Call {{ $kategori }}
                 </h6>
             </div>
-            <div id="call-for-proposal-alert" class="alert d-none mx-3 mb-3" role="alert"></div>
-            <div id="call-for-proposal-list" class="list-group list-group-flush">
+            <div id="{{ $callId }}-alert" class="alert d-none mx-3 mb-3" role="alert"></div>
+            <div id="{{ $callId }}-list" class="list-group list-group-flush">
                 <div class="list-group-item text-center text-muted py-4">Memuat pengumuman...</div>
             </div>
             <div class="card-footer bg-light d-flex justify-content-between align-items-center py-2">
-                <small class="text-muted" id="call-for-proposal-pagination">Memuat daftar...</small>
+                <small class="text-muted" id="{{ $callId }}-pagination">Memuat daftar...</small>
                 <div class="d-flex gap-2">
-                    <button type="button" id="call-for-proposal-prev" class="btn btn-sm btn-outline-secondary" disabled>
+                    <button type="button" id="{{ $callId }}-prev" class="btn btn-sm btn-outline-secondary" disabled>
                         Sebelumnya
                     </button>
-                    <button type="button" id="call-for-proposal-next" class="btn btn-sm btn-outline-secondary" disabled>
+                    <button type="button" id="{{ $callId }}-next" class="btn btn-sm btn-outline-secondary" disabled>
                         Berikutnya
                     </button>
                 </div>
@@ -28,14 +36,25 @@
 @push('scripts')
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const endpoint = @json(route('api.announcements.index'));
-            const list = document.getElementById('call-for-proposal-list');
-            const alertBox = document.getElementById('call-for-proposal-alert');
-            const pagination = document.getElementById('call-for-proposal-pagination');
-            const previousButton = document.getElementById('call-for-proposal-prev');
-            const nextButton = document.getElementById('call-for-proposal-next');
+            const endpoint = @json($callEndpoint);
+            const applicationUrl = @json(route('dosen.pengajuan.skema'));
+            const callId = @json($callId);
+            const tabId = @json($kategori === 'Penelitian' ? 'penelitian-tab' : 'pengabdian-tab');
+            const list = document.getElementById(`${callId}-list`);
+            const alertBox = document.getElementById(`${callId}-alert`);
+            const pagination = document.getElementById(`${callId}-pagination`);
+            const previousButton = document.getElementById(`${callId}-prev`);
+            const nextButton = document.getElementById(`${callId}-next`);
             let currentPage = 1;
             let lastPage = 1;
+            let hasLoaded = false;
+            let isLoading = false;
+
+            const formatDate = (date) => new Intl.DateTimeFormat('id-ID', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+            }).format(new Date(`${date}T00:00:00`));
 
             const renderAnnouncements = (announcements) => {
                 list.replaceChildren();
@@ -43,7 +62,7 @@
                 if (announcements.length === 0) {
                     const empty = document.createElement('div');
                     empty.className = 'list-group-item text-center text-muted py-4';
-                    empty.textContent = 'Belum ada pengumuman call for proposal yang terbit.';
+                    empty.textContent = @json('Belum ada pengumuman Call ' . $kategori . ' yang terbit.');
                     list.appendChild(empty);
                     return;
                 }
@@ -60,19 +79,33 @@
                     content.className = 'mb-0 text-muted';
                     content.style.whiteSpace = 'pre-line';
                     content.textContent = announcement.content;
-                    details.append(title, content);
+                    const deadline = document.createElement('p');
+                    deadline.className = 'mb-0 mt-2 small fw-semibold text-danger';
+                    deadline.textContent = `Batas waktu pendaftaran: ${formatDate(announcement.tanggal_tutup)}`;
+                    details.append(title, content, deadline);
 
                     const download = document.createElement('a');
                     download.href = announcement.attachment_url;
                     download.className = 'btn btn-sm btn-outline-danger text-nowrap';
                     download.innerHTML = '<i class="bi bi-file-earmark-pdf me-1"></i>Unduh Panduan PDF';
 
-                    item.append(details, download);
+                    const apply = document.createElement('a');
+                    apply.href = applicationUrl;
+                    apply.className = 'btn btn-sm btn-success text-nowrap';
+                    apply.textContent = 'Ajukan Sekarang';
+
+                    const actions = document.createElement('div');
+                    actions.className = 'd-flex flex-column flex-sm-row gap-2';
+                    actions.append(download, apply);
+
+                    item.append(details, actions);
                     list.appendChild(item);
                 });
             };
 
             const loadAnnouncements = async (page = 1) => {
+                if (isLoading) return;
+                isLoading = true;
                 alertBox.classList.add('d-none');
                 const url = new URL(endpoint, window.location.origin);
                 url.searchParams.set('page', page);
@@ -91,6 +124,7 @@
                     const payload = await response.json();
                     currentPage = payload.current_page || 1;
                     lastPage = payload.last_page || 1;
+                    hasLoaded = true;
                     renderAnnouncements(Array.isArray(payload.data) ? payload.data : []);
                     pagination.textContent = `Halaman ${currentPage} dari ${lastPage} · Total ${payload.total || 0} pengumuman`;
                     previousButton.disabled = currentPage <= 1;
@@ -103,12 +137,19 @@
                     pagination.textContent = 'Daftar tidak tersedia.';
                     previousButton.disabled = true;
                     nextButton.disabled = true;
+                } finally {
+                    isLoading = false;
                 }
             };
 
+            const moduleTab = document.getElementById(tabId);
+            moduleTab.addEventListener('shown.bs.tab', () => {
+                if (!hasLoaded && !isLoading) loadAnnouncements();
+            });
+
             previousButton.addEventListener('click', () => loadAnnouncements(currentPage - 1));
             nextButton.addEventListener('click', () => loadAnnouncements(currentPage + 1));
-            loadAnnouncements();
+            if (@json($isActive)) loadAnnouncements();
         });
     </script>
 @endpush

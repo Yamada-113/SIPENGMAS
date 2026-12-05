@@ -7,7 +7,7 @@
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
             <div>
                 <h4 class="fw-bold mb-1">Kelola Call for Proposal</h4>
-                <p class="text-muted mb-0">Buat pengumuman terpusat dan bagikan panduan PDF kepada pengusul.</p>
+                <p class="text-muted mb-0">Atur kategori, periode pendaftaran, dan panduan PDF untuk setiap call.</p>
             </div>
         </div>
 
@@ -28,6 +28,25 @@
                     <div class="mb-3">
                         <label for="announcement-content" class="form-label fw-semibold">Isi Pengumuman</label>
                         <textarea class="form-control" id="announcement-content" name="content" rows="5" required></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="announcement-category" class="form-label fw-semibold">Kategori Call</label>
+                        <select class="form-select" id="announcement-category" name="kategori" required>
+                            <option value="Pengabdian">Pengabdian</option>
+                            <option value="Penelitian">Penelitian</option>
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="announcement-open-date" class="form-label fw-semibold">Tanggal Buka Pendaftaran</label>
+                            <input type="date" class="form-control" id="announcement-open-date" name="tanggal_buka" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="announcement-close-date" class="form-label fw-semibold">Tanggal Tutup Pendaftaran</label>
+                            <input type="date" class="form-control" id="announcement-close-date" name="tanggal_tutup" required>
+                        </div>
                     </div>
 
                     <div class="mb-3">
@@ -68,6 +87,8 @@
                     <thead class="table-light">
                         <tr>
                             <th class="px-3">Judul</th>
+                            <th>Kategori</th>
+                            <th>Periode</th>
                             <th>Isi</th>
                             <th>Status</th>
                             <th>Lampiran</th>
@@ -76,7 +97,7 @@
                     </thead>
                     <tbody id="announcement-list">
                         <tr>
-                            <td colspan="5" class="text-center text-muted py-4">Memuat pengumuman...</td>
+                            <td colspan="7" class="text-center text-muted py-4">Memuat pengumuman...</td>
                         </tr>
                     </tbody>
                 </table>
@@ -108,6 +129,9 @@
             const form = document.getElementById('announcement-form');
             const titleInput = document.getElementById('announcement-title');
             const contentInput = document.getElementById('announcement-content');
+            const categoryInput = document.getElementById('announcement-category');
+            const openDateInput = document.getElementById('announcement-open-date');
+            const closeDateInput = document.getElementById('announcement-close-date');
             const attachmentInput = document.getElementById('announcement-attachment');
             const publishedInput = document.getElementById('announcement-published');
             const submitButton = document.getElementById('announcement-submit');
@@ -168,6 +192,9 @@
                 form.dataset.announcementId = announcement.id;
                 titleInput.value = announcement.title;
                 contentInput.value = announcement.content;
+                categoryInput.value = announcement.kategori;
+                openDateInput.value = announcement.tanggal_buka || '';
+                closeDateInput.value = announcement.tanggal_tutup || '';
                 publishedInput.checked = announcement.is_published;
                 attachmentInput.value = '';
                 attachmentInput.required = false;
@@ -212,7 +239,7 @@
                 if (announcements.length === 0) {
                     const row = listBody.insertRow();
                     const cell = row.insertCell();
-                    cell.colSpan = 5;
+                    cell.colSpan = 7;
                     cell.className = 'text-center text-muted py-4';
                     cell.textContent = 'Belum ada pengumuman.';
                     return;
@@ -223,6 +250,10 @@
                     const row = listBody.insertRow();
                     const titleCell = appendCell(row, announcement.title, 'px-3 fw-semibold');
                     titleCell.style.minWidth = '180px';
+                    appendCell(row, announcement.kategori);
+                    appendCell(row, announcement.tanggal_buka && announcement.tanggal_tutup
+                        ? `${announcement.tanggal_buka} – ${announcement.tanggal_tutup}`
+                        : 'Belum diatur');
                     const contentCell = appendCell(row, announcement.content);
                     contentCell.style.minWidth = '240px';
                     contentCell.style.whiteSpace = 'pre-line';
@@ -251,13 +282,13 @@
 
             async function loadAnnouncements(page = 1) {
                 clearAlert(listAlert);
-                listBody.innerHTML =
-                    '<tr><td colspan="5" class="text-center text-muted py-4">Memuat pengumuman...</td></tr>';
 
                 try {
                     const url = new URL(api.index, window.location.origin);
                     url.searchParams.set('page', page);
                     url.searchParams.set('per_page', pageSize);
+                    listBody.innerHTML =
+                        '<tr><td colspan="7" class="text-center text-muted py-4">Memuat pengumuman...</td></tr>';
                     const response = await fetch(url, {
                         headers: { 'Accept': 'application/json' },
                         credentials: 'same-origin',
@@ -278,7 +309,7 @@
                 } catch (error) {
                     console.error(error);
                     listBody.innerHTML =
-                        '<tr><td colspan="5" class="text-center text-muted py-4">Daftar pengumuman tidak dapat dimuat.</td></tr>';
+                        '<tr><td colspan="7" class="text-center text-muted py-4">Daftar pengumuman tidak dapat dimuat.</td></tr>';
                     paginationInfo.textContent = 'Daftar tidak tersedia.';
                     previousButton.disabled = true;
                     nextButton.disabled = true;
@@ -303,6 +334,9 @@
                 const formData = new FormData();
                 formData.append('title', titleInput.value);
                 formData.append('content', contentInput.value);
+                formData.append('kategori', categoryInput.value);
+                formData.append('tanggal_buka', openDateInput.value);
+                formData.append('tanggal_tutup', closeDateInput.value);
                 formData.append('is_published', publishedInput.checked ? '1' : '0');
                 if (file) formData.append('attachment', file);
 

@@ -13,6 +13,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use LdapRecord\Connection;
 use LdapRecord\Container;
+use LdapRecord\Query\Builder;
 use Mockery;
 use Tests\TestCase;
 
@@ -39,6 +40,81 @@ class ProposalSubmissionTest extends TestCase
             ->assertJsonPath('errors.kota_pengesahan.0', 'Kolom kota pengesahan wajib diisi.')
             ->assertJsonMissingPath('errors.honor_output')
             ->assertJsonMissingPath('errors.kota');
+    }
+
+    public function test_skema_selection_page_uses_the_active_skema_endpoint(): void
+    {
+        $this->createOptions();
+
+        $this->actingAs($this->createDosen())
+            ->get(route('dosen.pengajuan.skema'))
+            ->assertOk()
+            ->assertSee(route('api.skemas.active'))
+            ->assertSee('fetch(endpoint', false);
+    }
+
+    public function test_active_skema_endpoint_excludes_inactive_skemas_and_scales(): void
+    {
+        $activeSkala = Skala::create([
+            'nama' => 'Prodi',
+            'is_active' => true,
+        ]);
+        $inactiveSkala = Skala::create([
+            'nama' => 'Pusat',
+            'is_active' => false,
+        ]);
+        $activeSkema = Skema::create([
+            'skala_id' => $activeSkala->id,
+            'label_dropdown' => 'Teknik Informatika',
+            'nama' => 'Skema Prodi',
+            'is_active' => true,
+        ]);
+        Skema::create([
+            'skala_id' => $activeSkala->id,
+            'label_dropdown' => 'Skema Nonaktif',
+            'nama' => 'Skema Nonaktif',
+            'is_active' => false,
+        ]);
+        Skema::create([
+            'skala_id' => $inactiveSkala->id,
+            'label_dropdown' => 'Skala Nonaktif',
+            'nama' => 'Skema Pada Skala Nonaktif',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($this->createDosen())
+            ->getJson(route('api.skemas.active'))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $activeSkema->id)
+            ->assertJsonPath('data.0.skala', 'Prodi')
+            ->assertJsonPath('data.0.text', 'Teknik Informatika');
+    }
+
+    public function test_submission_rejects_missing_nonexistent_and_inactive_skema_ids(): void
+    {
+        Storage::fake('public');
+        [$skema, $jenisKegiatan] = $this->createOptions();
+        $user = $this->createDosen();
+        $payload = $this->validSubmission($skema, $jenisKegiatan);
+        unset($payload['skema_id']);
+
+        $this->actingAs($user)
+            ->postJson(route('dosen.tesproposal.store'), $payload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('skema_id');
+
+        $payload = $this->validSubmission($skema, $jenisKegiatan);
+        $payload['skema_id'] = 999999;
+
+        $this->postJson(route('dosen.tesproposal.store'), $payload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('skema_id');
+
+        $skema->update(['is_active' => false]);
+        $this->postJson(route('dosen.tesproposal.store'), $this->validSubmission($skema, $jenisKegiatan))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('skema_id');
     }
 
     public function test_activity_type_field_is_inside_the_proposal_identity_section(): void
@@ -111,17 +187,45 @@ class ProposalSubmissionTest extends TestCase
             ->assertDontSee('validationMessages.join');
     }
 
+    public function test_enter_on_staff_or_student_lookup_triggers_lookup_instead_of_form_submission(): void
+    {
+        [$skema] = $this->createOptions();
+
+        $this->actingAs($this->createDosen())
+            ->get(route('dosen.pengajuan.form', [
+                'year' => 2026,
+                'skemaId' => $skema->id,
+                'role' => 'Prodi',
+            ]))
+            ->assertOk()
+            ->assertSee('id="btnCheckNIDN"', false)
+            ->assertSee('id="btnCheckNPM"', false)
+            ->assertSee("input.addEventListener('keydown', function(event) {", false)
+            ->assertSee('event.preventDefault();', false)
+            ->assertSee('btn.click();', false);
+    }
+
     public function test_submission_maps_form_values_to_proposal_records_and_returns_json_success(): void
     {
         Storage::fake('public');
         [$skema, $jenisKegiatan] = $this->createOptions();
         $user = $this->createDosen();
+        $originalContainer = $this->mockMahasiswaDirectory([
+            [
+                'description' => ['2026000001'],
+                'displayname' => ['Nama Resmi Mahasiswa'],
+            ],
+        ], ['2026000001']);
 
-        $response = $this->actingAs($user)
-            ->postJson(route('dosen.tesproposal.store'), $this->validSubmission($skema, $jenisKegiatan))
-            ->assertOk()
-            ->assertJsonPath('success', true)
-            ->assertJsonPath('redirect', route('dosen.dashboard'));
+        try {
+            $response = $this->actingAs($user)
+                ->postJson(route('dosen.tesproposal.store'), $this->validSubmission($skema, $jenisKegiatan))
+                ->assertOk()
+                ->assertJsonPath('success', true)
+                ->assertJsonPath('redirect', route('dosen.dashboard'));
+        } finally {
+            Container::setInstance($originalContainer);
+        }
 
         $proposal = Proposal::firstOrFail();
         $this->assertSame(1000000, $proposal->biaya->honor_output);
@@ -131,7 +235,113 @@ class ProposalSubmissionTest extends TestCase
         $this->assertSame('pengabdian, layanan masyarakat', ProposalCoreIdentitas::firstOrFail()->keyword);
         $this->assertSame('Jakarta', $proposal->pengesahan->kota);
         $this->assertSame('Dekan', $proposal->pengesahan->jabatan_mengetahui);
+        $this->assertSame('Nama Resmi Mahasiswa', $proposal->anggotaMahasiswa()->firstOrFail()->nama);
         Storage::disk('public')->assertExists($proposal->file_proposal);
+    }
+
+    public function test_student_lookup_rejects_non_ten_digit_npm(): void
+    {
+        $this->actingAs($this->createDosen())
+            ->getJson(route('dosen.pengajuan.check-mahasiswa', ['id' => '12345']))
+            ->assertUnprocessable()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', 'NPM harus terdiri dari tepat 10 digit angka.');
+    }
+
+    public function test_student_lookup_returns_the_directory_name_for_a_valid_npm(): void
+    {
+        $originalContainer = $this->mockMahasiswaDirectory([
+            [
+                'description' => ['2026000001'],
+                'displayname' => ['Nama Mahasiswa'],
+            ],
+        ], ['2026000001']);
+
+        try {
+            $this->actingAs($this->createDosen())
+                ->getJson(route('dosen.pengajuan.check-mahasiswa', ['id' => '2026000001']))
+                ->assertOk()
+                ->assertJsonPath('success', true)
+                ->assertJsonPath('nama', 'Nama Mahasiswa');
+        } finally {
+            Container::setInstance($originalContainer);
+        }
+    }
+
+    public function test_submission_rejects_non_ten_digit_student_npm(): void
+    {
+        Storage::fake('public');
+        [$skema, $jenisKegiatan] = $this->createOptions();
+        $payload = $this->validSubmission($skema, $jenisKegiatan);
+        $payload['anggota_mhs'][0]['npm'] = '20260001';
+
+        $this->actingAs($this->createDosen())
+            ->postJson(route('dosen.tesproposal.store'), $payload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('anggota_mhs.0.npm');
+
+        $this->assertSame(0, Proposal::count());
+    }
+
+    public function test_submission_rejects_duplicate_student_npms(): void
+    {
+        Storage::fake('public');
+        [$skema, $jenisKegiatan] = $this->createOptions();
+        $payload = $this->validSubmission($skema, $jenisKegiatan);
+        $payload['anggota_mhs'][] = $payload['anggota_mhs'][0];
+
+        $this->actingAs($this->createDosen())
+            ->postJson(route('dosen.tesproposal.store'), $payload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('anggota_mhs.1.npm');
+
+        $this->assertSame(0, Proposal::count());
+    }
+
+    public function test_submission_rejects_student_npm_missing_from_the_directory(): void
+    {
+        Storage::fake('public');
+        [$skema, $jenisKegiatan] = $this->createOptions();
+        $originalContainer = $this->mockMahasiswaDirectory([], ['2026000001']);
+
+        try {
+            $this->actingAs($this->createDosen())
+                ->postJson(route('dosen.tesproposal.store'), $this->validSubmission($skema, $jenisKegiatan))
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('anggota_mhs.0.npm');
+        } finally {
+            Container::setInstance($originalContainer);
+        }
+
+        $this->assertSame(0, Proposal::count());
+    }
+
+    public function test_submission_returns_retryable_error_when_student_directory_is_unavailable(): void
+    {
+        Storage::fake('public');
+        [$skema, $jenisKegiatan] = $this->createOptions();
+        $originalContainer = Container::getInstance();
+        $connection = Mockery::mock(Connection::class);
+        $connection->shouldReceive('setDispatcher')->once();
+        $connection->shouldReceive('query')
+            ->once()
+            ->andThrow(new \RuntimeException('private LDAP connection detail'));
+        $ldapContainer = new Container;
+        $ldapContainer->addConnection($connection);
+        $ldapContainer->setAsGlobal();
+
+        try {
+            $this->actingAs($this->createDosen())
+                ->postJson(route('dosen.tesproposal.store'), $this->validSubmission($skema, $jenisKegiatan))
+                ->assertStatus(503)
+                ->assertJsonPath('success', false)
+                ->assertJsonPath('message', 'Server direktori LDAP sedang tidak dapat dihubungi. Coba kembali beberapa saat lagi.')
+                ->assertDontSee('private LDAP connection detail');
+        } finally {
+            Container::setInstance($originalContainer);
+        }
+
+        $this->assertSame(0, Proposal::count());
     }
 
     public function test_submission_failure_returns_json_without_exposing_exception_details(): void
@@ -139,17 +349,27 @@ class ProposalSubmissionTest extends TestCase
         Storage::fake('public');
         [$skema, $jenisKegiatan] = $this->createOptions();
         $user = $this->createDosen();
+        $originalContainer = $this->mockMahasiswaDirectory([
+            [
+                'description' => ['2026000001'],
+                'displayname' => ['Nama Resmi Mahasiswa'],
+            ],
+        ], ['2026000001']);
 
         Proposal::creating(function (): void {
             throw new \RuntimeException('private database detail');
         });
 
-        $this->actingAs($user)
-            ->postJson(route('dosen.tesproposal.store'), $this->validSubmission($skema, $jenisKegiatan))
-            ->assertInternalServerError()
-            ->assertJsonPath('success', false)
-            ->assertJsonPath('message', 'Pengajuan belum tersimpan karena terjadi kesalahan. Data formulir tetap tersedia; silakan coba lagi.')
-            ->assertDontSee('private database detail');
+        try {
+            $this->actingAs($user)
+                ->postJson(route('dosen.tesproposal.store'), $this->validSubmission($skema, $jenisKegiatan))
+                ->assertInternalServerError()
+                ->assertJsonPath('success', false)
+                ->assertJsonPath('message', 'Pengajuan belum tersimpan karena terjadi kesalahan. Data formulir tetap tersedia; silakan coba lagi.')
+                ->assertDontSee('private database detail');
+        } finally {
+            Container::setInstance($originalContainer);
+        }
 
         $this->assertSame(0, Proposal::count());
         $this->assertSame([], Storage::disk('public')->allFiles('proposal_files'));
@@ -212,7 +432,7 @@ class ProposalSubmissionTest extends TestCase
         return [
             'tahun_pelaksanaan' => 2026,
             'skala_pelaksanaan' => 'Prodi',
-            'skema' => $skema->id,
+            'skema_id' => $skema->id,
             'file_proposal' => UploadedFile::fake()->create('proposal.pdf', 100, 'application/pdf'),
             'judul' => 'Judul proposal',
             'abstrak' => 'Abstrak proposal.',
@@ -232,7 +452,7 @@ class ProposalSubmissionTest extends TestCase
                 'peran' => 'Anggota',
             ]],
             'anggota_mhs' => [[
-                'npm' => '20260001',
+                'npm' => '2026000001',
                 'nama' => 'Anggota Mahasiswa',
                 'prodi' => 'Teknik Informatika',
                 'peran' => 'Anggota',
@@ -249,5 +469,25 @@ class ProposalSubmissionTest extends TestCase
             'menyetujui_nama' => 'Nama Ketua',
             'menyetujui_nip' => '12345678901234567891',
         ];
+    }
+
+    private function mockMahasiswaDirectory(array $entries, array $npms): Container
+    {
+        $originalContainer = Container::getInstance();
+        $connection = Mockery::mock(Connection::class);
+        $connection->shouldReceive('setDispatcher')->once();
+        $query = Mockery::mock(Builder::class);
+        $connection->shouldReceive('query')->once()->andReturn($query);
+        $query->shouldReceive('whereIn')
+            ->once()
+            ->with('description', $npms)
+            ->andReturnSelf();
+        $query->shouldReceive('get')->once()->andReturn($entries);
+
+        $ldapContainer = new Container;
+        $ldapContainer->addConnection($connection);
+        $ldapContainer->setAsGlobal();
+
+        return $originalContainer;
     }
 }

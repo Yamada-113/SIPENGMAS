@@ -6,31 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Models\Fakultas;
 use App\Models\JenisKegiatan;
 use App\Models\Prodi;
+use App\Models\Skala;
 use App\Models\Skema;
 
 class DosenPengajuanSkemaDanForm extends Controller
 {
     public function showSkema()
     {
-        $allData = Skala::active()
-            ->with(['skemas' => function ($q) {
-                $q->where('is_active', 1);
-            }])
+        $skalaOptions = Skala::active()
             ->orderBy('nama')
-            ->get();
-        $skemaList = [];
-        foreach ($allData as $s) {
-            $skemaList[$s->nama] = $s->skemas->map(function ($item) {
-                return [
-                    'id' => $item->id,
-                    'text' => $item->label_dropdown,
-                    'nama' => $item->nama,
-                ];
-            });
-        }
-        $skalaOptions = $allData->pluck('nama');
+            ->pluck('nama');
 
-        return view('dosen.dosen_pengajuan_skema', compact('skemaList', 'skalaOptions'));
+        return view('dosen.dosen_pengajuan_skema', compact('skalaOptions'));
     }
 
     public function showForm($year, $skemaId, $role)

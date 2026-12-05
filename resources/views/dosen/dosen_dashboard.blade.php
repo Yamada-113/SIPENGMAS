@@ -3,10 +3,6 @@
 @section('title', 'Dasbor Dosen')
 
 @section('content')
-    @php
-        $activeModule = request()->query('modul') === 'penelitian' ? 'penelitian' : 'pengabdian';
-    @endphp
-
     {{-- ALERT SUKSES --}}
     @if (session('success'))
         <div id="floating-alert-container" style="position: fixed; top: 20px; right: 20px; z-index: 1050;"></div>
@@ -33,25 +29,26 @@
             });
         </script>
     @endif
-
     <div class="container">
         <ul class="nav nav-pills nav-fill module-switcher mb-3" id="dashboardModuleTabs" role="tablist"
             aria-label="Pilih modul">
             <li class="nav-item" role="presentation">
-                <button class="nav-link {{ $activeModule === 'penelitian' ? 'active' : '' }}" id="penelitian-tab"
-                    data-bs-toggle="tab"
-                    data-bs-target="#penelitian-pane" data-dashboard-module="penelitian" type="button" role="tab"
-                    aria-controls="penelitian-pane" aria-selected="{{ $activeModule === 'penelitian' ? 'true' : 'false' }}">
+                <a class="nav-link {{ $activeModule === 'penelitian' ? 'active' : '' }}" id="penelitian-tab"
+                    href="{{ route('dosen.penelitian') }}"
+                    data-bs-toggle="tab" data-bs-target="#penelitian-pane" role="tab"
+                    aria-controls="penelitian-pane"
+                    aria-selected="{{ $activeModule === 'penelitian' ? 'true' : 'false' }}">
                     Penelitian
-                </button>
+                </a>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link {{ $activeModule === 'pengabdian' ? 'active' : '' }}" id="pengabdian-tab"
-                    data-bs-toggle="tab"
-                    data-bs-target="#pengabdian-pane" data-dashboard-module="pengabdian" type="button" role="tab"
-                    aria-controls="pengabdian-pane" aria-selected="{{ $activeModule === 'pengabdian' ? 'true' : 'false' }}">
+                <a class="nav-link {{ $activeModule === 'pengabdian' ? 'active' : '' }}" id="pengabdian-tab"
+                    href="{{ route('dosen.pengabdian') }}"
+                    data-bs-toggle="tab" data-bs-target="#pengabdian-pane" role="tab"
+                    aria-controls="pengabdian-pane"
+                    aria-selected="{{ $activeModule === 'pengabdian' ? 'true' : 'false' }}">
                     Pengabdian
-                </button>
+                </a>
             </li>
         </ul>
 
@@ -109,6 +106,11 @@
                         </div>
                     </div>
                 </div>
+
+                @include('shared.partials.announcements', [
+                    'kategori' => 'Penelitian',
+                    'isActive' => $activeModule === 'penelitian',
+                ])
 
                 <div class="row mb-4 g-3">
                     <div class="col-12">
@@ -188,8 +190,7 @@
             </div>
 
             <div class="tab-pane fade {{ $activeModule === 'pengabdian' ? 'show active' : '' }}" id="pengabdian-pane"
-                role="tabpanel"
-                aria-labelledby="pengabdian-tab" tabindex="0">
+                role="tabpanel" aria-labelledby="pengabdian-tab" tabindex="0">
         {{-- 1. Banner Header --}}
         <div class="row mb-4">
             <div class="col-12">
@@ -329,7 +330,10 @@
             </div>
         </div>
 
-        @include('shared.partials.announcements')
+        @include('shared.partials.announcements', [
+            'kategori' => 'Pengabdian',
+            'isActive' => $activeModule === 'pengabdian',
+        ])
 
         {{-- 3. Profil & Statistik --}}
         <div class="row mb-4">
@@ -686,18 +690,11 @@ document.addEventListener('DOMContentLoaded', () => {
 @push('scripts')
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            const penelitianTab = document.getElementById('penelitian-tab');
-            const pengabdianTab = document.getElementById('pengabdian-tab');
+            const moduleTabs = document.querySelectorAll('#dashboardModuleTabs [data-bs-toggle="tab"]');
 
-            if (!window.bootstrap || !window.bootstrap.Tab || !penelitianTab || !pengabdianTab) {
-                return;
-            }
-
-            [penelitianTab, pengabdianTab].forEach(function(tab) {
+            moduleTabs.forEach(function(tab) {
                 tab.addEventListener('shown.bs.tab', function(event) {
-                    const url = new URL(window.location.href);
-                    url.searchParams.set('modul', event.target.dataset.dashboardModule);
-                    window.history.replaceState({}, '', url);
+                    window.history.replaceState({}, '', event.target.href);
                 });
             });
         });

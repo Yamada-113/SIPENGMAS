@@ -12,6 +12,7 @@ use App\Models\ProposalCoreBiaya;
 use App\Models\ProposalCorePengesahan;
 use App\Models\ProposalCoreUraian;
 use App\Models\Skala;
+use App\Services\MahasiswaDirectoryService;
 use App\Services\NotificationFlowService;
 use Exception;
 use Illuminate\Http\Request;
@@ -20,11 +21,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class DosenPengajuanProposalController extends Controller
 {
-    public function store(Request $request)
+    public function store(Request $request, MahasiswaDirectoryService $directory)
     {
+        $input = $request->all();
+        if (! array_key_exists('skema_id', $input) && array_key_exists('skema', $input)) {
+            $request->merge(['skema_id' => $input['skema']]);
+        }
+
         $validated = $request->validate([
             'tahun_pelaksanaan' => 'required|integer|min:2019|max:2100',
             'skala_pelaksanaan' => [
@@ -33,7 +40,7 @@ class DosenPengajuanProposalController extends Controller
                 'max:50',
                 Rule::exists('skalas', 'nama')->where('is_active', true),
             ],
-            'skema' => [
+            'skema_id' => [
                 'required',
                 'integer',
                 Rule::exists('skemas', 'id')
@@ -68,8 +75,8 @@ class DosenPengajuanProposalController extends Controller
             'anggota_dosen.*.fakultas_dosen' => 'required|string|max:100',
             'anggota_dosen.*.peran' => 'required|string|max:50',
             'anggota_mhs' => 'required|array|min:1',
-            'anggota_mhs.*.npm' => 'required|string|max:20',
-            'anggota_mhs.*.nama' => 'required|string|max:100',
+            'anggota_mhs.*.npm' => ['required', 'string', 'regex:/^\d{10}$/', 'distinct'],
+            'anggota_mhs.*.nama' => 'nullable|string|max:100',
             'anggota_mhs.*.prodi' => 'required|string|max:100',
             'anggota_mhs.*.peran' => 'required|string|max:50',
             'honor' => 'required|string',
@@ -98,10 +105,12 @@ class DosenPengajuanProposalController extends Controller
             'uploaded' => ':attribute gagal diunggah. Silakan coba kembali.',
             'mimes' => 'Format :attribute harus berupa: :values.',
             'exists' => 'Pilihan :attribute tidak valid atau sudah tidak aktif.',
+            'regex' => 'NPM anggota mahasiswa harus terdiri dari tepat 10 digit angka.',
+            'distinct' => 'NPM anggota mahasiswa tidak boleh duplikat dalam satu proposal.',
         ], [
             'tahun_pelaksanaan' => 'tahun pelaksanaan',
             'skala_pelaksanaan' => 'skala pelaksanaan',
-            'skema' => 'skema',
+            'skema_id' => 'skema',
             'file_proposal' => 'berkas proposal',
             'judul' => 'judul',
             'abstrak' => 'abstrak',
@@ -137,6 +146,39 @@ class DosenPengajuanProposalController extends Controller
             'menyetujui_nip' => 'NIP pihak yang menyetujui',
         ]);
 
+        try {
+            $students = $directory->findByNpm(array_column($validated['anggota_mhs'], 'npm'));
+        } catch (Exception $e) {
+            Log::error('Gagal memvalidasi NPM mahasiswa melalui LDAP: '.$e->getMessage());
+            $errorMessage = 'Server direktori LDAP sedang tidak dapat dihubungi. Coba kembali beberapa saat lagi.';
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $errorMessage,
+                ], 503);
+            }
+
+            return back()->withInput()->with('error', $errorMessage);
+        }
+
+        $npmErrors = [];
+        foreach ($validated['anggota_mhs'] as $index => &$member) {
+            $npm = $member['npm'];
+            if (! isset($students[$npm])) {
+                $npmErrors["anggota_mhs.$index.npm"] = 'NPM tidak ditemukan pada data direktori mahasiswa.';
+
+                continue;
+            }
+
+            $member['nama'] = $students[$npm];
+        }
+        unset($member);
+
+        if ($npmErrors !== []) {
+            throw ValidationException::withMessages($npmErrors);
+        }
+
         $filePath = null;
 
         try {
@@ -153,7 +195,7 @@ class DosenPengajuanProposalController extends Controller
                 'user_id' => Auth::id(),
                 'tahun_pelaksanaan' => $request->tahun_pelaksanaan,
                 'skala_pelaksanaan' => $request->skala_pelaksanaan,
-                'skema' => $request->skema,
+                'skema' => $validated['skema_id'],
                 'status_progress' => 0,
                 'file_proposal' => $filePath,
             ]);

@@ -101,7 +101,7 @@
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Skema yang Dipilih</label>
                             <input type="text" class="form-control bg-light" value="{{ $namaSkema }}" disabled>
-                            <input type="hidden" name="skema" value="{{ $skemaId }}">
+                            <input type="hidden" name="skema_id" value="{{ $skemaId }}">
                         </div>
                     </div>
                 </div>
@@ -1035,6 +1035,13 @@
                 const input = document.getElementById(inputId);
                 const namaTarget = document.getElementById(namaId);
                 if (!btn || !input || !namaTarget) return;
+
+                input.addEventListener('keydown', function(event) {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        btn.click();
+                    }
+                });
 
                 btn.addEventListener('click', async function() {
                     const nilai = input.value.trim();
