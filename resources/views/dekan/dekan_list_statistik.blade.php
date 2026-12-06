@@ -111,7 +111,7 @@
                                         </td>
 
                                         <td class="text-center py-3">
-                                            <a href="{{ \Storage::url($item->file_path) }}" target="_blank"
+                                            <a href="{{ route('proposal.attachment.show', [$item->proposal_id, $item->id]) }}" target="_blank"
                                                 class="btn btn-sm btn-outline-success fw-bold">
                                                 <i class="bi bi-download"></i>
                                             </a>

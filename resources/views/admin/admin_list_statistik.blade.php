@@ -130,7 +130,7 @@
                                         </td>
 
                                         <td class="text-center py-3">
-                                            <a href="{{ isset($item->file_path) ? \Storage::url($item->file_path) : '#' }}"
+                                            <a href="{{ isset($item->file_path) ? route('proposal.attachment.show', [$item->proposal_id, $item->id]) : '#' }}"
                                                 target="_blank"
                                                 class="btn btn-sm btn-outline-success fw-bold rounded-pill px-3">
                                                 <i class="bi bi-download me-1"></i> Unduh

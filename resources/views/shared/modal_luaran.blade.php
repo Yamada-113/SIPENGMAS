@@ -9,7 +9,7 @@
             <div class="modal-body bg-light">
                 <div class="list-group">
                     @forelse($lampiran->where('kategori', 'artikel') as $item)
-                        <a href="{{ \Storage::url($item->file_path) }}" target="_blank" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <a href="{{ route('proposal.attachment.show', [$item->proposal_id, $item->id]) }}" target="_blank" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
                             <div>
                                 <h6 class="mb-1 fw-bold text-dark small">{{ $item->judul ?? 'Tanpa Judul' }}</h6>
                                 <small class="text-muted">Diunggah: {{ \Carbon\Carbon::parse($item->created_at)->format('d M Y') }}</small>
@@ -39,7 +39,7 @@
             <div class="modal-body bg-light">
                 <div class="list-group">
                     @forelse($lampiran->where('kategori', 'sertifikat') as $item)
-                        <a href="{{ \Storage::url($item->file_path) }}" target="_blank" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <a href="{{ route('proposal.attachment.show', [$item->proposal_id, $item->id]) }}" target="_blank" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
                             <div>
                                 <h6 class="mb-1 fw-bold text-dark small">{{ $item->judul ?? 'Tanpa Judul' }}</h6>
                                 <small class="text-muted">Diunggah: {{ \Carbon\Carbon::parse($item->created_at)->format('d M Y') }}</small>
@@ -69,7 +69,7 @@
             <div class="modal-body bg-light">
                 <div class="list-group">
                     @forelse($lampiran->where('kategori', 'hki') as $item)
-                        <a href="{{ \Storage::url($item->file_path) }}" target="_blank" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <a href="{{ route('proposal.attachment.show', [$item->proposal_id, $item->id]) }}" target="_blank" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
                             <div>
                                 <h6 class="mb-1 fw-bold text-dark small">{{ $item->judul ?? 'Tanpa Judul' }}</h6>
                                 <small class="text-muted">Diunggah: {{ \Carbon\Carbon::parse($item->created_at)->format('d M Y') }}</small>

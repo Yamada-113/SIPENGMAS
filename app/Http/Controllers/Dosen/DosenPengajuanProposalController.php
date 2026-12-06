@@ -12,8 +12,10 @@ use App\Models\ProposalCoreBiaya;
 use App\Models\ProposalCorePengesahan;
 use App\Models\ProposalCoreUraian;
 use App\Models\Skala;
+use App\Models\Skema;
 use App\Services\MahasiswaDirectoryService;
 use App\Services\NotificationFlowService;
+use App\Support\PdfSignature;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -49,7 +51,7 @@ class DosenPengajuanProposalController extends Controller
                         ->where('nama', $request->input('skala_pelaksanaan'))
                         ->value('id') ?? 0),
             ],
-            'file_proposal' => 'required|file|mimes:pdf,doc,docx|max:10240',
+            'file_proposal' => ['required', 'file', 'mimetypes:application/pdf', 'mimes:pdf', 'max:10240'],
             'judul' => 'required|string|max:300',
             'abstrak' => 'required|string|max:500',
             'keyword' => 'required|string|max:150',
@@ -79,11 +81,11 @@ class DosenPengajuanProposalController extends Controller
             'anggota_mhs.*.nama' => 'nullable|string|max:100',
             'anggota_mhs.*.prodi' => 'required|string|max:100',
             'anggota_mhs.*.peran' => 'required|string|max:50',
-            'honor' => 'required|string',
-            'biaya_inovasi' => 'required|string',
+            'honor' => ['required', 'string', 'regex:/^(?:\d+|\d{1,3}(?:\.\d{3})+)$/'],
+            'biaya_inovasi' => ['required', 'string', 'regex:/^(?:\d+|\d{1,3}(?:\.\d{3})+)$/'],
             // 'bahan_habis_pakai' => 'required|string',
-            'perjalanan_transportasi' => 'required|string',
-            'luaran' => 'required|string',
+            'perjalanan_transportasi' => ['required', 'string', 'regex:/^(?:\d+|\d{1,3}(?:\.\d{3})+)$/'],
+            'luaran' => ['required', 'string', 'regex:/^(?:\d+|\d{1,3}(?:\.\d{3})+)$/'],
             'kota_pengesahan' => 'required|string|max:20',
             'mengetahui_jabatan' => 'required|string|max:50',
             'mengetahui_nama' => 'required|string|max:100',
@@ -107,6 +109,15 @@ class DosenPengajuanProposalController extends Controller
             'exists' => 'Pilihan :attribute tidak valid atau sudah tidak aktif.',
             'regex' => 'NPM anggota mahasiswa harus terdiri dari tepat 10 digit angka.',
             'distinct' => 'NPM anggota mahasiswa tidak boleh duplikat dalam satu proposal.',
+            'file_proposal.required' => 'Berkas proposal wajib diunggah.',
+            'file_proposal.file' => 'Berkas proposal tidak valid.',
+            'file_proposal.mimetypes' => 'Berkas proposal harus berupa PDF yang valid.',
+            'file_proposal.mimes' => 'Format berkas proposal harus PDF.',
+            'file_proposal.max' => 'Ukuran berkas proposal maksimal 10 MB.',
+            'honor.regex' => 'Format nominal anggaran honor tidak valid.',
+            'biaya_inovasi.regex' => 'Format nominal biaya inovasi tidak valid.',
+            'perjalanan_transportasi.regex' => 'Format nominal biaya perjalanan atau transportasi tidak valid.',
+            'luaran.regex' => 'Format nominal biaya luaran tidak valid.',
         ], [
             'tahun_pelaksanaan' => 'tahun pelaksanaan',
             'skala_pelaksanaan' => 'skala pelaksanaan',
@@ -146,6 +157,36 @@ class DosenPengajuanProposalController extends Controller
             'menyetujui_nip' => 'NIP pihak yang menyetujui',
         ]);
 
+        if (! PdfSignature::isValid($request->file('file_proposal'))) {
+            throw ValidationException::withMessages([
+                'file_proposal' => 'Berkas proposal harus berupa PDF yang valid.',
+            ]);
+        }
+
+        $maximumBudget = (int) Skema::query()
+            ->whereKey($validated['skema_id'])
+            ->value('pagu_maksimum');
+        $totalBudget = 0;
+        foreach (['honor', 'biaya_inovasi', 'perjalanan_transportasi', 'luaran'] as $budgetField) {
+            $amount = ltrim(str_replace('.', '', $validated[$budgetField]), '0');
+            $amount = $amount === '' ? '0' : $amount;
+            $maximumBudgetString = (string) $maximumBudget;
+
+            if (
+                strlen($amount) > strlen($maximumBudgetString)
+                || (strlen($amount) === strlen($maximumBudgetString) && strcmp($amount, $maximumBudgetString) > 0)
+            ) {
+                $this->throwBudgetLimitValidation($maximumBudget);
+            }
+
+            $amount = (int) $amount;
+            if ($amount > $maximumBudget - $totalBudget) {
+                $this->throwBudgetLimitValidation($maximumBudget);
+            }
+
+            $totalBudget += $amount;
+        }
+
         try {
             $students = $directory->findByNpm(array_column($validated['anggota_mhs'], 'npm'));
         } catch (Exception $e) {
@@ -184,11 +225,13 @@ class DosenPengajuanProposalController extends Controller
         try {
             DB::beginTransaction();
 
-            if ($request->hasFile('file_proposal')) {
-                $file = $request->file('file_proposal');
-                $originalName = $file->getClientOriginalName();
-                $fileName = time().'_'.$originalName;
-                $filePath = $file->storeAs('proposal_files', $fileName, 'public');
+            $file = $request->file('file_proposal');
+            $originalName = basename(str_replace('\\', '/', $file->getClientOriginalName()));
+            $originalName = preg_replace('/[\x00-\x1F\x7F]/', '', $originalName) ?: 'proposal.pdf';
+            $originalName = mb_substr($originalName, 0, 255);
+            $filePath = $file->store('proposal_files', 'local');
+            if ($filePath === false) {
+                throw new \RuntimeException('Gagal menyimpan berkas proposal.');
             }
 
             $proposal = Proposal::create([
@@ -198,6 +241,9 @@ class DosenPengajuanProposalController extends Controller
                 'skema' => $validated['skema_id'],
                 'status_progress' => 0,
                 'file_proposal' => $filePath,
+                'file_proposal_original_name' => $originalName,
+                'file_proposal_size' => $file->getSize(),
+                'file_proposal_mime_type' => $file->getMimeType(),
             ]);
 
             $jenisKegiatan = JenisKegiatan::active()->findOrFail($validated['jenis_kegiatan_id']);
@@ -296,7 +342,7 @@ class DosenPengajuanProposalController extends Controller
                 DB::rollBack();
             }
             if ($filePath) {
-                Storage::disk('public')->delete($filePath);
+                Storage::disk('local')->delete($filePath);
             }
             Log::error('Gagal simpan proposal: '.$e->getMessage());
 
@@ -311,4 +357,14 @@ class DosenPengajuanProposalController extends Controller
             return back()->withInput()->with('error', $errorMessage);
         }
     }
+
+    private function throwBudgetLimitValidation(int $maximumBudget): never
+    {
+        $formattedMaximum = number_format($maximumBudget, 0, ',', '.');
+
+        throw ValidationException::withMessages([
+            'honor' => ["Total anggaran proposal tidak boleh melebihi pagu maksimum Rp{$formattedMaximum}."],
+        ]);
+    }
+
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dosen;
 
 use App\Http\Controllers\Controller;
+use App\Models\Proposal;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -10,6 +11,13 @@ class DosenLampiranProposalController extends Controller
 {
     public function store(Request $request, $proposal_id)
     {
+        if ($request->input('kategori') === 'dokumen') {
+            $request->files->set('file_document', $request->files->get('file_upload'));
+
+            return app(DosenProposalDocumentController::class)
+                ->store($request, Proposal::findOrFail($proposal_id));
+        }
+
         ini_set('memory_limit', '256M');
         $request->validate([
             'kategori'    => 'required|in:dokumen,artikel,sertifikat,hki',
@@ -19,8 +27,7 @@ class DosenLampiranProposalController extends Controller
         try {
             if ($request->hasFile('file_upload')) {
                 $file = $request->file('file_upload');
-                $fileName = $proposal_id . '_' . time() . '_' . $file->getClientOriginalName();
-                $path = $file->storeAs('lampiran', $fileName, 'public');
+                $path = $file->store('lampiran', 'local');
                 DB::table('proposal_lampiran')->insert([
                     'proposal_id' => $proposal_id,
                     'kategori'    => $request->kategori,

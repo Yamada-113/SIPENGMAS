@@ -96,6 +96,14 @@
                                         <div class="text-danger small mt-1">{{ $message }}</div>
                                     @enderror
                                 </div>
+                                <div class="col-12">
+                                    <label class="form-label fw-bold small text-secondary text-uppercase">Pagu Maksimum (Rupiah)</label>
+                                    <input type="number" name="pagu_maksimum" class="form-control"
+                                        min="1" step="1" value="{{ old('pagu_maksimum', 10000000, 'storeSkema') }}" required>
+                                    @error('pagu_maksimum', 'storeSkema')
+                                        <div class="text-danger small mt-1">{{ $message }}</div>
+                                    @enderror
+                                </div>
                             </div>
                             <div class="d-flex justify-content-end mt-4">
                                 <button type="submit" class="btn btn-success fw-bold shadow-sm px-4 py-2">
@@ -227,6 +235,15 @@
                                                                                 Lengkap Skema</label>
                                                                             <textarea name="nama" class="form-control" rows="3" required>{{ $item->nama }}</textarea>
                                                                             @error('nama', 'updateSkema')
+                                                                                <div class="text-danger small mt-1">{{ $message }}</div>
+                                                                            @enderror
+                                                                        </div>
+                                                                        <div class="mb-3">
+                                                                            <label class="form-label small fw-bold text-muted">Pagu Maksimum (Rupiah)</label>
+                                                                            <input type="number" name="pagu_maksimum"
+                                                                                class="form-control" min="1" step="1"
+                                                                                value="{{ old('pagu_maksimum', $item->pagu_maksimum, 'updateSkema') }}" required>
+                                                                            @error('pagu_maksimum', 'updateSkema')
                                                                                 <div class="text-danger small mt-1">{{ $message }}</div>
                                                                             @enderror
                                                                         </div>

@@ -23,9 +23,16 @@ class Proposal extends Model
         'status_progress',
         'feedback',
         'file_proposal',
+        'file_proposal_original_name',
+        'file_proposal_size',
+        'file_proposal_mime_type',
     ];
 
     protected $guarded = ['id'];
+
+    protected $casts = [
+        'file_proposal_size' => 'integer',
+    ];
 
     // =========================================================================
     // RELATIONS (ELOQUENT RELATIONSHIPS)
@@ -99,6 +106,19 @@ class Proposal extends Model
                $this->biaya->transportasi +
                $this->biaya->lain_lain;
 
+    }
+
+    public function getFileProposalSizeFormattedAttribute(): ?string
+    {
+        if ($this->file_proposal_size === null) {
+            return null;
+        }
+
+        if ($this->file_proposal_size >= 1024 * 1024) {
+            return number_format($this->file_proposal_size / (1024 * 1024), 2, ',', '.').' MB';
+        }
+
+        return number_format($this->file_proposal_size / 1024, 2, ',', '.').' KB';
     }
 
     /**

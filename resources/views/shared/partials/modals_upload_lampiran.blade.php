@@ -6,18 +6,17 @@
                 <h5 class="modal-title fw-bold">Unggah Dokumen Baru</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form action="{{ route('dosen.lampiran.store', $detailProposal->id) }}" method="POST" enctype="multipart/form-data">
+            <form action="{{ route('dosen.proposal.documents.store', $detailProposal) }}" method="POST" enctype="multipart/form-data">
                 @csrf
-                <input type="hidden" name="kategori" value="dokumen">
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label fw-bold">Judul Dokumen</label>
                         <input type="text" class="form-control" name="judul" placeholder="Masukkan judul dokumen" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-bold">File Dokumen (PDF/JPG)</label>
-                        <input class="form-control" type="file" name="file_upload" accept=".pdf,.jpg,.jpeg,.png" required>
-                        <div class="form-text">Maksimal ukuran file: 5MB</div>
+                        <label class="form-label fw-bold">File Dokumen (PDF)</label>
+                        <input class="form-control" type="file" name="file_document" accept="application/pdf,.pdf" required>
+                        <div class="form-text">Maksimal 3 dokumen, masing-masing berukuran maksimal 5MB.</div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -40,7 +39,7 @@
             <div class="modal-body">
                 <div class="list-group mb-3">
                     @forelse($lampiran->where('kategori', 'artikel') as $item)
-                        <a href="{{ \Storage::url($item->file_path) }}" target="_blank" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <a href="{{ route('proposal.attachment.show', [$item->proposal_id, $item->id]) }}" target="_blank" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
                             <div>
                                 <h6 class="mb-0 fw-bold small">{{ $item->judul }}</h6>
                                 <small class="text-muted">{{ \Carbon\Carbon::parse($item->created_at)->format('d M Y') }}</small>
@@ -104,7 +103,7 @@
             <div class="modal-body">
                 <div class="list-group mb-3">
                     @forelse($lampiran->where('kategori', 'sertifikat') as $item)
-                        <a href="{{ \Storage::url($item->file_path) }}" target="_blank" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <a href="{{ route('proposal.attachment.show', [$item->proposal_id, $item->id]) }}" target="_blank" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
                             <div>
                                 <h6 class="mb-0 fw-bold small">{{ $item->judul }}</h6>
                                 <small class="text-muted">{{ \Carbon\Carbon::parse($item->created_at)->format('d M Y') }}</small>
@@ -168,7 +167,7 @@
             <div class="modal-body">
                 <div class="list-group mb-3">
                     @forelse($lampiran->where('kategori', 'hki') as $item)
-                        <a href="{{ \Storage::url($item->file_path) }}" target="_blank" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <a href="{{ route('proposal.attachment.show', [$item->proposal_id, $item->id]) }}" target="_blank" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
                             <div>
                                 <h6 class="mb-0 fw-bold small">{{ $item->judul }}</h6>
                                 <small class="text-muted">{{ \Carbon\Carbon::parse($item->created_at)->format('d M Y') }}</small>

@@ -175,9 +175,14 @@
                 </div>
 
                 <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white border-bottom py-3">
+                        <h6 class="fw-bold text-primary mb-0">
+                            <i class="bi bi-file-earmark-pdf me-2"></i>Dokumen Proposal
+                        </h6>
+                    </div>
                     <div class="card-body">
                         <div class="d-grid">
-                            <a href="{{ \Storage::url($detailProposal->file_proposal) }}" target="_blank"
+                            <a href="{{ route('proposal.file.show', $detailProposal) }}" target="_blank"
                                 class="btn btn-outline-primary fw-bold py-2 border-2">
                                 <i class="bi bi-file-earmark-pdf-fill me-2"></i> Lihat File Proposal
                             </a>
@@ -192,8 +197,8 @@
                     <div class="card-body">
                         @forelse($lampiran->where('kategori', 'dokumen') as $item)
                             <div class="d-grid gap-2 mb-2">
-                                <a href="{{ \Storage::url($item->file_path) }}" target="_blank"
-                                    class="btn btn-outline-secondary btn-sm text-start text-break border-0 bg-light">
+                                <a href="{{ route('proposal.attachment.show', [$item->proposal_id, $item->id]) }}" target="_blank"
+                                    class="btn btn-light btn-sm text-dark text-start text-break border-0">
                                     <i class="bi bi-file-pdf me-2 text-danger"></i> {{ $item->judul }}
                                 </a>
                             </div>

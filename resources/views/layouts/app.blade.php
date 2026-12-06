@@ -104,7 +104,9 @@
                             <i class="bi bi-bell-fill fs-5"></i>
 
                             @php
-                                $unreadCount = auth()->user()->unreadNotifications->count();
+                                $currentUser = auth()->user();
+                                $unreadCount = $currentUser->unreadNotifications()->count();
+                                $notifications = $currentUser->notifications()->latest()->limit(15)->get();
                                 $badgeShowClass = $unreadCount == 0 ? 'd-none' : '';
                             @endphp
                             <span id="notif-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger {{ $badgeShowClass }}" style="font-size: 0.6rem;">
@@ -120,7 +122,7 @@
                                 @endif
                             </li>
 
-                            @forelse(auth()->user()->notifications->take(15) as $notification)
+                            @forelse($notifications as $notification)
                                 @php
                                     $isUnread = is_null($notification->read_at);
                                     $bgHex = $isUnread ? '#eef7fd' : '#ffffff';

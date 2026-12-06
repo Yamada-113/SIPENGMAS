@@ -118,9 +118,9 @@
                                 class="text-danger">*</span>
                         </label>
                         <input type="file" required class="form-control @error('file_proposal') is-invalid @enderror"
-                            id="upload_proposal" name="file_proposal" accept=".pdf,.doc,.docx">
+                            id="upload_proposal" name="file_proposal" accept="application/pdf,.pdf">
                         <div class="form-text text-muted">
-                            Format yang diizinkan: PDF, DOC, DOCX. Maksimal ukuran file: 10MB.
+                            Format yang diizinkan: PDF. Maksimal ukuran file: 10MB.
                         </div>
                         <div class="invalid-feedback">
                             @error('file_proposal') {{ $message }} @else File proposal wajib diunggah. @enderror

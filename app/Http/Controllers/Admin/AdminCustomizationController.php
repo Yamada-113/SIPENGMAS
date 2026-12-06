@@ -63,14 +63,20 @@ class AdminCustomizationController extends Controller
             ],
             'label_dropdown' => ['required', 'string', 'max:255'],
             'nama' => ['required', 'string', 'max:255', Rule::unique('skemas', 'nama')],
+            'pagu_maksimum' => ['required', 'integer', 'min:1', 'max:9223372036854775807'],
         ], [
             'nama.required' => 'Nama skema wajib diisi.',
             'nama.unique' => 'Nama skema ini sudah ada.',
+            'pagu_maksimum.required' => 'Pagu maksimum wajib diisi.',
+            'pagu_maksimum.integer' => 'Pagu maksimum harus berupa bilangan bulat.',
+            'pagu_maksimum.min' => 'Pagu maksimum harus lebih besar dari Rp0.',
+            'pagu_maksimum.max' => 'Pagu maksimum terlalu besar.',
         ]);
         Skema::create([
             'skala_id' => $validated['skala_id'],
             'label_dropdown' => trim($validated['label_dropdown']),
             'nama' => $validated['nama'],
+            'pagu_maksimum' => $validated['pagu_maksimum'],
             'is_active' => true,
         ]);
 
@@ -120,15 +126,21 @@ class AdminCustomizationController extends Controller
                 'max:255',
                 Rule::unique('skemas', 'nama')->ignore($id),
             ],
+            'pagu_maksimum' => ['required', 'integer', 'min:1', 'max:9223372036854775807'],
             'is_active' => ['sometimes', 'boolean'],
         ], [
             'nama.required' => 'Nama skema wajib diisi.',
             'nama.unique' => 'Nama skema ini sudah ada.',
+            'pagu_maksimum.required' => 'Pagu maksimum wajib diisi.',
+            'pagu_maksimum.integer' => 'Pagu maksimum harus berupa bilangan bulat.',
+            'pagu_maksimum.min' => 'Pagu maksimum harus lebih besar dari Rp0.',
+            'pagu_maksimum.max' => 'Pagu maksimum terlalu besar.',
         ]);
         $skema = Skema::findOrFail($id);
         $skema->update([
             'label_dropdown' => trim($validated['label_dropdown']),
             'nama' => $validated['nama'],
+            'pagu_maksimum' => $validated['pagu_maksimum'],
             'is_active' => $request->boolean('is_active'),
         ]);
 

@@ -88,12 +88,93 @@ class SkemaCrudTest extends TestCase
             ->put(route('admin.customization.skema.update', $skema->id), [
                 'label_dropdown' => 'Fakultas A',
                 'nama' => 'Skema aktif',
+                'pagu_maksimum' => 15000000,
                 'is_active' => 0,
                 'editing_skema_id' => $skema->id,
             ])
             ->assertSessionHas('success');
 
         $this->assertFalse($skema->refresh()->is_active);
+    }
+
+    public function test_admin_can_set_and_update_a_skema_budget_limit(): void
+    {
+        $admin = $this->admin();
+        $skala = Skala::create(['nama' => 'Prodi', 'is_active' => true]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.customization.skema.store'), [
+                'skala_id' => $skala->id,
+                'label_dropdown' => 'Fakultas A',
+                'nama' => 'Skema dengan pagu',
+                'pagu_maksimum' => '25000000',
+            ])
+            ->assertSessionHas('success');
+
+        $skema = Skema::where('nama', 'Skema dengan pagu')->firstOrFail();
+        $this->assertSame(25000000, $skema->pagu_maksimum);
+
+        $this->actingAs($admin)
+            ->put(route('admin.customization.skema.update', $skema->id), [
+                'label_dropdown' => 'Fakultas A',
+                'nama' => 'Skema dengan pagu',
+                'pagu_maksimum' => '30000000',
+                'is_active' => 1,
+            ])
+            ->assertSessionHas('success');
+
+        $this->assertSame(30000000, $skema->refresh()->pagu_maksimum);
+    }
+
+    public function test_admin_cannot_set_a_non_positive_or_non_integer_skema_budget_limit(): void
+    {
+        $admin = $this->admin();
+        $skala = Skala::create(['nama' => 'Prodi', 'is_active' => true]);
+        $skema = Skema::create([
+            'skala_id' => $skala->id,
+            'label_dropdown' => 'Fakultas A',
+            'nama' => 'Skema pagu',
+            'is_active' => true,
+        ]);
+
+        foreach (['-1', '0', 'bukan angka', '1.5'] as $invalidBudget) {
+            $this->actingAs($admin)
+                ->put(route('admin.customization.skema.update', $skema->id), [
+                    'label_dropdown' => 'Fakultas A',
+                    'nama' => 'Skema pagu',
+                    'pagu_maksimum' => $invalidBudget,
+                    'is_active' => 1,
+                ])
+                ->assertSessionHasErrorsIn('updateSkema', 'pagu_maksimum');
+        }
+
+        $this->assertSame(10000000, $skema->refresh()->pagu_maksimum);
+    }
+
+    public function test_non_admin_cannot_update_skema_budget_limit(): void
+    {
+        $skala = Skala::create(['nama' => 'Prodi', 'is_active' => true]);
+        $skema = Skema::create([
+            'skala_id' => $skala->id,
+            'label_dropdown' => 'Fakultas A',
+            'nama' => 'Skema pagu',
+            'is_active' => true,
+        ]);
+        $nonAdmin = User::create([
+            'name' => 'Dosen',
+            'role' => 'Dosen',
+        ]);
+
+        $this->actingAs($nonAdmin)
+            ->put(route('admin.customization.skema.update', $skema->id), [
+                'label_dropdown' => 'Fakultas A',
+                'nama' => 'Skema pagu',
+                'pagu_maksimum' => 20000000,
+                'is_active' => 1,
+            ])
+            ->assertForbidden();
+
+        $this->assertSame(10000000, $skema->refresh()->pagu_maksimum);
     }
 
     public function test_admin_receives_success_notifications_after_skema_changes(): void
@@ -108,6 +189,7 @@ class SkemaCrudTest extends TestCase
                 'skala_id' => $skala->id,
                 'label_dropdown' => 'Fakultas A',
                 'nama' => 'Skema baru',
+                'pagu_maksimum' => 15000000,
             ])
             ->assertOk()
             ->assertSee('Skema Berhasil Ditambahkan');

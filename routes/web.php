@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\File;
 // --- GENERAL ---
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProposalController;
+use App\Http\Controllers\ProposalFileController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\DashboardRedirectController;
 use App\Http\Controllers\Admin\JenisKegiatanController;
@@ -34,6 +35,7 @@ use App\Http\Controllers\Dosen\DosenDetailProposalController;
 use App\Http\Controllers\Dosen\DosenPengajuanSkemaDanForm;
 use App\Http\Controllers\Dosen\DosenPengajuanProposalController;
 use App\Http\Controllers\Dosen\DosenLampiranProposalController;
+use App\Http\Controllers\Dosen\DosenProposalDocumentController;
 use App\Http\Controllers\Dosen\DosenCekAnggotaProposal;
 use App\Http\Controllers\Dosen\DosenKonfirmasiAnggotaController;
 use App\Http\Controllers\Dosen\DosenListStatistikController;
@@ -70,6 +72,11 @@ use App\Http\Controllers\WakilRektor3\WakilRektor3ListStatistikController;
 Route::get('/', function () {
     return redirect()->route('login');
 });
+
+Route::get('/proposal/{proposal}/file', [ProposalFileController::class, 'show'])
+    ->name('proposal.file.show');
+Route::get('/proposal/{proposal}/lampiran/{document}/file', [ProposalFileController::class, 'showAttachment'])
+    ->name('proposal.attachment.show');
 
 // =========================================================================
 // AUTHENTICATED ROUTES
@@ -123,7 +130,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/proposal/{id}/approve', 'approve')->name('proposal.approve');
         Route::post('/proposal/{id}/reject', 'reject')->name('proposal.reject');
     });
-
     Route::get('/image-view/{filename}', function ($filename) {
         $path = storage_path('app/public/tanda_tangan/' . $filename);
 
@@ -242,6 +248,10 @@ Route::middleware('auth')->group(function () {
 
         Route::post('/tesproposal/store', [DosenPengajuanProposalController::class, 'store'])->name('tesproposal.store');
         Route::post('/pengajuan/lampiran/{proposal_id}', [DosenLampiranProposalController::class, 'store'])->name('lampiran.store');
+        Route::post('/proposal/{proposal}/documents', [DosenProposalDocumentController::class, 'store'])
+            ->name('proposal.documents.store');
+        Route::delete('/proposal/{proposal}/documents/{document}', [DosenProposalDocumentController::class, 'destroy'])
+            ->name('proposal.documents.destroy');
 
         // Konfirmasi Anggota
         Route::controller(DosenKonfirmasiAnggotaController::class)->group(function () {

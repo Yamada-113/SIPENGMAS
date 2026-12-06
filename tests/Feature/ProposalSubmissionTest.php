@@ -94,7 +94,7 @@ class ProposalSubmissionTest extends TestCase
 
     public function test_submission_rejects_missing_nonexistent_and_inactive_skema_ids(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         [$skema, $jenisKegiatan] = $this->createOptions();
         $user = $this->createDosen();
         $payload = $this->validSubmission($skema, $jenisKegiatan);
@@ -208,9 +208,15 @@ class ProposalSubmissionTest extends TestCase
 
     public function test_submission_maps_form_values_to_proposal_records_and_returns_json_success(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         [$skema, $jenisKegiatan] = $this->createOptions();
         $user = $this->createDosen();
+        $payload = $this->validSubmission($skema, $jenisKegiatan);
+        $maxFileSize = 10 * 1024 * 1024;
+        $payload['file_proposal'] = UploadedFile::fake()->createWithContent(
+            'proposal.pdf',
+            "%PDF-1.4\n".str_repeat('x', $maxFileSize - 9)
+        );
         $originalContainer = $this->mockMahasiswaDirectory([
             [
                 'description' => ['2026000001'],
@@ -220,7 +226,7 @@ class ProposalSubmissionTest extends TestCase
 
         try {
             $response = $this->actingAs($user)
-                ->postJson(route('dosen.tesproposal.store'), $this->validSubmission($skema, $jenisKegiatan))
+                ->postJson(route('dosen.tesproposal.store'), $payload)
                 ->assertOk()
                 ->assertJsonPath('success', true)
                 ->assertJsonPath('redirect', route('dosen.dashboard'));
@@ -229,6 +235,11 @@ class ProposalSubmissionTest extends TestCase
         }
 
         $proposal = Proposal::firstOrFail();
+        $this->assertSame('proposal.pdf', $proposal->file_proposal_original_name);
+        $this->assertSame(10 * 1024 * 1024, $proposal->file_proposal_size);
+        $this->assertSame('application/pdf', $proposal->file_proposal_mime_type);
+        $this->assertMatchesRegularExpression('/^proposal_files\/[A-Za-z0-9]+\.pdf$/', $proposal->file_proposal);
+        Storage::disk('local')->assertExists($proposal->file_proposal);
         $this->assertSame(1000000, $proposal->biaya->honor_output);
         $this->assertSame(2000000, $proposal->biaya->belanja_non_operasional);
         $this->assertSame(3000000, $proposal->biaya->transportasi);
@@ -237,7 +248,105 @@ class ProposalSubmissionTest extends TestCase
         $this->assertSame('Jakarta', $proposal->pengesahan->kota);
         $this->assertSame('Dekan', $proposal->pengesahan->jabatan_mengetahui);
         $this->assertSame('Nama Resmi Mahasiswa', $proposal->anggotaMahasiswa()->firstOrFail()->nama);
-        Storage::disk('public')->assertExists($proposal->file_proposal);
+        $this->actingAs($user)
+            ->get(route('proposal.file.show', $proposal))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->actingAs($user)
+            ->get(route('dosen.detail_proposal', $proposal->id))
+            ->assertOk()
+            ->assertSee('proposal.pdf')
+            ->assertSee('10,00 MB');
+    }
+
+    public function test_submission_rejects_total_budget_above_the_selected_skema_maximum(): void
+    {
+        Storage::fake('local');
+        [$skema, $jenisKegiatan] = $this->createOptions();
+        $skema->update(['pagu_maksimum' => 9999999]);
+        $payload = $this->validSubmission($skema, $jenisKegiatan);
+
+        $this->actingAs($this->createDosen())
+            ->postJson(route('dosen.tesproposal.store'), $payload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('honor')
+            ->assertJsonPath(
+                'errors.honor.0',
+                'Total anggaran proposal tidak boleh melebihi pagu maksimum Rp9.999.999.'
+            );
+
+        $this->assertSame(0, Proposal::count());
+    }
+
+    public function test_submission_rejects_non_pdf_content_with_a_pdf_filename(): void
+    {
+        Storage::fake('local');
+        [$skema, $jenisKegiatan] = $this->createOptions();
+        $payload = $this->validSubmission($skema, $jenisKegiatan);
+        $payload['file_proposal'] = UploadedFile::fake()->createWithContent('proposal.pdf', 'This is not a PDF.');
+
+        $this->actingAs($this->createDosen())
+            ->postJson(route('dosen.tesproposal.store'), $payload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('file_proposal')
+            ->assertJsonPath('errors.file_proposal.0', 'Berkas proposal harus berupa PDF yang valid.');
+
+        $this->assertSame(0, Proposal::count());
+        $this->assertSame([], Storage::disk('local')->allFiles('proposal_files'));
+    }
+
+    public function test_submission_rejects_pdf_larger_than_ten_megabytes(): void
+    {
+        Storage::fake('local');
+        [$skema, $jenisKegiatan] = $this->createOptions();
+        $payload = $this->validSubmission($skema, $jenisKegiatan);
+        $maxFileSize = 10 * 1024 * 1024;
+        $payload['file_proposal'] = UploadedFile::fake()->createWithContent(
+            'proposal.pdf',
+            "%PDF-1.4\n".str_repeat('x', $maxFileSize)
+        );
+
+        $this->actingAs($this->createDosen())
+            ->postJson(route('dosen.tesproposal.store'), $payload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('file_proposal')
+            ->assertJsonPath('errors.file_proposal.0', 'Ukuran berkas proposal maksimal 10 MB.');
+
+        $this->assertSame(0, Proposal::count());
+        $this->assertSame([], Storage::disk('local')->allFiles('proposal_files'));
+    }
+
+    public function test_only_proposal_owner_or_reviewer_can_read_the_private_proposal_file(): void
+    {
+        Storage::fake('local');
+        $owner = $this->createDosen();
+        $otherUser = User::create([
+            'name' => 'Dosen lain',
+            'role' => 'Dosen Pengusul',
+        ]);
+        $path = 'proposal_files/private-document.pdf';
+        Storage::disk('local')->put($path, '%PDF-1.4 test document');
+        $proposal = Proposal::create([
+            'user_id' => $owner->id,
+            'tahun_pelaksanaan' => 2026,
+            'skala_pelaksanaan' => 'Prodi',
+            'skema' => 1,
+            'status_progress' => 0,
+            'file_proposal' => $path,
+            'file_proposal_original_name' => 'proposal.pdf',
+            'file_proposal_size' => 22,
+            'file_proposal_mime_type' => 'application/pdf',
+        ]);
+
+        $this->actingAs($otherUser)
+            ->get(route('proposal.file.show', $proposal))
+            ->assertForbidden();
+
+        $this->actingAs($owner)
+            ->get(route('proposal.file.show', $proposal))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
     }
 
     public function test_student_lookup_rejects_non_ten_digit_npm(): void
@@ -271,7 +380,7 @@ class ProposalSubmissionTest extends TestCase
 
     public function test_submission_rejects_non_ten_digit_student_npm(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         [$skema, $jenisKegiatan] = $this->createOptions();
         $payload = $this->validSubmission($skema, $jenisKegiatan);
         $payload['anggota_mhs'][0]['npm'] = '20260001';
@@ -286,7 +395,7 @@ class ProposalSubmissionTest extends TestCase
 
     public function test_submission_rejects_duplicate_student_npms(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         [$skema, $jenisKegiatan] = $this->createOptions();
         $payload = $this->validSubmission($skema, $jenisKegiatan);
         $payload['anggota_mhs'][] = $payload['anggota_mhs'][0];
@@ -301,7 +410,7 @@ class ProposalSubmissionTest extends TestCase
 
     public function test_submission_rejects_student_npm_missing_from_the_directory(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         [$skema, $jenisKegiatan] = $this->createOptions();
         $originalContainer = $this->mockMahasiswaDirectory([], ['2026000001']);
 
@@ -319,7 +428,7 @@ class ProposalSubmissionTest extends TestCase
 
     public function test_submission_returns_retryable_error_when_student_directory_is_unavailable(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         [$skema, $jenisKegiatan] = $this->createOptions();
         $originalContainer = Container::getInstance();
         $connection = Mockery::mock(Connection::class);
@@ -347,7 +456,7 @@ class ProposalSubmissionTest extends TestCase
 
     public function test_submission_failure_returns_json_without_exposing_exception_details(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         [$skema, $jenisKegiatan] = $this->createOptions();
         $user = $this->createDosen();
         $originalContainer = $this->mockMahasiswaDirectory([
@@ -373,7 +482,7 @@ class ProposalSubmissionTest extends TestCase
         }
 
         $this->assertSame(0, Proposal::count());
-        $this->assertSame([], Storage::disk('public')->allFiles('proposal_files'));
+        $this->assertSame([], Storage::disk('local')->allFiles('proposal_files'));
     }
 
     public function test_ldap_check_failure_returns_a_retryable_message_without_exposing_details(): void
@@ -434,7 +543,7 @@ class ProposalSubmissionTest extends TestCase
             'tahun_pelaksanaan' => 2026,
             'skala_pelaksanaan' => 'Prodi',
             'skema_id' => $skema->id,
-            'file_proposal' => UploadedFile::fake()->create('proposal.pdf', 100, 'application/pdf'),
+            'file_proposal' => UploadedFile::fake()->createWithContent('proposal.pdf', "%PDF-1.4\nFake document"),
             'judul' => 'Judul proposal',
             'abstrak' => 'Abstrak proposal.',
             'keyword' => 'pengabdian, layanan masyarakat',

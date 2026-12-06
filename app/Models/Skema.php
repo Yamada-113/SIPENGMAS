@@ -8,12 +8,13 @@ class Skema extends Model
 {
     protected $table = 'skemas';
 
-    protected $fillable = ['skala_id', 'label_dropdown', 'nama', 'is_active'];
+    protected $fillable = ['skala_id', 'label_dropdown', 'nama', 'is_active', 'pagu_maksimum'];
 
     protected function casts(): array
     {
         return [
             'is_active' => 'boolean',
+            'pagu_maksimum' => 'integer',
         ];
     }
 

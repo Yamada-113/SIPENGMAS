@@ -226,9 +226,14 @@
 
                 {{-- 2. FILE PROPOSAL --}}
                 <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white border-bottom py-3">
+                        <h6 class="fw-bold text-primary mb-0">
+                            <i class="bi bi-file-earmark-pdf me-2"></i>Dokumen Proposal
+                        </h6>
+                    </div>
                     <div class="card-body">
                         <div class="d-grid">
-                            <a href="{{ \Storage::url($detailProposal->file_proposal) }}" target="_blank"
+                            <a href="{{ route('proposal.file.show', $detailProposal) }}" target="_blank"
                                 class="btn btn-outline-primary fw-bold py-2 border-2">
                                 <i class="bi bi-file-earmark-pdf-fill me-2"></i> Lihat File Proposal
                             </a>
@@ -240,7 +245,7 @@
                 <div class="card shadow-sm border-0 mb-4">
                     <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
                         <h6 class="fw-bold text-primary mb-0"><i class="bi bi-paperclip me-2"></i>Dokumen Lampiran</h6>
-                        @if ($isPengusul)
+                        @if ($isPengusul && $detailProposal->status_progress === 0)
                             <button class="btn btn-sm btn-outline-primary fw-bold" data-bs-toggle="modal"
                                 data-bs-target="#modaldokumen">
                                 <i class="bi bi-upload me-2"></i> Upload
@@ -250,10 +255,18 @@
                     <div class="card-body">
                         @forelse($lampiran->where('kategori', 'dokumen') as $item)
                             <div class="d-grid gap-2 mb-2">
-                                <a href="{{ \Storage::url($item->file_path) }}" target="_blank"
-                                    class="btn btn-outline-secondary btn-sm text-start text-break border-0 bg-light">
+                                <a href="{{ route('proposal.attachment.show', [$item->proposal_id, $item->id]) }}" target="_blank"
+                                    class="btn btn-light btn-sm text-dark text-start text-break border-0">
                                     <i class="bi bi-file-pdf me-2 text-danger"></i> {{ $item->judul }}
                                 </a>
+                                @if ($isPengusul && $detailProposal->status_progress === 0)
+                                    <form action="{{ route('dosen.proposal.documents.destroy', [$detailProposal, $item]) }}"
+                                        method="POST">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
+                                    </form>
+                                @endif
                             </div>
                         @empty
                             <div class="text-center py-4 bg-light rounded border border-dashed">
@@ -416,19 +429,22 @@
                     <h5 class="modal-title fw-bold">Unggah Dokumen Baru</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
-                <form action="{{ route('dosen.lampiran.store', $detailProposal->id) }}" method="POST"
+                <form action="{{ route('dosen.proposal.documents.store', $detailProposal) }}" method="POST"
                     enctype="multipart/form-data">
                     @csrf
-                    <input type="hidden" name="kategori" value="dokumen">
                     <div class="modal-body">
                         <div class="mb-3">
                             <label class="form-label fw-bold">Judul Dokumen</label>
                             <input type="text" class="form-control" name="judul" required>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label fw-bold">File (PDF/JPG)</label>
-                            <input class="form-control" type="file" name="file_upload" accept=".pdf,.jpg,.jpeg,.png"
+                            <label class="form-label fw-bold">File (PDF)</label>
+                            <input class="form-control" type="file" name="file_document" accept="application/pdf,.pdf"
                                 required>
+                            <div class="form-text">Maksimal 3 dokumen, masing-masing berukuran maksimal 5 MB.</div>
+                            @error('file_document')
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
                         </div>
                     </div>
                     <div class="modal-footer">
