@@ -118,13 +118,23 @@
                                 class="text-danger">*</span>
                         </label>
                         <input type="file" required class="form-control @error('file_proposal') is-invalid @enderror"
-                            id="upload_proposal" name="file_proposal" accept="application/pdf,.pdf">
-                        <div class="form-text text-muted">
+                            id="upload_proposal" name="file_proposal" accept="application/pdf,.pdf"
+                            aria-describedby="upload-proposal-help upload-proposal-preview upload-proposal-server-error upload-proposal-client-error">
+                        <div id="upload-proposal-help" class="form-text text-muted">
                             Format yang diizinkan: PDF. Maksimal ukuran file: 10MB.
                         </div>
-                        <div class="invalid-feedback">
+                        <div id="upload-proposal-preview" class="border rounded bg-light p-3 mt-2 d-none"
+                            role="status" aria-live="polite">
+                            <div class="fw-semibold">
+                                <i class="bi bi-file-earmark-pdf text-danger me-1" aria-hidden="true"></i>
+                                <span id="upload-proposal-file-name"></span>
+                            </div>
+                            <small id="upload-proposal-file-size" class="text-muted"></small>
+                        </div>
+                        <div id="upload-proposal-server-error" class="invalid-feedback">
                             @error('file_proposal') {{ $message }} @else File proposal wajib diunggah. @enderror
                         </div>
+                        <div id="upload-proposal-client-error" class="invalid-feedback" role="alert" hidden></div>
                     </div>
                 </div>
             </div>
@@ -414,8 +424,10 @@
                 </div>
                 <div class="card-body">
                     <div id="error-anggota-mhs" class="alert alert-danger {{ $errors->has('anggota_mhs') ? '' : 'd-none' }} p-2 mb-3">
-                        <small><i class="bi bi-exclamation-circle me-1"></i> Wajib menambahkan minimal 1 Anggota Mahasiswa.</small>
+                        <small><i class="bi bi-exclamation-circle me-1"></i> Minimal 1 anggota mahasiswa wajib ditambahkan</small>
                     </div>
+                    <div id="student-requirement-indicator" class="alert alert-warning p-2 mb-3" role="status"
+                        aria-live="polite"></div>
 
                     <div class="mb-3">
                         <label class="form-label mb-1">Nomor Pokok Mahasiswa (NPM)</label>
@@ -538,6 +550,16 @@
                         <div class="col-md-6 d-flex justify-content-md-end">
                             <input type="text" class="form-control text-end fw-bold bg-light" style="max-width: 260px;"
                                 id="total_anggaran_display" name="total_anggaran" value="{{ old('total_anggaran', '0') }}" readonly>
+                        </div>
+                    </div>
+                    <div id="budget-limit-indicator" class="alert alert-info mt-3 mb-0" role="status" aria-live="polite"
+                        data-budget-maximum="{{ $paguMaksimum }}">
+                        <div class="fw-bold">
+                            Pagu maksimum skema terpilih:
+                            <span id="budget-limit-value">Rp{{ number_format($paguMaksimum, 0, ',', '.') }}</span>
+                        </div>
+                        <div id="budget-validation-status" class="small mt-1">
+                            Total usulan anggaran akan divalidasi terhadap pagu maksimum.
                         </div>
                     </div>
                 </div>
@@ -794,6 +816,19 @@
             const submitButton = document.getElementById('btnSubmitProposal');
             const submitButtonText = document.getElementById('btnSubmitProposalText');
             const submitButtonLoader = document.getElementById('btnSubmitProposalLoader');
+            const proposalFileInput = document.getElementById('upload_proposal');
+            const proposalFilePreview = document.getElementById('upload-proposal-preview');
+            const proposalFileName = document.getElementById('upload-proposal-file-name');
+            const proposalFileSize = document.getElementById('upload-proposal-file-size');
+            const proposalFileClientError = document.getElementById('upload-proposal-client-error');
+            const maximumProposalFileSize = 10 * 1024 * 1024;
+            const budgetLimitIndicator = document.getElementById('budget-limit-indicator');
+            const budgetValidationStatus = document.getElementById('budget-validation-status');
+            const budgetMaximumValue = budgetLimitIndicator.dataset.budgetMaximum;
+            if (!/^\d+$/.test(budgetMaximumValue) || BigInt(budgetMaximumValue) <= 0n) {
+                throw new Error('Pagu maksimum skema tidak valid.');
+            }
+            const budgetMaximum = BigInt(budgetMaximumValue);
             let isSubmitting = false;
             let submissionSucceeded = false;
             const validationFeedbackOriginals = new WeakMap();
@@ -931,9 +966,70 @@
                 if (event.target.name) clearValidationForField(event.target.name);
             });
 
+            const updateProposalFilePreview = () => {
+                const file = proposalFileInput.files[0];
+                if (!file) {
+                    proposalFilePreview.classList.add('d-none');
+                    proposalFileClientError.textContent = 'Berkas proposal wajib diunggah.';
+                    proposalFileClientError.hidden = false;
+                    proposalFileClientError.classList.add('d-block');
+                    proposalFileInput.classList.add('is-invalid');
+                    proposalFileInput.setAttribute('aria-invalid', 'true');
+
+                    return 'Berkas proposal wajib diunggah.';
+                }
+
+                proposalFileName.textContent = file.name;
+                proposalFileSize.textContent = `${(file.size / (1024 * 1024)).toLocaleString('id-ID', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                })} MB (${file.size.toLocaleString('id-ID')} byte)`;
+                proposalFilePreview.classList.remove('d-none');
+
+                let errorMessage = '';
+                if (!file.name.toLowerCase().endsWith('.pdf')) {
+                    errorMessage = 'Berkas proposal harus berupa PDF.';
+                } else if (file.size > maximumProposalFileSize) {
+                    errorMessage = 'Ukuran berkas proposal maksimal 10 MB.';
+                }
+
+                proposalFileClientError.textContent = errorMessage;
+                proposalFileClientError.hidden = !errorMessage;
+                proposalFileClientError.classList.toggle('d-block', Boolean(errorMessage));
+                proposalFileInput.classList.toggle('is-invalid', Boolean(errorMessage));
+                if (errorMessage) {
+                    proposalFileInput.setAttribute('aria-invalid', 'true');
+                } else {
+                    proposalFileInput.removeAttribute('aria-invalid');
+                }
+
+                return errorMessage;
+            };
+
+            proposalFileInput.addEventListener('change', updateProposalFilePreview);
+
             proposalForm?.addEventListener('submit', async function(event) {
                 event.preventDefault();
                 if (isSubmitting) return;
+                const proposalFileError = updateProposalFilePreview();
+                if (proposalFileError) {
+                    notifyRight(proposalFileError, 'danger');
+                    proposalFileInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    proposalFileInput.focus();
+                    return;
+                }
+                if (hitungTotalRab() > budgetMaximum) {
+                    notifyRight(budgetLimitErrorMessage(), 'danger');
+                    document.getElementById('card-rab')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    return;
+                }
+                if (!mhsTbody || mhsTbody.rows.length === 0) {
+                    updateStudentRequirementIndicator();
+                    notifyRight('Minimal 1 anggota mahasiswa wajib ditambahkan', 'danger');
+                    document.getElementById('card-anggota-mhs')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    tambahMhsButton?.focus({ preventScroll: true });
+                    return;
+                }
                 if (!commitPendingKeyword()) {
                     keywordEntry.focus();
                     return;
@@ -991,30 +1087,50 @@
             const rabInputs = document.querySelectorAll('.rab-item');
             const totalDisplay = document.getElementById('total_anggaran_display');
 
+            const budgetLimitErrorMessage = () =>
+                `Total anggaran proposal tidak boleh melebihi pagu maksimum ${formatRupiah(budgetMaximum)}.`;
+
             function parseAngka(val) {
-                if (!val) return 0;
+                if (!val) return 0n;
                 const bersih = val.toString().replace(/[^0-9]/g, '');
-                return parseInt(bersih, 10) || 0;
+                return BigInt(bersih || '0');
             }
 
             function formatRibuan(angka) {
                 return angka.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
             }
 
+            function formatRupiah(angka) {
+                return `Rp${formatRibuan(angka)}`;
+            }
+
+            function updateBudgetIndicator(total) {
+                const exceedsBudget = total > budgetMaximum;
+                budgetLimitIndicator.classList.toggle('alert-danger', exceedsBudget);
+                budgetLimitIndicator.classList.toggle('alert-success', !exceedsBudget);
+                budgetLimitIndicator.classList.remove('alert-info');
+                budgetValidationStatus.textContent = exceedsBudget
+                    ? budgetLimitErrorMessage()
+                    : `Total usulan ${formatRupiah(total)} masih dalam pagu maksimum ${formatRupiah(budgetMaximum)}.`;
+            }
+
             function hitungTotalRab() {
-                let total = 0;
+                let total = 0n;
                 rabInputs.forEach(input => {
                     total += parseAngka(input.value);
                 });
                 if (totalDisplay) {
                     totalDisplay.value = formatRibuan(total);
                 }
+                updateBudgetIndicator(total);
+
+                return total;
             }
 
             rabInputs.forEach(input => {
                 input.addEventListener('input', function() {
                     const angka = parseAngka(this.value);
-                    this.value = angka > 0 ? formatRibuan(angka) : '';
+                    this.value = angka > 0n ? formatRibuan(angka) : '';
                     hitungTotalRab();
                 });
             });
@@ -1112,6 +1228,18 @@
             const mhsTbody = document.getElementById('tabelAnggotaMhs');
             const peranDosenInput = document.getElementById('peran_dosen_form');
             const peranMhsInput = document.getElementById('peran_mhs_form');
+            const studentRequirementIndicator = document.getElementById('student-requirement-indicator');
+
+            const updateStudentRequirementIndicator = () => {
+                if (!studentRequirementIndicator || !mhsTbody) return;
+
+                const hasStudent = mhsTbody.rows.length > 0;
+                studentRequirementIndicator.classList.toggle('alert-success', hasStudent);
+                studentRequirementIndicator.classList.toggle('alert-warning', !hasStudent);
+                studentRequirementIndicator.textContent = hasStudent
+                    ? `Syarat anggota mahasiswa terpenuhi (${mhsTbody.rows.length}/1 atau lebih).`
+                    : 'Syarat anggota mahasiswa belum terpenuhi (0/1). Minimal 1 anggota mahasiswa wajib ditambahkan.';
+            };
 
             const updateMemberRows = (tbody, rolePrefix) => {
                 if (!tbody) return;
@@ -1143,6 +1271,7 @@
             updateMemberRows(dosenTbody, 'Anggota Pengusul');
             updateMemberRows(mhsTbody, 'Anggota Mahasiswa');
             updateMemberRoleInputs();
+            updateStudentRequirementIndicator();
 
             document.addEventListener('click', function(event) {
                 const removeButton = event.target.closest?.('.remove-row');
@@ -1152,10 +1281,16 @@
                 const tbody = row?.closest('tbody');
                 if (!row || !tbody || !['tabelAnggotaDosen', 'tabelAnggotaMhs'].includes(tbody.id)) return;
 
+                if (tbody.id === 'tabelAnggotaMhs' && tbody.rows.length <= 1) {
+                    notifyRight('Minimal 1 anggota mahasiswa wajib ditambahkan. Tambahkan anggota lain sebelum menghapus anggota terakhir.', 'warning');
+                    return;
+                }
+
                 row.remove();
                 updateMemberRows(tbody, tbody.id === 'tabelAnggotaDosen' ? 'Anggota Pengusul' : 'Anggota Mahasiswa');
                 updateMemberRoleInputs();
                 clearMemberValidation(tbody.id === 'tabelAnggotaDosen' ? 'dosen' : 'mhs');
+                updateStudentRequirementIndicator();
             });
 
             const fakultasDosen = document.getElementById('fakultas_dosen_form');
@@ -1354,6 +1489,7 @@
                     updateMemberRows(mhsTbody, 'Anggota Mahasiswa');
                     updateMemberRoleInputs();
                     clearMemberValidation('mhs');
+                    updateStudentRequirementIndicator();
 
                     npmInput.value = '';
                     namaMhsInput.value = '';

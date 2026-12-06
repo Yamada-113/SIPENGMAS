@@ -52,6 +52,27 @@ class ProposalFileAccessTest extends TestCase
             ->assertHeader('Content-Disposition');
     }
 
+    public function test_proposal_detail_links_to_protected_download_routes(): void
+    {
+        Storage::fake('local');
+        [$owner, $proposal] = $this->createProposal();
+        $attachmentPath = 'lampiran/perjanjian.pdf';
+        Storage::disk('local')->put($attachmentPath, "%PDF-1.4\nAgreement");
+        $document = $proposal->lampiran()->create([
+            'kategori' => 'dokumen',
+            'judul' => 'Perjanjian Mitra',
+            'file_path' => $attachmentPath,
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('dosen.detail_proposal', $proposal))
+            ->assertOk()
+            ->assertSee(route('proposal.file.show', $proposal), false)
+            ->assertSee(route('proposal.attachment.show', [$proposal, $document]), false)
+            ->assertSee('Unduh File Proposal')
+            ->assertSee('Unduh Perjanjian Mitra');
+    }
+
     public function test_other_pengusul_gets_forbidden_for_proposal_and_attachment_and_denial_is_logged(): void
     {
         Storage::fake('local');

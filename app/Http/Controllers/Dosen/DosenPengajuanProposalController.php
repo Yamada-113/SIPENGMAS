@@ -95,9 +95,11 @@ class DosenPengajuanProposalController extends Controller
             'menyetujui_nip' => 'required|string|max:20',
         ], [
             'required' => 'Kolom :attribute wajib diisi.',
+            'anggota_mhs.required' => 'Minimal 1 anggota mahasiswa wajib ditambahkan',
             'string' => 'Kolom :attribute harus berupa teks.',
             'integer' => 'Kolom :attribute harus berupa angka bulat.',
             'array' => 'Data :attribute tidak valid.',
+            'anggota_mhs.min' => 'Minimal 1 anggota mahasiswa wajib ditambahkan',
             'min.array' => 'Tambahkan minimal :min :attribute.',
             'min.numeric' => 'Nilai :attribute minimal :min.',
             'max.string' => 'Panjang kolom :attribute maksimal :max karakter.',

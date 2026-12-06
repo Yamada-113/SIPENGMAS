@@ -14,6 +14,22 @@ class ProposalDocumentsTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_draft_owner_can_select_multiple_supporting_documents_with_remaining_quota(): void
+    {
+        Storage::fake('local');
+        [$user, $proposal] = $this->createProposal();
+        $this->createDocument($proposal);
+
+        $this->actingAs($user)
+            ->get(route('dosen.detail_proposal', $proposal))
+            ->assertOk()
+            ->assertSee('1/3 berkas')
+            ->assertSee('id="supporting-document-upload-form"', false)
+            ->assertSee('name="supporting_documents[]"', false)
+            ->assertSee('multiple', false)
+            ->assertSee('Pilih maksimal 2 berkas lagi.');
+    }
+
     public function test_proposal_owner_can_upload_a_pdf_and_metadata_is_saved(): void
     {
         Storage::fake('local');

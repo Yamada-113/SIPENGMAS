@@ -27,11 +27,12 @@ class DosenPengajuanSkemaDanForm extends Controller
             ->with(['prodis:id,fakultas_id,nama'])
             ->get();
         $skema = Skema::query()
-            ->select(['id', 'nama'])
+            ->select(['id', 'nama', 'pagu_maksimum'])
             ->where('is_active', true)
             ->whereHas('skala', fn ($query) => $query->where('is_active', true))
             ->findOrFail($skemaId);
         $namaSkema = $skema->nama;
+        $paguMaksimum = $skema->pagu_maksimum;
         $prodis = Prodi::query()->get(['nama']);
         $jenisKegiatan = JenisKegiatan::active()->orderBy('nama')->get(['id', 'nama']);
 
@@ -40,6 +41,7 @@ class DosenPengajuanSkemaDanForm extends Controller
             'selectedYear' => $year,
             'selectedRole' => $role,
             'namaSkema' => $namaSkema,
+            'paguMaksimum' => $paguMaksimum,
             'prodis' => $prodis,
             'dataFakultas' => $dataFakultas,
             'jenisKegiatan' => $jenisKegiatan,

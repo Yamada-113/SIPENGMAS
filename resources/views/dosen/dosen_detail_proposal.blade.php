@@ -6,6 +6,9 @@
     @php
         // Cek apakah user yang login adalah ketua pengusul
         $isPengusul = Auth::id() == $detailProposal->user_id;
+        $documentAttachments = $lampiran->where('kategori', 'dokumen');
+        $documentCount = $documentAttachments->count();
+        $remainingDocumentSlots = max(0, 3 - $documentCount);
     @endphp
 
     {{-- Alert Script & SweetAlert --}}
@@ -233,10 +236,21 @@
                     </div>
                     <div class="card-body">
                         <div class="d-grid">
-                            <a href="{{ route('proposal.file.show', $detailProposal) }}" target="_blank"
+                            <a href="{{ route('proposal.file.show', $detailProposal) }}"
                                 class="btn btn-outline-primary fw-bold py-2 border-2">
-                                <i class="bi bi-file-earmark-pdf-fill me-2"></i> Lihat File Proposal
+                                <i class="bi bi-download me-2"></i> Unduh File Proposal
                             </a>
+                        </div>
+                        <div class="mt-2 text-center">
+                            <div class="small fw-semibold text-break">
+                                {{ $detailProposal->file_proposal_original_name ?: 'Berkas proposal' }}
+                            </div>
+                            @if ($detailProposal->file_proposal_size)
+                                <small class="text-muted">
+                                    {{ number_format($detailProposal->file_proposal_size / 1048576, 2, ',', '.') }} MB
+                                    ({{ number_format($detailProposal->file_proposal_size, 0, ',', '.') }} byte)
+                                </small>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -245,19 +259,24 @@
                 <div class="card shadow-sm border-0 mb-4">
                     <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
                         <h6 class="fw-bold text-primary mb-0"><i class="bi bi-paperclip me-2"></i>Dokumen Lampiran</h6>
+                        <span id="supporting-document-count" class="badge bg-secondary">{{ $documentCount }}/3 berkas</span>
                         @if ($isPengusul && $detailProposal->status_progress === 0)
-                            <button class="btn btn-sm btn-outline-primary fw-bold" data-bs-toggle="modal"
-                                data-bs-target="#modaldokumen">
-                                <i class="bi bi-upload me-2"></i> Upload
-                            </button>
+                            @if ($remainingDocumentSlots > 0)
+                                <button class="btn btn-sm btn-outline-primary fw-bold" data-bs-toggle="modal"
+                                    data-bs-target="#modaldokumen">
+                                    <i class="bi bi-upload me-2"></i> Upload
+                                </button>
+                            @else
+                                <span class="badge bg-warning text-dark">Batas maksimal tercapai</span>
+                            @endif
                         @endif
                     </div>
                     <div class="card-body">
-                        @forelse($lampiran->where('kategori', 'dokumen') as $item)
+                        @forelse($documentAttachments as $item)
                             <div class="d-grid gap-2 mb-2">
-                                <a href="{{ route('proposal.attachment.show', [$item->proposal_id, $item->id]) }}" target="_blank"
+                                <a href="{{ route('proposal.attachment.show', [$item->proposal_id, $item->id]) }}"
                                     class="btn btn-light btn-sm text-dark text-start text-break border-0">
-                                    <i class="bi bi-file-pdf me-2 text-danger"></i> {{ $item->judul }}
+                                    <i class="bi bi-download me-2 text-primary"></i> Unduh {{ $item->judul }}
                                 </a>
                                 @if ($isPengusul && $detailProposal->status_progress === 0)
                                     <form action="{{ route('dosen.proposal.documents.destroy', [$detailProposal, $item]) }}"
@@ -422,39 +441,49 @@
     @endif
 
     {{-- MODAL UPLOAD DOKUMEN --}}
-    <div class="modal fade" id="modaldokumen" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title fw-bold">Unggah Dokumen Baru</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    @if ($isPengusul && $detailProposal->status_progress === 0 && $remainingDocumentSlots > 0)
+        <div class="modal fade" id="modaldokumen" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Unggah Dokumen Pendukung</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <form id="supporting-document-upload-form"
+                        action="{{ route('dosen.proposal.documents.store', $detailProposal) }}" method="POST"
+                        enctype="multipart/form-data" data-uploaded-count="{{ $documentCount }}" data-max-documents="3">
+                        @csrf
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label for="supporting-document-files" class="form-label fw-bold">Berkas PDF</label>
+                                <input class="form-control" type="file" id="supporting-document-files"
+                                    name="supporting_documents[]" accept="application/pdf,.pdf" multiple required
+                                    aria-describedby="supporting-document-help supporting-document-preview supporting-document-error">
+                                <div id="supporting-document-help" class="form-text">
+                                    Pilih maksimal {{ $remainingDocumentSlots }} berkas lagi. Setiap berkas PDF maksimal 5 MB.
+                                    Total maksimal 3 berkas per proposal.
+                                </div>
+                            </div>
+                            <div id="supporting-document-preview" class="list-group mb-3 d-none"
+                                aria-live="polite"></div>
+                            <div id="supporting-document-error" class="alert alert-danger py-2 d-none"
+                                role="alert"></div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" id="supporting-document-submit" class="btn btn-success text-white">
+                                <span id="supporting-document-submit-label">Unggah Dokumen</span>
+                                <span id="supporting-document-submit-loader" class="d-none">
+                                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                    Mengunggah...
+                                </span>
+                            </button>
+                        </div>
+                    </form>
                 </div>
-                <form action="{{ route('dosen.proposal.documents.store', $detailProposal) }}" method="POST"
-                    enctype="multipart/form-data">
-                    @csrf
-                    <div class="modal-body">
-                        <div class="mb-3">
-                            <label class="form-label fw-bold">Judul Dokumen</label>
-                            <input type="text" class="form-control" name="judul" required>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-bold">File (PDF)</label>
-                            <input class="form-control" type="file" name="file_document" accept="application/pdf,.pdf"
-                                required>
-                            <div class="form-text">Maksimal 3 dokumen, masing-masing berukuran maksimal 5 MB.</div>
-                            @error('file_document')
-                                <div class="text-danger small mt-1">{{ $message }}</div>
-                            @enderror
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                        <button type="submit" class="btn btn-success text-white">Simpan</button>
-                    </div>
-                </form>
             </div>
         </div>
-    </div>
+    @endif
 
     {{-- MODAL UPLOAD ARTIKEL --}}
     <div class="modal fade" id="modalUploadArtikel" tabindex="-1" aria-hidden="true">
@@ -559,6 +588,159 @@
                 confirmButtonText: 'Mengerti'
             });
         }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const uploadForm = document.getElementById('supporting-document-upload-form');
+            if (!uploadForm) return;
+
+            const fileInput = document.getElementById('supporting-document-files');
+            const preview = document.getElementById('supporting-document-preview');
+            const errorContainer = document.getElementById('supporting-document-error');
+            const submitButton = document.getElementById('supporting-document-submit');
+            const submitLabel = document.getElementById('supporting-document-submit-label');
+            const submitLoader = document.getElementById('supporting-document-submit-loader');
+            const uploadedCount = Number(uploadForm.dataset.uploadedCount);
+            const maximumDocuments = Number(uploadForm.dataset.maxDocuments);
+            const maximumFileSize = 5 * 1024 * 1024;
+            let isUploading = false;
+
+            const formatFileSize = (size) => {
+                if (size >= 1024 * 1024) {
+                    return `${(size / (1024 * 1024)).toLocaleString('id-ID', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                    })} MB`;
+                }
+
+                return `${(size / 1024).toLocaleString('id-ID', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                })} KB`;
+            };
+
+            const validateFile = (file) => {
+                if (!file.name.toLowerCase().endsWith('.pdf')) {
+                    return 'Format dokumen pendukung harus PDF.';
+                }
+                if (file.size > maximumFileSize) {
+                    return 'Ukuran dokumen pendukung maksimal 5 MB.';
+                }
+
+                return '';
+            };
+
+            const renderSelectedFiles = () => {
+                const files = Array.from(fileInput.files);
+                preview.replaceChildren();
+                preview.classList.toggle('d-none', files.length === 0);
+
+                files.forEach((file) => {
+                    const item = document.createElement('div');
+                    item.className = 'list-group-item d-flex justify-content-between align-items-start gap-3';
+                    const name = document.createElement('span');
+                    name.className = 'text-break';
+                    name.textContent = file.name;
+                    const size = document.createElement('small');
+                    size.className = 'text-muted text-nowrap';
+                    size.textContent = formatFileSize(file.size);
+                    item.append(name, size);
+                    preview.appendChild(item);
+                });
+
+                let errorMessage = '';
+                if (files.length === 0) {
+                    errorMessage = 'Pilih minimal satu dokumen pendukung.';
+                } else if (files.length > maximumDocuments - uploadedCount) {
+                    errorMessage = `Maksimal 3 dokumen pendukung dapat diunggah pada satu proposal. Sisa kuota ${maximumDocuments - uploadedCount} berkas.`;
+                } else {
+                    const invalidFile = files.find((file) => validateFile(file));
+                    if (invalidFile) errorMessage = `${invalidFile.name}: ${validateFile(invalidFile)}`;
+                }
+
+                errorContainer.textContent = errorMessage;
+                errorContainer.classList.toggle('d-none', !errorMessage);
+                fileInput.classList.toggle('is-invalid', Boolean(errorMessage));
+
+                return { files, errorMessage };
+            };
+
+            fileInput.addEventListener('change', renderSelectedFiles);
+
+            uploadForm.addEventListener('submit', async function (event) {
+                event.preventDefault();
+                if (isUploading) return;
+
+                const { files, errorMessage } = renderSelectedFiles();
+                if (errorMessage) {
+                    fileInput.focus();
+                    return;
+                }
+
+                isUploading = true;
+                submitButton.disabled = true;
+                submitLabel.classList.add('d-none');
+                submitLoader.classList.remove('d-none');
+
+                let uploadedFiles = 0;
+                let uploadError = '';
+                for (const file of files) {
+                    const requestData = new FormData();
+                    requestData.append('_token', uploadForm.querySelector('input[name="_token"]').value);
+                    requestData.append('file_document', file, file.name);
+
+                    let response;
+                    try {
+                        response = await fetch(uploadForm.action, {
+                            method: 'POST',
+                            body: requestData,
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                            },
+                            credentials: 'same-origin',
+                        });
+                    } catch (error) {
+                        uploadError = 'Gagal menghubungi server. Periksa koneksi lalu coba lagi.';
+                        break;
+                    }
+
+                    let payload;
+                    try {
+                        payload = await response.json();
+                    } catch (error) {
+                        uploadError = `Server mengembalikan respons tidak valid (HTTP ${response.status}).`;
+                        break;
+                    }
+
+                    if (!response.ok || !payload.success) {
+                        const validationMessages = Object.values(payload.errors || {}).flat();
+                        uploadError = validationMessages[0] || payload.message || `Gagal mengunggah dokumen (HTTP ${response.status}).`;
+                        break;
+                    }
+
+                    uploadedFiles++;
+                }
+
+                if (uploadedFiles === files.length) {
+                    window.location.reload();
+                    return;
+                }
+
+                if (uploadedFiles > 0) {
+                    errorContainer.textContent = `${uploadedFiles} dokumen berhasil diunggah sebelum terjadi kesalahan: ${uploadError} Halaman akan dimuat ulang.`;
+                    errorContainer.classList.remove('d-none');
+                    window.setTimeout(() => window.location.reload(), 2500);
+                    return;
+                }
+
+                errorContainer.textContent = uploadError;
+                errorContainer.classList.remove('d-none');
+                isUploading = false;
+                submitButton.disabled = false;
+                submitLabel.classList.remove('d-none');
+                submitLoader.classList.add('d-none');
+            });
+        });
     </script>
 @endpush
 

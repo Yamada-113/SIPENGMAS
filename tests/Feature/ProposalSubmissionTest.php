@@ -188,6 +188,63 @@ class ProposalSubmissionTest extends TestCase
             ->assertDontSee('validationMessages.join');
     }
 
+    public function test_proposal_form_shows_student_requirement_and_blocks_removing_the_last_member(): void
+    {
+        [$skema] = $this->createOptions();
+
+        $this->actingAs($this->createDosen())
+            ->get(route('dosen.pengajuan.form', [
+                'year' => 2026,
+                'skemaId' => $skema->id,
+                'role' => 'Prodi',
+            ]))
+            ->assertOk()
+            ->assertSee('id="student-requirement-indicator"', false)
+            ->assertSee('Syarat anggota mahasiswa belum terpenuhi (0/1).', false)
+            ->assertSee('tbody.rows.length <= 1', false)
+            ->assertSee('Minimal 1 anggota mahasiswa wajib ditambahkan', false);
+    }
+
+    public function test_proposal_form_shows_selected_skema_budget_and_live_validation(): void
+    {
+        [$skema] = $this->createOptions();
+        $skema->update(['pagu_maksimum' => 25000000]);
+
+        $this->actingAs($this->createDosen())
+            ->get(route('dosen.pengajuan.form', [
+                'year' => 2026,
+                'skemaId' => $skema->id,
+                'role' => 'Prodi',
+            ]))
+            ->assertOk()
+            ->assertSee('data-budget-maximum="25000000"', false)
+            ->assertSee('Pagu maksimum skema terpilih:', false)
+            ->assertSee('Rp25.000.000')
+            ->assertSee('updateBudgetIndicator(total)', false)
+            ->assertSee('hitungTotalRab() > budgetMaximum', false)
+            ->assertSee('Total anggaran proposal tidak boleh melebihi pagu maksimum', false);
+    }
+
+    public function test_proposal_form_previews_selected_pdf_name_and_size(): void
+    {
+        [$skema] = $this->createOptions();
+
+        $this->actingAs($this->createDosen())
+            ->get(route('dosen.pengajuan.form', [
+                'year' => 2026,
+                'skemaId' => $skema->id,
+                'role' => 'Prodi',
+            ]))
+            ->assertOk()
+            ->assertSee('accept="application/pdf,.pdf"', false)
+            ->assertSee('id="upload-proposal-preview"', false)
+            ->assertSee('id="upload-proposal-file-name"', false)
+            ->assertSee('id="upload-proposal-file-size"', false)
+            ->assertSee('file.name.toLowerCase().endsWith', false)
+            ->assertSee('file.size > maximumProposalFileSize', false)
+            ->assertSee('10 * 1024 * 1024', false);
+    }
+
     public function test_enter_on_staff_or_student_lookup_triggers_lookup_instead_of_form_submission(): void
     {
         [$skema] = $this->createOptions();
@@ -389,6 +446,29 @@ class ProposalSubmissionTest extends TestCase
             ->postJson(route('dosen.tesproposal.store'), $payload)
             ->assertUnprocessable()
             ->assertJsonValidationErrors('anggota_mhs.0.npm');
+
+        $this->assertSame(0, Proposal::count());
+    }
+
+    public function test_submission_requires_at_least_one_student_member(): void
+    {
+        Storage::fake('public');
+        [$skema, $jenisKegiatan] = $this->createOptions();
+        $user = $this->createDosen();
+        $payload = $this->validSubmission($skema, $jenisKegiatan);
+        unset($payload['anggota_mhs']);
+
+        $this->actingAs($user)
+            ->postJson(route('dosen.tesproposal.store'), $payload)
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.anggota_mhs.0', 'Minimal 1 anggota mahasiswa wajib ditambahkan');
+
+        $payload = $this->validSubmission($skema, $jenisKegiatan);
+        $payload['anggota_mhs'] = [];
+
+        $this->postJson(route('dosen.tesproposal.store'), $payload)
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.anggota_mhs.0', 'Minimal 1 anggota mahasiswa wajib ditambahkan');
 
         $this->assertSame(0, Proposal::count());
     }

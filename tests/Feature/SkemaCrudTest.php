@@ -126,6 +126,29 @@ class SkemaCrudTest extends TestCase
         $this->assertSame(30000000, $skema->refresh()->pagu_maksimum);
     }
 
+    public function test_admin_skema_page_shows_budget_inputs_for_create_and_edit(): void
+    {
+        $admin = $this->admin();
+        $skala = Skala::create(['nama' => 'Prodi', 'is_active' => true]);
+        Skema::create([
+            'skala_id' => $skala->id,
+            'label_dropdown' => 'Fakultas A',
+            'nama' => 'Skema pagu',
+            'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($admin)
+            ->get(route('admin.customization.skema'))
+            ->assertOk()
+            ->assertSee('Pagu Maksimum (Rupiah)')
+            ->assertSee('type="number"', false)
+            ->assertSee('name="pagu_maksimum"', false)
+            ->assertSee('min="1"', false)
+            ->assertSee('step="1"', false);
+
+        $this->assertSame(2, substr_count($response->getContent(), 'name="pagu_maksimum"'));
+    }
+
     public function test_admin_cannot_set_a_non_positive_or_non_integer_skema_budget_limit(): void
     {
         $admin = $this->admin();
