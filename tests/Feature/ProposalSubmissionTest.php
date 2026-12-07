@@ -40,6 +40,8 @@ class ProposalSubmissionTest extends TestCase
             ->assertJsonPath('errors.kota_pengesahan.0', 'Kolom kota pengesahan wajib diisi.')
             ->assertJsonMissingPath('errors.honor_output')
             ->assertJsonMissingPath('errors.kota');
+
+        $this->assertSame(0, Proposal::count());
     }
 
     public function test_skema_selection_page_uses_the_active_skema_endpoint(): void
@@ -201,6 +203,11 @@ class ProposalSubmissionTest extends TestCase
             ->assertOk()
             ->assertSee('id="student-requirement-indicator"', false)
             ->assertSee('Syarat anggota mahasiswa belum terpenuhi (0/1).', false)
+            ->assertSee('Ringkasan kelengkapan sebelum mengajukan')
+            ->assertSee('id="requirement-metadata-status"', false)
+            ->assertSee('id="requirement-budget-status"', false)
+            ->assertSee('id="requirement-student-status"', false)
+            ->assertSee('id="requirement-pdf-status"', false)
             ->assertSee('tbody.rows.length <= 1', false)
             ->assertSee('Minimal 1 anggota mahasiswa wajib ditambahkan', false);
     }
@@ -258,9 +265,13 @@ class ProposalSubmissionTest extends TestCase
             ->assertOk()
             ->assertSee('id="btnCheckNIDN"', false)
             ->assertSee('id="btnCheckNPM"', false)
+            ->assertSee("btn.type = 'button';", false)
             ->assertSee("input.addEventListener('keydown', function(event) {", false)
             ->assertSee('event.preventDefault();', false)
-            ->assertSee('btn.click();', false);
+            ->assertSee('btn.click();', false)
+            ->assertSee("proposalForm?.addEventListener('keydown'", false)
+            ->assertSee('if (event.submitter && event.submitter !== submitButton)', false)
+            ->assertSee('event.stopPropagation();', false);
     }
 
     public function test_submission_maps_form_values_to_proposal_records_and_returns_json_success(): void
@@ -292,8 +303,8 @@ class ProposalSubmissionTest extends TestCase
         }
 
         $proposal = Proposal::firstOrFail();
-        $this->assertSame(0, $proposal->status_progress);
-        $this->assertNull($proposal->submitted_at);
+        $this->assertSame(1, $proposal->status_progress);
+        $this->assertNotNull($proposal->submitted_at);
         $this->assertSame('proposal.pdf', $proposal->file_proposal_original_name);
         $this->assertSame(10 * 1024 * 1024, $proposal->file_proposal_size);
         $this->assertSame('application/pdf', $proposal->file_proposal_mime_type);
@@ -319,7 +330,7 @@ class ProposalSubmissionTest extends TestCase
             ->assertSee('10,00 MB');
     }
 
-    public function test_proposal_enters_administrative_verification_after_all_dosen_members_accept(): void
+    public function test_submission_enters_administrative_verification_without_blocking_member_invitations(): void
     {
         Storage::fake('local');
         [$skema, $jenisKegiatan] = $this->createOptions();
@@ -354,20 +365,44 @@ class ProposalSubmissionTest extends TestCase
 
         $proposal = Proposal::firstOrFail();
         $memberRows = $proposal->anggotaDosen()->orderBy('nidn')->get();
+        $submittedAt = $proposal->submitted_at;
+        $this->assertSame(1, $proposal->status_progress);
+        $this->assertNotNull($submittedAt);
+
+        $this->actingAs($members[0])
+            ->get(route('dosen.anggota_request'))
+            ->assertOk()
+            ->assertSee('Terima');
 
         $this->actingAs($members[0])
             ->post(route('dosen.anggota.terima', $memberRows[0]->id))
             ->assertRedirect();
 
-        $this->assertSame(0, $proposal->refresh()->status_progress);
-        $this->assertNull($proposal->submitted_at);
+        $this->assertSame(1, $proposal->refresh()->status_progress);
+        $this->assertEquals($submittedAt, $proposal->submitted_at);
 
         $this->actingAs($members[1])
             ->post(route('dosen.anggota.terima', $memberRows[1]->id))
             ->assertRedirect();
 
         $this->assertSame(1, $proposal->refresh()->status_progress);
-        $this->assertNotNull($proposal->submitted_at);
+        $this->assertEquals($submittedAt, $proposal->submitted_at);
+    }
+
+    public function test_submission_requires_pdf_before_creating_a_proposal(): void
+    {
+        Storage::fake('local');
+        [$skema, $jenisKegiatan] = $this->createOptions();
+        $payload = $this->validSubmission($skema, $jenisKegiatan);
+        unset($payload['file_proposal']);
+
+        $this->actingAs($this->createDosen())
+            ->postJson(route('dosen.tesproposal.store'), $payload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('file_proposal');
+
+        $this->assertSame(0, Proposal::count());
+        $this->assertSame([], Storage::disk('local')->allFiles('proposal_files'));
     }
 
     public function test_submission_rejects_total_budget_above_the_selected_skema_maximum(): void

@@ -55,9 +55,12 @@ class FinalProposalDecisionTest extends TestCase
 
         $this->get(route('dosen.detail_proposal', $proposal))
             ->assertOk()
-            ->assertSee('Status Pengesahan')
-            ->assertSee('Menunggu pengesahan Wakil Dekan 3')
-            ->assertSee('jalur Prodi');
+            ->assertSee('Pelacakan Keputusan dan Pengesahan')
+            ->assertSee('Dialihkan ke antrean pengesahan Wakil Dekan 3')
+            ->assertSee('Jalur Prodi')
+            ->assertSee('Penanda tangan lembar pengesahan')
+            ->assertSee($chair->name)
+            ->assertSee('NIP '.$pengesahan->nip_menyetujui);
     }
 
     public function test_wakil_rektor_approval_does_not_set_the_final_funding_decision(): void
@@ -160,6 +163,12 @@ class FinalProposalDecisionTest extends TestCase
             ->getJson(route('wakil_dekan3.api.antrian_pengesahan'))
             ->assertOk()
             ->assertJsonCount(0, 'data');
+
+        $this->actingAs($proposal->user)
+            ->get(route('dosen.detail_proposal', $proposal))
+            ->assertOk()
+            ->assertSee('Tidak masuk antrean pengesahan Wakil Dekan 3')
+            ->assertSee('Proposal berstatus Tidak Didanai.');
     }
 
     public function test_non_admin_cannot_set_a_final_decision(): void
@@ -218,7 +227,47 @@ class FinalProposalDecisionTest extends TestCase
             ->patch(route('admin.rekapitulasi.keputusan', $proposal), [
                 'status_keputusan' => 'Didanai',
             ])
-            ->assertSessionHasErrors('catatan_keputusan');
+            ->assertSessionHasErrors([
+                'catatan_keputusan' => 'Catatan penetapan wajib diisi.',
+            ]);
+    }
+
+    public function test_admin_sees_decision_form_only_after_administrative_verification_passes(): void
+    {
+        $this->withoutVite();
+        $admin = $this->createUser('Admin');
+        $proposal = $this->createProposal();
+
+        $this->actingAs($admin)
+            ->get(route('admin.rekapitulasi.detail', $proposal))
+            ->assertOk()
+            ->assertSee('Keputusan akhir belum dapat ditetapkan.')
+            ->assertDontSee('name="status_keputusan"', false);
+
+        $this->createVerification($proposal, $admin, 'lulus');
+
+        $this->get(route('admin.rekapitulasi.detail', $proposal))
+            ->assertOk()
+            ->assertSee('Penetapan Status Seleksi')
+            ->assertSee('name="status_keputusan"', false)
+            ->assertSee('value="Didanai"', false)
+            ->assertSee('value="Tidak Didanai"', false)
+            ->assertSee('name="catatan_keputusan"', false)
+            ->assertSee(route('admin.rekapitulasi.keputusan', $proposal));
+    }
+
+    public function test_admin_rekapitulasi_shows_selection_stage_after_checklist_passes(): void
+    {
+        $this->withoutVite();
+        $admin = $this->createUser('Admin');
+        $proposal = $this->createProposal(null, ['status_progress' => 1]);
+        $this->createVerification($proposal, $admin, 'lulus');
+
+        $this->actingAs($admin)
+            ->get(route('admin.rekapitulasi'))
+            ->assertOk()
+            ->assertSee('Menunggu Penetapan Status Seleksi')
+            ->assertDontSee('Menunggu Verifikasi Administrasi');
     }
 
     public function test_proposal_owner_sees_final_decision_and_note_on_the_detail_page(): void

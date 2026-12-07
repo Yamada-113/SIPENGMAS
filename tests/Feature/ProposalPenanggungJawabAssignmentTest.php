@@ -38,6 +38,30 @@ class ProposalPenanggungJawabAssignmentTest extends TestCase
         $this->assertSame(1, ProposalPenanggungJawabHistory::where('proposal_id', $proposal->id)->count());
     }
 
+    public function test_admin_detail_displays_assignment_form_current_assignee_and_history(): void
+    {
+        $this->withoutVite();
+        $admin = $this->createUser('Admin');
+        $assignee = $this->createUser('Dosen Penanggung Jawab');
+        $ineligibleUser = $this->createUser('Dosen');
+        $proposal = $this->createProposal();
+
+        $this->actingAs($admin)
+            ->patch(route('admin.rekapitulasi.penanggung_jawab', $proposal), [
+                'penanggung_jawab_id' => $assignee->id,
+            ]);
+
+        $this->get(route('admin.rekapitulasi.detail', $proposal))
+            ->assertOk()
+            ->assertSee('Penanggung Jawab Aktif')
+            ->assertSee($assignee->name)
+            ->assertSee('Riwayat Penetapan')
+            ->assertSee('name="penanggung_jawab_id"', false)
+            ->assertSee(route('admin.rekapitulasi.penanggung_jawab', $proposal))
+            ->assertSee('value="'.$assignee->id.'"', false)
+            ->assertDontSee('value="'.$ineligibleUser->id.'"', false);
+    }
+
     public function test_reassignment_keeps_one_current_assignee_and_records_both_changes(): void
     {
         $admin = $this->createUser('Admin');

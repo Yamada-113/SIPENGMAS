@@ -26,7 +26,7 @@ class AdminRekapitulasiProposalController extends Controller
         $selectedYear = $request->input('year', $currentYear);
         $perPage = $request->input('per_page', 10);
         $search = $request->input('search');
-        $query = Proposal::with(['user', 'identitas', 'biaya'])
+        $query = Proposal::with(['user', 'identitas', 'biaya', 'verificationChecklist'])
             ->where('tahun_pelaksanaan', $selectedYear);
         if ($search) {
             $query->where(function ($q) use ($search) {
@@ -80,6 +80,12 @@ class AdminRekapitulasiProposalController extends Controller
         $validated = $request->validate([
             'status_keputusan' => ['required', 'in:Didanai,Tidak Didanai'],
             'catatan_keputusan' => ['required', 'string', 'max:5000'],
+        ], [
+            'status_keputusan.required' => 'Pilih status seleksi proposal.',
+            'status_keputusan.in' => 'Status seleksi harus Didanai atau Tidak Didanai.',
+            'catatan_keputusan.required' => 'Catatan penetapan wajib diisi.',
+            'catatan_keputusan.string' => 'Catatan penetapan harus berupa teks.',
+            'catatan_keputusan.max' => 'Catatan penetapan maksimal 5000 karakter.',
         ]);
 
         DB::transaction(function () use ($request, $id, $validated): void {

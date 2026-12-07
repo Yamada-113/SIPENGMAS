@@ -51,6 +51,21 @@
                                     </div>
                                 </a>
                             </div>
+                            <div class="col-lg-4 col-md-5 col-sm-6">
+                                <a href="{{ route('wakil_dekan3.signature_queue') }}"
+                                    class="text-decoration-none action-card-link">
+                                    <div class="card shadow-sm action-card h-100"
+                                        style="border-radius: 0.5rem; border: none;">
+                                        <div class="card-body text-center p-4 position-relative">
+                                            <i class="bi bi-pen-fill action-icon mx-auto mb-2"
+                                                style="font-size: 2rem; color: #378a75;" aria-hidden="true"></i>
+                                            <h6 class="card-title mb-0 mt-2 action-title" style="color: #378a75;">
+                                                Antrean Pengesahan
+                                            </h6>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
                         </div>
                     </div>
                 </div>

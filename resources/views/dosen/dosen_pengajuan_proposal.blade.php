@@ -638,6 +638,36 @@
                 </div>
             </div>
 
+            <section class="card border-primary shadow-sm mb-3" id="proposal-submission-summary"
+                aria-labelledby="proposal-submission-summary-title">
+                <div class="card-body">
+                    <h6 class="fw-bold text-primary" id="proposal-submission-summary-title">
+                        Ringkasan kelengkapan sebelum mengajukan
+                    </h6>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item px-0 d-flex justify-content-between align-items-center gap-3">
+                            Data proposal, anggota dosen, dan pengesahan
+                            <span class="badge bg-secondary" id="requirement-metadata-status">Perlu dilengkapi</span>
+                        </li>
+                        <li class="list-group-item px-0 d-flex justify-content-between align-items-center gap-3">
+                            Anggaran terisi dan sesuai pagu skema
+                            <span class="badge bg-secondary" id="requirement-budget-status">Perlu dilengkapi</span>
+                        </li>
+                        <li class="list-group-item px-0 d-flex justify-content-between align-items-center gap-3">
+                            Minimal satu anggota mahasiswa (NPM 10 digit)
+                            <span class="badge bg-secondary" id="requirement-student-status">Perlu dilengkapi</span>
+                        </li>
+                        <li class="list-group-item px-0 d-flex justify-content-between align-items-center gap-3">
+                            Berkas proposal PDF dipilih (maksimal 10 MB)
+                            <span class="badge bg-secondary" id="requirement-pdf-status">Perlu dilengkapi</span>
+                        </li>
+                    </ul>
+                    <p class="small text-muted mb-0 mt-3" id="submission-summary-status" role="status" aria-live="polite">
+                        Lengkapi syarat formulir. Server tetap memvalidasi NPM dan isi PDF saat pengajuan.
+                    </p>
+                </div>
+            </section>
+
             <div class="d-flex justify-content-end mb-5">
                 <button type="submit" class="btn btn-primary d-flex align-items-center gap-2" id="btnSubmitProposal">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
@@ -833,6 +863,19 @@
             let submissionSucceeded = false;
             const validationFeedbackOriginals = new WeakMap();
 
+            proposalForm?.addEventListener('keydown', (event) => {
+                const target = event.target;
+                const nonTextInputTypes = ['button', 'checkbox', 'file', 'image', 'radio', 'reset', 'submit'];
+
+                if (event.key !== 'Enter' ||
+                    !(target instanceof HTMLInputElement) ||
+                    nonTextInputTypes.includes(target.type)) {
+                    return;
+                }
+
+                event.preventDefault();
+            });
+
             const clearMemberValidation = (group) => {
                 const feedback = document.getElementById(`validation-anggota-${group}`);
                 if (!feedback) return;
@@ -1010,6 +1053,11 @@
 
             proposalForm?.addEventListener('submit', async function(event) {
                 event.preventDefault();
+                updateSubmissionRequirementSummary();
+                if (event.submitter && event.submitter !== submitButton) {
+                    notifyRight('Pengiriman hanya dapat dilakukan melalui tombol Ajukan Proposal.', 'warning');
+                    return;
+                }
                 if (isSubmitting) return;
                 const proposalFileError = updateProposalFilePreview();
                 if (proposalFileError) {
@@ -1034,6 +1082,7 @@
                     keywordEntry.focus();
                     return;
                 }
+                updateSubmissionRequirementSummary();
 
                 isSubmitting = true;
                 const originalLabel = submitButtonText.textContent;
@@ -1055,6 +1104,9 @@
 
                     if (response.ok && payload.success && payload.redirect) {
                         submissionSucceeded = true;
+                        proposalForm.querySelectorAll('input, select, textarea, button').forEach((control) => {
+                            control.disabled = true;
+                        });
                         window.location.assign(payload.redirect);
                         return;
                     }
@@ -1152,6 +1204,8 @@
                 const namaTarget = document.getElementById(namaId);
                 if (!btn || !input || !namaTarget) return;
 
+                btn.type = 'button';
+
                 input.addEventListener('keydown', function(event) {
                     if (event.key === 'Enter') {
                         event.preventDefault();
@@ -1161,6 +1215,7 @@
 
                 btn.addEventListener('click', async function(event) {
                     event.preventDefault();
+                    event.stopPropagation();
 
                     const nilai = input.value.trim();
                     if (!nilai) {
@@ -1241,6 +1296,89 @@
                     : 'Syarat anggota mahasiswa belum terpenuhi (0/1). Minimal 1 anggota mahasiswa wajib ditambahkan.';
             };
 
+            const metadataRequiredFields = [
+                'tahun_pelaksanaan',
+                'skala_pelaksanaan',
+                'skema_id',
+                'judul',
+                'jenis_kegiatan_id',
+                'abstrak',
+                'keyword',
+                'periode_kegiatan',
+                'bidang_fokus',
+                'rumpun_ilmu',
+                'nama_institusi_mitra',
+                'alamat_mitra',
+                'kota_pengesahan',
+                'mengetahui_jabatan',
+                'mengetahui_nama',
+                'mengetahui_nip',
+                'menyetujui_jabatan',
+                'menyetujui_nama',
+                'menyetujui_nip',
+            ];
+
+            const setRequirementStatus = (elementId, isComplete) => {
+                const badge = document.getElementById(elementId);
+                if (!badge) return;
+                badge.textContent = isComplete ? 'Terisi' : 'Perlu dilengkapi';
+                badge.classList.toggle('bg-success', isComplete);
+                badge.classList.toggle('bg-secondary', !isComplete);
+            };
+
+            const updateSubmissionRequirementSummary = () => {
+                const fieldsComplete = metadataRequiredFields.every((fieldName) => {
+                    const field = Array.from(proposalForm.elements).find((element) => element.name === fieldName);
+                    return field && field.value.trim() !== '' && field.checkValidity();
+                });
+                const staffComplete = Boolean(dosenTbody && dosenTbody.rows.length > 0)
+                    && Array.from(dosenTbody?.rows || []).every((row) =>
+                        ['nidn', 'nama', 'fakultas_dosen', 'prodi_dosen', 'peran'].every((fieldName) => {
+                            const field = row.querySelector(`input[name$="[${fieldName}]"]`);
+                            return field && field.value.trim() !== '';
+                        })
+                    );
+                const metadataComplete = fieldsComplete && staffComplete;
+
+                const budgetFields = ['honor', 'biaya_inovasi', 'perjalanan_transportasi', 'luaran']
+                    .map((fieldId) => document.getElementById(fieldId));
+                const budgetComplete = budgetFields.every((field) => field && field.value.trim() !== '')
+                    && budgetFields.reduce((total, field) => total + parseAngka(field.value), 0n) <= budgetMaximum;
+
+                const studentIds = Array.from(mhsTbody?.querySelectorAll('input[name$="[npm]"]') || [])
+                    .map((field) => field.value.trim());
+                const studentsComplete = studentIds.length > 0
+                    && studentIds.every((npm) => /^\d{10}$/.test(npm))
+                    && new Set(studentIds).size === studentIds.length;
+
+                const proposalFile = proposalFileInput.files[0];
+                const pdfComplete = Boolean(proposalFile)
+                    && proposalFile.name.toLowerCase().endsWith('.pdf')
+                    && proposalFile.size > 0
+                    && proposalFile.size <= maximumProposalFileSize;
+
+                setRequirementStatus('requirement-metadata-status', metadataComplete);
+                setRequirementStatus('requirement-budget-status', budgetComplete);
+                setRequirementStatus('requirement-student-status', studentsComplete);
+                setRequirementStatus('requirement-pdf-status', pdfComplete);
+
+                const completedCount = [metadataComplete, budgetComplete, studentsComplete, pdfComplete]
+                    .filter(Boolean).length;
+                const summaryStatus = document.getElementById('submission-summary-status');
+                if (summaryStatus) {
+                    summaryStatus.textContent = completedCount === 4
+                        ? 'Semua syarat formulir terisi. Server akan memverifikasi NPM dan isi PDF; setelah pengajuan diterima, proposal masuk ke verifikasi administrasi dan data terkunci.'
+                        : `${completedCount}/4 syarat formulir terisi. Lengkapi semua syarat sebelum mengajukan proposal.`;
+                }
+            };
+
+            proposalForm.addEventListener('input', updateSubmissionRequirementSummary);
+            proposalForm.addEventListener('change', updateSubmissionRequirementSummary);
+            const requirementObserver = new MutationObserver(updateSubmissionRequirementSummary);
+            [dosenTbody, mhsTbody].forEach((tbody) => {
+                if (tbody) requirementObserver.observe(tbody, { childList: true });
+            });
+
             const updateMemberRows = (tbody, rolePrefix) => {
                 if (!tbody) return;
 
@@ -1272,6 +1410,7 @@
             updateMemberRows(mhsTbody, 'Anggota Mahasiswa');
             updateMemberRoleInputs();
             updateStudentRequirementIndicator();
+            updateSubmissionRequirementSummary();
 
             document.addEventListener('click', function(event) {
                 const removeButton = event.target.closest?.('.remove-row');

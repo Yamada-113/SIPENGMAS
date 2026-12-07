@@ -17,20 +17,49 @@ class AdministrativeVerificationTest extends TestCase
         $proposal = $this->createProposal();
 
         foreach (['Admin', 'Wakil Dekan 3'] as $role) {
-            $this->actingAs($this->createUser($role))
+            $user = $this->createUser($role);
+            $this->actingAs($user)
                 ->getJson(route('wakil_dekan3.administrative_verification.show', $proposal))
                 ->assertOk()
                 ->assertJsonPath('proposal.status', 'Menunggu Verifikasi')
                 ->assertJsonCount(6, 'checklist')
                 ->assertJsonPath('checklist.0.key', 'lembar_pengesahan')
                 ->assertJsonPath('checklist.5.key', 'mitra_sasaran');
+
+            $pageRoute = $role === 'Admin'
+                ? 'admin.rekapitulasi.administrative_verification'
+                : 'wakil_dekan3.administrative_verification.page';
+            $this->get(route($pageRoute, $proposal))
+                ->assertOk()
+                ->assertSee('Checklist Pemeriksaan Administrasi')
+                ->assertSee('Tidak Lulus (Revisi)')
+                ->assertSee('Simpan Hasil');
         }
+    }
+
+    public function test_pending_proposal_queues_link_to_the_administrative_checklist(): void
+    {
+        $proposal = $this->createProposal();
+
+        $this->actingAs($this->createUser('Admin'))
+            ->get(route('admin.rekapitulasi'))
+            ->assertOk()
+            ->assertSee(route('admin.rekapitulasi.administrative_verification', $proposal));
+
+        $this->actingAs($this->createUser('Wakil Dekan 3'))
+            ->get(route('wakil_dekan3.validasi'))
+            ->assertOk()
+            ->assertSee(route('wakil_dekan3.administrative_verification.page', $proposal));
     }
 
     public function test_proposer_cannot_read_or_save_the_administrative_checklist(): void
     {
         $owner = $this->createUser('Dosen Pengusul');
         $proposal = $this->createProposal($owner);
+
+        $this->actingAs($owner)
+            ->get(route('wakil_dekan3.administrative_verification.page', $proposal))
+            ->assertForbidden();
 
         $this->actingAs($owner)
             ->getJson(route('wakil_dekan3.administrative_verification.show', $proposal))
@@ -53,7 +82,11 @@ class AdministrativeVerificationTest extends TestCase
         $this->actingAs($admin)
             ->patchJson(route('wakil_dekan3.administrative_verification.store', $proposal), $payload)
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('catatan_revisi');
+            ->assertJsonValidationErrors('catatan_revisi')
+            ->assertJsonPath(
+                'errors.catatan_revisi.0',
+                'Catatan alasan revisi wajib diisi jika hasil Tidak Lulus (Revisi).'
+            );
 
         $payload['catatan_revisi'] = 'RAB perlu diperbaiki.';
         $this->patchJson(route('wakil_dekan3.administrative_verification.store', $proposal), $payload)
@@ -108,7 +141,10 @@ class AdministrativeVerificationTest extends TestCase
         $this->actingAs($this->createUser('Admin'))
             ->patchJson(route('wakil_dekan3.administrative_verification.store', $proposal), $payload)
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('checklist_items.mitra_sasaran');
+            ->assertJsonValidationErrors('checklist_items.mitra_sasaran')
+            ->assertJsonFragment([
+                'checklist_items.mitra_sasaran' => ['Pilih hasil pemeriksaan untuk item Mitra sasaran.'],
+            ]);
 
         $this->assertDatabaseCount('verification_checklists', 0);
     }

@@ -53,23 +53,78 @@
                         @if ($detailProposal->status_keputusan)
                             <div class="row mb-3">
                                 <div class="col-12">
-                                    <label class="small text-muted fw-bold">Catatan Penetapan</label>
-                                    <p class="mb-0">{{ $detailProposal->catatan_keputusan }}</p>
-                                </div>
-                            </div>
-                        @endif
-                        @if ($detailProposal->status_keputusan)
-                            <div class="row mb-3">
-                                <div class="col-12">
-                                    <label class="small text-muted fw-bold">Status Pengesahan</label>
-                                    @if ($detailProposal->pengesahan?->status_pengesahan === 'menunggu_pengesahan')
-                                        <p class="mb-0">
-                                            Menunggu pengesahan {{ $detailProposal->pengesahan->pengesah_role }}
-                                            (jalur {{ $detailProposal->pengesahan->jalur_pengesahan }})
-                                        </p>
-                                    @else
-                                        <p class="mb-0">Tidak masuk antrean pengesahan.</p>
-                                    @endif
+                                    <div class="border rounded-3 bg-light p-3">
+                                        <h6 class="fw-bold mb-3">
+                                            <i class="bi bi-clock-history me-2 text-primary" aria-hidden="true"></i>
+                                            Pelacakan Keputusan dan Pengesahan
+                                        </h6>
+
+                                        <div class="d-flex gap-3">
+                                            <div class="d-flex flex-column align-items-center">
+                                                <span class="badge rounded-circle p-2 bg-{{ $detailProposal->status_keputusan === 'Didanai' ? 'success' : 'danger' }}">
+                                                    <i class="bi bi-check-lg" aria-hidden="true"></i>
+                                                </span>
+                                                <span class="border-start flex-grow-1 my-1"></span>
+                                            </div>
+                                            <div class="pb-3">
+                                                <div class="fw-semibold">
+                                                    Keputusan akhir: {{ $detailProposal->status_keputusan }}
+                                                </div>
+                                                <small class="text-muted">
+                                                    @if ($detailProposal->keputusan_pada)
+                                                        {{ $detailProposal->keputusan_pada->format('d-m-Y H:i') }}
+                                                    @else
+                                                        Waktu keputusan belum tercatat
+                                                    @endif
+                                                </small>
+                                                @if ($detailProposal->catatan_keputusan)
+                                                    <p class="small mb-0 mt-1">
+                                                        <span class="fw-semibold">Catatan Penetapan:</span>
+                                                        {{ $detailProposal->catatan_keputusan }}
+                                                    </p>
+                                                @endif
+                                            </div>
+                                        </div>
+
+                                        <div class="d-flex gap-3">
+                                            <div>
+                                                <span class="badge rounded-circle p-2 bg-{{ $detailProposal->status_keputusan === 'Didanai' ? 'success' : 'secondary' }}">
+                                                    @if ($detailProposal->status_keputusan === 'Didanai')
+                                                        <i class="bi bi-pen-fill" aria-hidden="true"></i>
+                                                    @else
+                                                        <i class="bi bi-dash-lg" aria-hidden="true"></i>
+                                                    @endif
+                                                </span>
+                                            </div>
+                                            <div>
+                                                @if ($detailProposal->status_keputusan === 'Didanai' && $detailProposal->pengesahan?->status_pengesahan === 'menunggu_pengesahan')
+                                                    <div class="fw-semibold">
+                                                        Status Pengesahan: Dialihkan ke antrean pengesahan {{ $detailProposal->pengesahan->pengesah_role }}
+                                                    </div>
+                                                    <p class="small text-muted mb-1">
+                                                        Jalur {{ $detailProposal->pengesahan->jalur_pengesahan }}
+                                                        @if ($detailProposal->pengesahan->dialihkan_pada)
+                                                            - {{ $detailProposal->pengesahan->dialihkan_pada->format('d-m-Y H:i') }}
+                                                        @endif
+                                                    </p>
+                                                    <div class="small">
+                                                        <span class="fw-semibold">Penanda tangan lembar pengesahan:</span>
+                                                        {{ $detailProposal->pengesahan->jabatan_menyetujui ?? 'Pejabat pengesah' }}
+                                                        {{ $detailProposal->pengesahan->nama_menyetujui ?? '-' }}
+                                                        @if ($detailProposal->pengesahan->nip_menyetujui)
+                                                            <span class="text-muted">(NIP {{ $detailProposal->pengesahan->nip_menyetujui }})</span>
+                                                        @endif
+                                                    </div>
+                                                @elseif ($detailProposal->status_keputusan === 'Tidak Didanai')
+                                                    <div class="fw-semibold">Status Pengesahan: Tidak masuk antrean pengesahan Wakil Dekan 3</div>
+                                                    <small class="text-muted">Proposal berstatus Tidak Didanai.</small>
+                                                @else
+                                                    <div class="fw-semibold">Pengalihan pengesahan belum tercatat</div>
+                                                    <small class="text-muted">Informasi pengesahan belum tersedia.</small>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         @endif

@@ -113,6 +113,8 @@ Route::middleware('auth')->group(function () {
         ->name('api.announcements.index');
     Route::get('/api/penerima-hibah', [FundedProposalController::class, 'index'])
         ->name('api.penerima_hibah.index');
+    Route::view('/pengumuman/penerima-hibah', 'shared.funded_proposals')
+        ->name('penerima_hibah.page');
     Route::get('/api/announcements/{announcement}', [AnnouncementController::class, 'show'])
         ->name('api.announcements.show');
     Route::get('/api/announcements/{announcement}/attachment', [AnnouncementController::class, 'download'])
@@ -154,6 +156,9 @@ Route::middleware('auth')->group(function () {
     // 1. ADMIN SECTION
     // =====================================================================
     Route::prefix('admin')->name('admin.')->group(function () {
+        Route::get('/rekapitulasi/{proposal}/administrative-verification', [AdministrativeVerificationController::class, 'page'])
+            ->middleware('role:Admin')
+            ->name('rekapitulasi.administrative_verification');
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])
             ->middleware('role:Admin')
             ->name('dashboard');
@@ -286,11 +291,17 @@ Route::middleware('auth')->group(function () {
     // =====================================================================
     Route::prefix('wakil_dekan3')->name('wakil_dekan3.')->group(function () {
         Route::middleware('role:Admin,Wakil Dekan 3')->group(function () {
+            Route::get('/proposals/{proposal}/administrative-verification', [AdministrativeVerificationController::class, 'page'])
+                ->name('administrative_verification.page');
             Route::get('/api/proposals/{proposal}/administrative-verification', [AdministrativeVerificationController::class, 'show'])
                 ->name('administrative_verification.show');
             Route::patch('/api/proposals/{proposal}/administrative-verification', [AdministrativeVerificationController::class, 'store'])
                 ->name('administrative_verification.store');
         });
+
+        Route::view('/pengesahan', 'wakil_dekan3.signature_queue')
+            ->middleware('role:Wakil Dekan 3')
+            ->name('signature_queue');
 
         Route::get('/dashboard', [WakilDekan3DashboardController::class, 'index'])
             ->middleware('role:Wakil Dekan 3')

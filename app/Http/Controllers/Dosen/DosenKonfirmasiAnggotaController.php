@@ -3,14 +3,14 @@
 namespace App\Http\Controllers\Dosen;
 
 use App\Http\Controllers\Controller;
+use App\Models\Proposal;
+use App\Models\ProposalCoreAnggotaDosen;
+use App\Services\NotificationFlowService;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Exception;
-use App\Models\ProposalCoreAnggotaDosen;
-use App\Models\Proposal;
-use App\Services\NotificationFlowService;
 
 class DosenKonfirmasiAnggotaController extends Controller
 {
@@ -25,24 +25,24 @@ class DosenKonfirmasiAnggotaController extends Controller
         $baseQuery = ProposalCoreAnggotaDosen::with([
             'proposal.user',
             'proposal.identitas',
-            'proposal.biaya'
+            'proposal.biaya',
         ])->where('nidn', $user->nidn);
         $baseQuery->whereHas('proposal', function ($q) use ($selectedYear, $search) {
             $q->where('tahun_pelaksanaan', $selectedYear);
             if ($search) {
-                $q->whereHas('identitas', fn($sq) => $sq->where('judul', 'like', "%{$search}%"));
+                $q->whereHas('identitas', fn ($sq) => $sq->where('judul', 'like', "%{$search}%"));
             }
         });
         $data = [
             'invitations' => (clone $baseQuery)
                 ->where('is_approved_dosen', 0)
-                ->whereHas('proposal', fn($q) => $q->where('status_progress', 0))
+                ->whereHas('proposal', fn ($q) => $q->whereIn('status_progress', [0, 1]))
                 ->latest()
                 ->paginate($perPage, ['*'], 'page_inv')
                 ->withQueryString(),
             'waiting' => (clone $baseQuery)
                 ->where('is_approved_dosen', 1)
-                ->whereHas('proposal', fn($q) => $q->where('status_progress', 0))
+                ->whereHas('proposal', fn ($q) => $q->where('status_progress', 0))
                 ->latest('updated_at')
                 ->paginate($perPage, ['*'], 'page_wait')
                 ->withQueryString(),
@@ -63,6 +63,7 @@ class DosenKonfirmasiAnggotaController extends Controller
                 ->paginate($perPage, ['*'], 'page_fin')
                 ->withQueryString(),
         ];
+
         return view('dosen.dosen_konfirmasi_anggota', compact('data', 'years', 'selectedYear', 'perPage'));
     }
 
@@ -76,7 +77,7 @@ class DosenKonfirmasiAnggotaController extends Controller
                 }
 
                 $proposal = Proposal::query()->lockForUpdate()->findOrFail($anggota->proposal_id);
-                if ($proposal->status_progress != 0) {
+                if (! in_array((int) $proposal->status_progress, [0, 1], true)) {
                     throw new Exception('Gagal: Proposal sudah diproses atau dibatalkan.');
                 }
 
@@ -84,17 +85,18 @@ class DosenKonfirmasiAnggotaController extends Controller
                     return;
                 }
 
+                $isDraft = (int) $proposal->status_progress === 0;
                 $pendingCount = ProposalCoreAnggotaDosen::where('proposal_id', $proposal->id)
                     ->where('is_approved_dosen', 0)
                     ->count();
 
-                if ($pendingCount === 1) {
+                if ($pendingCount === 1 && $isDraft) {
                     $this->ensureProposalReadyForVerification($proposal);
                 }
 
                 $anggota->update(['is_approved_dosen' => 1]);
 
-                if ($pendingCount === 1) {
+                if ($pendingCount === 1 && $isDraft) {
                     $proposal->update([
                         'status_progress' => 1,
                         'submitted_at' => now(),
@@ -186,6 +188,7 @@ class DosenKonfirmasiAnggotaController extends Controller
                 Proposal::where('id', $anggota->proposal_id)->update(['status_progress' => 99]);
                 $anggota->delete();
             });
+
             return back()->with('success', 'Undangan ditolak. Proposal dibatalkan.');
         } catch (Exception $e) {
             return back()->with('error', $e->getMessage());

@@ -241,7 +241,8 @@ class DosenPengajuanProposalController extends Controller
                 'tahun_pelaksanaan' => $request->tahun_pelaksanaan,
                 'skala_pelaksanaan' => $request->skala_pelaksanaan,
                 'skema' => $validated['skema_id'],
-                'status_progress' => 0,
+                'status_progress' => 1,
+                'submitted_at' => now(),
                 'file_proposal' => $filePath,
                 'file_proposal_original_name' => $originalName,
                 'file_proposal_size' => $file->getSize(),
@@ -368,5 +369,4 @@ class DosenPengajuanProposalController extends Controller
             'honor' => ["Total anggaran proposal tidak boleh melebihi pagu maksimum Rp{$formattedMaximum}."],
         ]);
     }
-
 }

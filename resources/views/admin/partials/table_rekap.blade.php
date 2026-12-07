@@ -54,17 +54,35 @@
                                 Rp {{ number_format($prop->total_dana, 0, ',', '.') }}
                             </td>
                             <td class="text-center py-3">
+                                @php
+                                    $statusLabel = $prop->status_label;
+                                    if ((int) $prop->status_progress === 1) {
+                                        $statusLabel = match ($prop->verificationChecklist?->hasil) {
+                                            'lulus' => 'Menunggu Penetapan Status Seleksi',
+                                            'revisi' => 'Perlu Revisi Administrasi',
+                                            default => $statusLabel,
+                                        };
+                                    }
+                                @endphp
                                 <span class="badge bg-{{ $prop->status_color }} rounded-pill px-3">
-                                    {{ $prop->status_label }}
+                                    {{ $statusLabel }}
                                 </span>
                             </td>
                         @endif
 
                         <td class="text-center py-3">
-                            <a href="{{ route('admin.rekapitulasi.detail', $prop->id) }}"
-                                class="btn btn-sm btn-outline-primary rounded-pill px-3 shadow-sm">
-                                Detail
-                            </a>
+                            <div class="d-flex flex-column flex-sm-row justify-content-center gap-2">
+                                @if ($type === 'proses' && (int) $prop->status_progress === 1)
+                                    <a href="{{ route('admin.rekapitulasi.administrative_verification', $prop) }}"
+                                        class="btn btn-sm btn-outline-success rounded-pill px-3 shadow-sm">
+                                        Checklist
+                                    </a>
+                                @endif
+                                <a href="{{ route('admin.rekapitulasi.detail', $prop->id) }}"
+                                    class="btn btn-sm btn-outline-primary rounded-pill px-3 shadow-sm">
+                                    Detail
+                                </a>
+                            </div>
                         </td>
                     </tr>
                 @endforeach

@@ -14,7 +14,7 @@
                     <th class="text-end py-3 text-secondary pe-4">Pengajuan Dana</th>
 
                     @if ($type == 'menunggu')
-                        <th class="text-center py-3 text-secondary" style="width: 200px;">Aksi</th>
+                        <th class="text-center py-3 text-secondary" style="width: 280px;">Aksi</th>
                     @else
                         <th class="text-center py-3 text-secondary">Status Proposal</th>
                     @endif
@@ -50,13 +50,19 @@
                         @if ($type == 'menunggu')
                             <td class="text-center py-3">
                                 <div class="d-flex justify-content-center gap-2">
-                                    {{-- PERBAIKAN: Target ID harus #modalSetuju (bukan #modalApprove) --}}
+                                    <a href="{{ route('wakil_dekan3.administrative_verification.page', $prop) }}"
+                                        class="btn btn-sm btn-outline-primary rounded-pill px-3 shadow-sm fw-bold">
+                                        Checklist
+                                    </a>
+
                                     <button class="btn btn-sm btn-success rounded-pill px-3 shadow-sm fw-bold"
-                                        data-bs-toggle="modal" data-bs-target="#modalSetuju{{ $prop->id }}">
+                                        data-bs-toggle="modal" data-bs-target="#modalSetuju{{ $prop->id }}"
+                                        @if ($prop->verificationChecklist?->hasil !== 'lulus')
+                                            disabled title="Selesaikan pemeriksaan administrasi terlebih dahulu"
+                                        @endif>
                                         Terima
                                     </button>
 
-                                    {{-- PERBAIKAN: Target ID #modalTolak (sudah benar, pastikan sama) --}}
                                     <button class="btn btn-sm btn-danger rounded-pill px-3 shadow-sm fw-bold"
                                         data-bs-toggle="modal" data-bs-target="#modalTolak{{ $prop->id }}">
                                         Tolak

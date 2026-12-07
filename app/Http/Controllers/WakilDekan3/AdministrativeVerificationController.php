@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class AdministrativeVerificationController extends Controller
 {
@@ -20,6 +21,31 @@ class AdministrativeVerificationController extends Controller
         'lampiran' => 'Lampiran',
         'mitra_sasaran' => 'Mitra sasaran',
     ];
+
+    public function page(Proposal $proposal): View
+    {
+        $this->ensureAwaitingVerification($proposal);
+
+        $proposal->load([
+            'identitas',
+            'skemaRef',
+            'user',
+            'anggotaDosen',
+            'anggotaMahasiswa',
+            'verificationChecklist',
+        ]);
+
+        return view('shared.administrative_verification', [
+            'proposal' => $proposal,
+            'checklistItems' => self::CHECKLIST_ITEMS,
+            'team' => collect([
+                (object) [
+                    'nama' => $proposal->user?->name ?? 'Pengusul',
+                    'peran' => 'Ketua Pengusul',
+                ],
+            ])->merge($proposal->anggotaDosen)->merge($proposal->anggotaMahasiswa),
+        ]);
+    }
 
     public function show(Proposal $proposal): JsonResponse
     {
@@ -56,6 +82,21 @@ class AdministrativeVerificationController extends Controller
 
     public function store(Request $request, Proposal $proposal): JsonResponse
     {
+        $messages = [
+            'checklist_items.required' => 'Checklist pemeriksaan wajib dilengkapi.',
+            'checklist_items.array' => 'Format checklist pemeriksaan tidak valid.',
+            'hasil.required' => 'Pilih hasil pemeriksaan administrasi.',
+            'hasil.in' => 'Hasil pemeriksaan tidak valid.',
+            'catatan_revisi.required_if' => 'Catatan alasan revisi wajib diisi jika hasil Tidak Lulus (Revisi).',
+            'catatan_revisi.string' => 'Catatan alasan revisi harus berupa teks.',
+            'catatan_revisi.max' => 'Catatan alasan revisi maksimal 5000 karakter.',
+        ];
+
+        foreach (self::CHECKLIST_ITEMS as $key => $label) {
+            $messages["checklist_items.$key.required"] = "Pilih hasil pemeriksaan untuk item $label.";
+            $messages["checklist_items.$key.in"] = "Hasil pemeriksaan untuk item $label tidak valid.";
+        }
+
         $validated = $request->validate([
             'checklist_items' => ['required', 'array:'.implode(',', array_keys(self::CHECKLIST_ITEMS))],
             'hasil' => ['required', 'in:lulus,revisi'],
@@ -63,9 +104,7 @@ class AdministrativeVerificationController extends Controller
             ...collect(array_keys(self::CHECKLIST_ITEMS))
                 ->mapWithKeys(fn (string $key): array => ["checklist_items.$key" => ['required', 'in:sesuai,tidak_sesuai']])
                 ->all(),
-        ], [
-            'catatan_revisi.required_if' => 'Catatan alasan revisi wajib diisi jika hasil Tidak Lulus (Revisi).',
-        ]);
+        ], $messages);
 
         if ($validated['hasil'] === 'lulus' && in_array('tidak_sesuai', $validated['checklist_items'], true)) {
             throw ValidationException::withMessages([
