@@ -19,7 +19,9 @@ class DosenDetailProposalController extends Controller
             'skemaRef',
             'user',
             'anggotaDosen',
-            'anggotaMahasiswa'
+            'anggotaMahasiswa',
+            'verificationChecklist',
+            'pengesahan'
         ])->where('id', $id)->first();
 
         if (!$detailProposal) {

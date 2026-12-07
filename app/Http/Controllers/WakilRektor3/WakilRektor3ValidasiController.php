@@ -45,9 +45,10 @@ class WakilRektor3ValidasiController extends Controller
         if ($proposal->status_progress != 3) {
             return back()->with('error', 'Gagal: Proposal tidak dalam antrian validasi Anda.');
         }
+
         $request->validate([
             'keputusan' => 'required|in:terima,tolak',
-            'feedback' => 'required_if:keputusan,tolak'
+            'feedback' => 'required_if:keputusan,tolak',
         ]);
         try {
             DB::transaction(function () use ($request, $proposal) {
@@ -57,13 +58,13 @@ class WakilRektor3ValidasiController extends Controller
                 } else {
                     $proposal->update([
                         'status_progress' => 99,
-                        'feedback' => $request->feedback
+                        'feedback' => $request->feedback,
                     ]);
                     NotificationFlowService::proposalRejected($proposal, $request->feedback, 'Wakil Rektor 3');
                 }
             });
 
-            $pesan = $request->keputusan == 'terima' ? 'Proposal berhasil disetujui dan didanai.' : 'Proposal telah ditolak.';
+            $pesan = $request->keputusan == 'terima' ? 'Proposal berhasil disetujui.' : 'Proposal telah ditolak.';
             return redirect()->route('wakil_rektor.validasi')->with('success', $pesan);
         } catch (\Exception $e) {
             return back()->with('error', 'Terjadi kesalahan sistem: ' . $e->getMessage());

@@ -5,12 +5,19 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Proposal;
+use App\Models\ProposalPenanggungJawabHistory;
 use App\Models\ProposalLampiran;
+use App\Models\User;
 use App\Exports\RekapProposalExport;
 use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class AdminRekapitulasiProposalController extends Controller
 {
+    private const PENANGGUNG_JAWAB_ROLE = 'Dosen Penanggung Jawab';
+
     public function index(Request $request)
     {
         $startYear = 2019;
@@ -70,21 +77,114 @@ class AdminRekapitulasiProposalController extends Controller
 
     public function updateKeputusan(Request $request, $id)
     {
-        $request->validate([
-            'status_keputusan' => 'required|in:Didanai,Ditolak',
-            'feedback'         => 'required_if:status_keputusan,Ditolak',
+        $validated = $request->validate([
+            'status_keputusan' => ['required', 'in:Didanai,Tidak Didanai'],
+            'catatan_keputusan' => ['required', 'string', 'max:5000'],
         ]);
-        $proposal = Proposal::findOrFail($id);
-        if ($request->status_keputusan == 'Didanai') {
-            $proposal->update(['status_progress' => 4]);
-        } else {
+
+        DB::transaction(function () use ($request, $id, $validated): void {
+            $proposal = Proposal::query()->lockForUpdate()->findOrFail($id);
+            $verification = $proposal->verificationChecklist()->lockForUpdate()->first();
+
+            if ($verification?->hasil !== 'lulus') {
+                throw ValidationException::withMessages([
+                    'status_keputusan' => 'Proposal harus lulus pemeriksaan administrasi sebelum keputusan akhir ditetapkan.',
+                ]);
+            }
+
+            if ($proposal->status_keputusan !== null) {
+                throw ValidationException::withMessages([
+                    'status_keputusan' => 'Keputusan akhir proposal sudah ditetapkan.',
+                ]);
+            }
+
+            if ($validated['status_keputusan'] === 'Didanai') {
+                $jalur = trim($proposal->skala_pelaksanaan);
+                if (! in_array($jalur, ['Prodi', 'Pusat'], true)) {
+                    throw ValidationException::withMessages([
+                        'status_keputusan' => 'Jalur kegiatan proposal tidak valid untuk antrean pengesahan.',
+                    ]);
+                }
+
+                $pengesahan = $proposal->pengesahan()->lockForUpdate()->first();
+                if (! $pengesahan) {
+                    throw ValidationException::withMessages([
+                        'status_keputusan' => 'Data pengesahan proposal belum tersedia.',
+                    ]);
+                }
+
+                $pengesahan->update([
+                    'status_pengesahan' => 'menunggu_pengesahan',
+                    'pengesah_role' => 'Wakil Dekan 3',
+                    'jalur_pengesahan' => $jalur,
+                    'dialihkan_pada' => now(),
+                ]);
+            } else {
+                $proposal->pengesahan()->lockForUpdate()->first()?->update([
+                    'status_pengesahan' => 'tidak_didanai',
+                    'pengesah_role' => null,
+                    'jalur_pengesahan' => null,
+                    'dialihkan_pada' => null,
+                ]);
+            }
+
             $proposal->update([
-                'status_progress' => 99,
-                'feedback' => $request->feedback
+                'status_progress' => $validated['status_keputusan'] === 'Didanai' ? 4 : 99,
+                'status_keputusan' => $validated['status_keputusan'],
+                'catatan_keputusan' => $validated['catatan_keputusan'],
+                'keputusan_oleh' => $request->user()->id,
+                'keputusan_pada' => now(),
             ]);
-        }
-        return redirect()->back()->with('success', 'Status proposal berhasil diperbarui.');
+        });
+
+        return redirect()->back()->with('success', 'Keputusan akhir proposal berhasil disimpan.');
     }
+
+    public function assignPenanggungJawab(Request $request, Proposal $proposal)
+    {
+        $validated = $request->validate([
+            'penanggung_jawab_id' => [
+                'required',
+                'integer',
+                Rule::exists('users', 'id')->where('role', self::PENANGGUNG_JAWAB_ROLE),
+            ],
+            'penanggung_jawab_ids' => ['prohibited'],
+        ]);
+
+        DB::transaction(function () use ($request, $proposal, $validated): void {
+            $lockedProposal = Proposal::query()->lockForUpdate()->findOrFail($proposal->id);
+            $assignee = User::query()
+                ->whereKey($validated['penanggung_jawab_id'])
+                ->where('role', self::PENANGGUNG_JAWAB_ROLE)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $assignee) {
+                throw ValidationException::withMessages([
+                    'penanggung_jawab_id' => 'Akun harus memiliki role Dosen Penanggung Jawab.',
+                ]);
+            }
+
+            $previousAssignee = $lockedProposal->penanggungJawab()->lockForUpdate()->first();
+            if ($previousAssignee?->id === $assignee->id) {
+                return;
+            }
+
+            $lockedProposal->update(['penanggung_jawab_id' => $assignee->id]);
+            ProposalPenanggungJawabHistory::create([
+                'proposal_id' => $lockedProposal->id,
+                'previous_user_id' => $previousAssignee?->id,
+                'previous_user_name' => $previousAssignee?->name,
+                'new_user_id' => $assignee->id,
+                'new_user_name' => $assignee->name,
+                'assigned_by' => $request->user()->id,
+                'assigned_by_name' => $request->user()->name,
+            ]);
+        });
+
+        return redirect()->back()->with('success', 'Penanggung jawab proposal berhasil ditetapkan.');
+    }
+
     public function exportExcel(Request $request)
     {
         $year = $request->input('year', date('Y'));

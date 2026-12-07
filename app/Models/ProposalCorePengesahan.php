@@ -17,5 +17,13 @@ class ProposalCorePengesahan extends Model
         'jabatan_menyetujui',
         'nama_menyetujui',
         'nip_menyetujui',
+        'status_pengesahan',
+        'pengesah_role',
+        'jalur_pengesahan',
+        'dialihkan_pada',
+    ];
+
+    protected $casts = [
+        'dialihkan_pada' => 'datetime',
     ];
 }

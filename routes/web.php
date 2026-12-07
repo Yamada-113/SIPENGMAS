@@ -41,12 +41,14 @@ use App\Http\Controllers\Dosen\DosenKonfirmasiAnggotaController;
 use App\Http\Controllers\Dosen\DosenListStatistikController;
 use App\Http\Controllers\Dosen\DosenDaftarSeluruhProposalController;
 use App\Http\Controllers\Api\AnnouncementController;
+use App\Http\Controllers\Api\FundedProposalController;
 
 // --- WAKIL DEKAN 3 ---
 use App\Http\Controllers\WakilDekan3\WakilDekan3DashboardController;
 use App\Http\Controllers\WakilDekan3\WakilDekan3ValidasiController;
 use App\Http\Controllers\WakilDekan3\WakilDekan3DetailProposalController;
 use App\Http\Controllers\WakilDekan3\WakilDekan3ListStatistikController;
+use App\Http\Controllers\WakilDekan3\AdministrativeVerificationController;
 
 // --- DEKAN ---
 use App\Http\Controllers\Dekan\DekanDashboardController;
@@ -109,6 +111,8 @@ Route::middleware('auth')->group(function () {
         ->name('api.penanggung_jawab.proposals.index');
     Route::get('/api/announcements', [AnnouncementController::class, 'index'])
         ->name('api.announcements.index');
+    Route::get('/api/penerima-hibah', [FundedProposalController::class, 'index'])
+        ->name('api.penerima_hibah.index');
     Route::get('/api/announcements/{announcement}', [AnnouncementController::class, 'show'])
         ->name('api.announcements.show');
     Route::get('/api/announcements/{announcement}/attachment', [AnnouncementController::class, 'download'])
@@ -157,7 +161,9 @@ Route::middleware('auth')->group(function () {
             ->middleware('role:Admin')
             ->name('announcements.index');
 
-        Route::get('/rekapitulasi/detail/{id}', [AdminDetailProposalController::class, 'show'])->name('rekapitulasi.detail');
+        Route::get('/rekapitulasi/detail/{id}', [AdminDetailProposalController::class, 'show'])
+            ->middleware('role:Admin')
+            ->name('rekapitulasi.detail');
 
         Route::get('/customization', [AdminCustomizationController::class, 'index'])->name('customization');
 
@@ -208,7 +214,12 @@ Route::middleware('auth')->group(function () {
 
         Route::controller(AdminRekapitulasiProposalController::class)->group(function () {
             Route::get('/rekapitulasi', 'index')->name('rekapitulasi');
-            Route::patch('/rekapitulasi/{id}/keputusan', 'updateKeputusan')->name('rekapitulasi.keputusan');
+            Route::patch('/rekapitulasi/{id}/keputusan', 'updateKeputusan')
+                ->middleware('role:Admin')
+                ->name('rekapitulasi.keputusan');
+            Route::patch('/rekapitulasi/{proposal}/penanggung-jawab', 'assignPenanggungJawab')
+                ->middleware('role:Admin')
+                ->name('rekapitulasi.penanggung_jawab');
             Route::get('/rekapitulasi/export-excel', 'exportExcel')->name('rekap.export');
         });
 
@@ -274,13 +285,25 @@ Route::middleware('auth')->group(function () {
     // 3. WAKIL DEKAN 3 SECTION (FIXED & STANDARDIZED)
     // =====================================================================
     Route::prefix('wakil_dekan3')->name('wakil_dekan3.')->group(function () {
+        Route::middleware('role:Admin,Wakil Dekan 3')->group(function () {
+            Route::get('/api/proposals/{proposal}/administrative-verification', [AdministrativeVerificationController::class, 'show'])
+                ->name('administrative_verification.show');
+            Route::patch('/api/proposals/{proposal}/administrative-verification', [AdministrativeVerificationController::class, 'store'])
+                ->name('administrative_verification.store');
+        });
+
         Route::get('/dashboard', [WakilDekan3DashboardController::class, 'index'])
             ->middleware('role:Wakil Dekan 3')
             ->name('dashboard');
 
         Route::controller(WakilDekan3ValidasiController::class)->group(function () {
+            Route::get('/api/antrian-pengesahan', 'signatureQueue')
+                ->middleware('role:Wakil Dekan 3')
+                ->name('api.antrian_pengesahan');
             Route::get('/validasi', 'index')->name('validasi');
-            Route::patch('/validasi/{id}/keputusan', 'updateKeputusan')->name('validasi.keputusan');
+            Route::patch('/validasi/{id}/keputusan', 'updateKeputusan')
+                ->middleware('role:Wakil Dekan 3')
+                ->name('validasi.keputusan');
             Route::post('/notify/dekan', 'notifyDekanUploadTTD')->name('notify.dekan');
         });
 
@@ -298,7 +321,9 @@ Route::middleware('auth')->group(function () {
 
         Route::controller(KepalaPusatValidasiController::class)->group(function () {
             Route::get('/validasi', 'index')->name('validasi');
-            Route::patch('/validasi/{id}/keputusan', 'updateKeputusan')->name('validasi.keputusan');
+            Route::patch('/validasi/{id}/keputusan', 'updateKeputusan')
+                ->middleware('role:Kepala Pusat 1,Kepala Pusat 2,Kepala Pusat 3,Kepala Pusat 4,Kepala Pusat 5')
+                ->name('validasi.keputusan');
         });
 
         Route::get('/validasi/{id}/detail', [KepalaPusatDetailProposalController::class, 'show'])->name('validasi.detail');
@@ -315,7 +340,9 @@ Route::middleware('auth')->group(function () {
 
         Route::controller(WakilRektor3ValidasiController::class)->group(function () {
             Route::get('/validasi', 'index')->name('validasi');
-            Route::patch('/validasi/{id}/keputusan', 'updateKeputusan')->name('validasi.keputusan');
+            Route::patch('/validasi/{id}/keputusan', 'updateKeputusan')
+                ->middleware('role:Wakil Rektor 3')
+                ->name('validasi.keputusan');
         });
 
         Route::get('/validasi/{id}/detail', [WakilRektor3DetailProposalController::class, 'show'])->name('validasi.detail');
@@ -325,14 +352,13 @@ Route::middleware('auth')->group(function () {
     // =====================================================================
     // 6. DEKAN SECTION
     // =====================================================================
-    Route::prefix('dekan')->name('dekan.')->group(function () {
+    Route::prefix('dekan')->name('dekan.')->middleware('role:Dekan')->group(function () {
         Route::get('/dashboard', [DekanDashboardController::class, 'index'])
             ->middleware('role:Dekan')
             ->name('dashboard');
 
         Route::controller(DekanMonitoringController::class)->group(function () {
             Route::get('/monitoring', 'index')->name('monitoring');
-            Route::get('/monitoring/{id}/detail', 'detail')->name('monitoring.detail');
         });
 
         Route::get('/monitoring/{id}/detail', [DekanDetailProposalController::class, 'show'])->name('monitoring.detail');

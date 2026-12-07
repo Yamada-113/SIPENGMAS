@@ -292,6 +292,8 @@ class ProposalSubmissionTest extends TestCase
         }
 
         $proposal = Proposal::firstOrFail();
+        $this->assertSame(0, $proposal->status_progress);
+        $this->assertNull($proposal->submitted_at);
         $this->assertSame('proposal.pdf', $proposal->file_proposal_original_name);
         $this->assertSame(10 * 1024 * 1024, $proposal->file_proposal_size);
         $this->assertSame('application/pdf', $proposal->file_proposal_mime_type);
@@ -315,6 +317,57 @@ class ProposalSubmissionTest extends TestCase
             ->assertOk()
             ->assertSee('proposal.pdf')
             ->assertSee('10,00 MB');
+    }
+
+    public function test_proposal_enters_administrative_verification_after_all_dosen_members_accept(): void
+    {
+        Storage::fake('local');
+        [$skema, $jenisKegiatan] = $this->createOptions();
+        $owner = $this->createDosen();
+        $members = [
+            User::create(['name' => 'Dosen Anggota 1', 'role' => 'Dosen', 'nidn' => '1234567890']),
+            User::create(['name' => 'Dosen Anggota 2', 'role' => 'Dosen', 'nidn' => '1234567891']),
+        ];
+        $payload = $this->validSubmission($skema, $jenisKegiatan);
+        $payload['anggota_dosen'][] = [
+            'nidn' => '1234567891',
+            'nama' => 'Dosen Anggota 2',
+            'prodi_dosen' => 'Teknik Informatika',
+            'fakultas_dosen' => 'Fakultas Teknologi',
+            'peran' => 'Anggota',
+        ];
+        $originalContainer = $this->mockMahasiswaDirectory([
+            [
+                'description' => ['2026000001'],
+                'displayname' => ['Nama Resmi Mahasiswa'],
+            ],
+        ], ['2026000001']);
+
+        try {
+            $this->actingAs($owner)
+                ->postJson(route('dosen.tesproposal.store'), $payload)
+                ->assertOk()
+                ->assertJsonPath('success', true);
+        } finally {
+            Container::setInstance($originalContainer);
+        }
+
+        $proposal = Proposal::firstOrFail();
+        $memberRows = $proposal->anggotaDosen()->orderBy('nidn')->get();
+
+        $this->actingAs($members[0])
+            ->post(route('dosen.anggota.terima', $memberRows[0]->id))
+            ->assertRedirect();
+
+        $this->assertSame(0, $proposal->refresh()->status_progress);
+        $this->assertNull($proposal->submitted_at);
+
+        $this->actingAs($members[1])
+            ->post(route('dosen.anggota.terima', $memberRows[1]->id))
+            ->assertRedirect();
+
+        $this->assertSame(1, $proposal->refresh()->status_progress);
+        $this->assertNotNull($proposal->submitted_at);
     }
 
     public function test_submission_rejects_total_budget_above_the_selected_skema_maximum(): void

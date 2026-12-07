@@ -50,6 +50,29 @@
                                 </div>
                             </div>
                         </div>
+                        @if ($detailProposal->status_keputusan)
+                            <div class="row mb-3">
+                                <div class="col-12">
+                                    <label class="small text-muted fw-bold">Catatan Penetapan</label>
+                                    <p class="mb-0">{{ $detailProposal->catatan_keputusan }}</p>
+                                </div>
+                            </div>
+                        @endif
+                        @if ($detailProposal->status_keputusan)
+                            <div class="row mb-3">
+                                <div class="col-12">
+                                    <label class="small text-muted fw-bold">Status Pengesahan</label>
+                                    @if ($detailProposal->pengesahan?->status_pengesahan === 'menunggu_pengesahan')
+                                        <p class="mb-0">
+                                            Menunggu pengesahan {{ $detailProposal->pengesahan->pengesah_role }}
+                                            (jalur {{ $detailProposal->pengesahan->jalur_pengesahan }})
+                                        </p>
+                                    @else
+                                        <p class="mb-0">Tidak masuk antrean pengesahan.</p>
+                                    @endif
+                                </div>
+                            </div>
+                        @endif
                         <div class="row mb-3">
                             <div class="col-md-6">
                                 <label class="small text-muted fw-bold">Skema Pengabdian</label>

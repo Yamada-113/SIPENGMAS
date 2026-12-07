@@ -4,13 +4,48 @@ namespace App\Http\Controllers\WakilDekan3;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 use App\Models\Proposal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use App\Services\NotificationFlowService;
 
 class WakilDekan3ValidasiController extends Controller
 {
+    public function signatureQueue(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $proposals = Proposal::query()
+            ->with(['user:id,name', 'identitas:proposal_id,judul', 'skemaRef:id,nama', 'pengesahan'])
+            ->where('status_keputusan', 'Didanai')
+            ->where('status_progress', 4)
+            ->whereHas('verificationChecklist', fn ($query) => $query->where('hasil', 'lulus'))
+            ->whereHas('pengesahan', fn ($query) => $query
+                ->where('status_pengesahan', 'menunggu_pengesahan')
+                ->where('pengesah_role', 'Wakil Dekan 3'))
+            ->orderByDesc('updated_at')
+            ->paginate($validated['per_page'] ?? 20)
+            ->through(fn (Proposal $proposal): array => [
+                'id' => $proposal->id,
+                'ketua' => $proposal->user?->name,
+                'judul' => $proposal->identitas?->judul,
+                'skema' => $proposal->skemaRef?->nama ?? $proposal->skema_label,
+                'jalur_pengesahan' => $proposal->pengesahan?->jalur_pengesahan,
+                'status_pengesahan' => $proposal->pengesahan?->status_pengesahan,
+                'penanda_tangan' => [
+                    'nama' => $proposal->pengesahan?->nama_menyetujui,
+                    'nip' => $proposal->pengesahan?->nip_menyetujui,
+                    'jabatan' => $proposal->pengesahan?->jabatan_menyetujui,
+                ],
+            ]);
+
+        return response()->json($proposals);
+    }
+
     public function index(Request $request)
     {
         $currentYear = date('Y');
@@ -49,28 +84,47 @@ class WakilDekan3ValidasiController extends Controller
         if ($proposal->status_progress != 1) {
             return back()->with('error', 'Gagal: Proposal tidak dalam antrian Anda.');
         }
-        DB::beginTransaction(); // Gunakan beginTransaction manual agar lebih fleksibel
+
         try {
-            if ($request->keputusan == 'terima') {
-                $isPusat = trim($proposal->skala_pelaksanaan) == 'Pusat';
-                $nextStatus = $isPusat ? 2 : 3;
-                $proposal->update(['status_progress' => $nextStatus]);
-                NotificationFlowService::wadekApproved($proposal);
-                $pesan = 'Proposal disetujui. Notifikasi dikirim ke tahap selanjutnya.';
-            } else {
-                $proposal->update([
+            $pesan = DB::transaction(function () use ($request, $id): string {
+                $lockedProposal = Proposal::query()->lockForUpdate()->findOrFail($id);
+                if ($lockedProposal->status_progress != 1) {
+                    throw ValidationException::withMessages([
+                        'keputusan' => 'Proposal tidak lagi berada dalam antrean Wakil Dekan.',
+                    ]);
+                }
+
+                if ($request->keputusan === 'terima') {
+                    $verification = $lockedProposal->verificationChecklist()->lockForUpdate()->first();
+                    if ($verification?->hasil !== 'lulus') {
+                        throw ValidationException::withMessages([
+                            'keputusan' => 'Proposal harus lulus pemeriksaan administrasi sebelum diteruskan.',
+                        ]);
+                    }
+
+                    $isPusat = trim($lockedProposal->skala_pelaksanaan) === 'Pusat';
+                    $lockedProposal->update(['status_progress' => $isPusat ? 2 : 3]);
+                    NotificationFlowService::wadekApproved($lockedProposal);
+
+                    return 'Proposal disetujui. Notifikasi dikirim ke tahap selanjutnya.';
+                }
+
+                $lockedProposal->update([
                     'status_progress' => 99,
-                    'feedback' => $request->feedback
+                    'feedback' => $request->feedback,
                 ]);
-                NotificationFlowService::proposalRejected($proposal, $request->feedback, 'Wakil Dekan 3');
-                $pesan = 'Proposal telah ditolak.';
-            }
-            DB::commit();
+                NotificationFlowService::proposalRejected($lockedProposal, $request->feedback, 'Wakil Dekan 3');
+
+                return 'Proposal telah ditolak.';
+            });
+
             return back()->with('success', $pesan);
-        } catch (\Exception $e) {
-            DB::rollBack();
-            Log::error("Error Validasi Wadek 3: " . $e->getMessage());
-            return back()->with('error', 'Terjadi kesalahan sistem: ' . $e->getMessage());
+        } catch (ValidationException $exception) {
+            throw $exception;
+        } catch (\Throwable $exception) {
+            Log::error('Error Validasi Wadek 3: '.$exception->getMessage());
+
+            return back()->with('error', 'Terjadi kesalahan sistem saat memproses validasi.');
         }
     }
 

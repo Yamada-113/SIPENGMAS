@@ -52,6 +52,31 @@ class ProposalFileAccessTest extends TestCase
             ->assertHeader('Content-Disposition');
     }
 
+    public function test_dekan_can_open_prodi_proposal_detail_and_download_its_file(): void
+    {
+        $this->withoutVite();
+        Storage::fake('local');
+        $dekan = $this->createUser('Dekan');
+        [, $proposal] = $this->createProposal();
+
+        $this->actingAs($dekan)
+            ->get(route('dekan.monitoring.detail', $proposal))
+            ->assertOk();
+
+        $this->get(route('proposal.file.show', $proposal))
+            ->assertOk();
+    }
+
+    public function test_non_dekan_cannot_open_dekan_proposal_detail_url(): void
+    {
+        [, $proposal] = $this->createProposal();
+        $proposer = $this->createUser('Dosen Pengusul');
+
+        $this->actingAs($proposer)
+            ->get(route('dekan.monitoring.detail', $proposal))
+            ->assertForbidden();
+    }
+
     public function test_proposal_detail_links_to_protected_download_routes(): void
     {
         Storage::fake('local');
@@ -71,6 +96,34 @@ class ProposalFileAccessTest extends TestCase
             ->assertSee(route('proposal.attachment.show', [$proposal, $document]), false)
             ->assertSee('Unduh File Proposal')
             ->assertSee('Unduh Perjanjian Mitra');
+    }
+
+    public function test_only_admin_can_open_admin_proposal_detail_by_url(): void
+    {
+        [, $proposal] = $this->createProposal();
+
+        $roles = [
+            'Dosen',
+            'Dosen Pengusul',
+            'Dosen Penanggung Jawab',
+            'Dekan',
+            'Wakil Dekan 3',
+            'Kepala Pusat 1',
+            'Kepala Pusat 2',
+            'Kepala Pusat 3',
+            'Kepala Pusat 4',
+            'Kepala Pusat 5',
+            'Wakil Rektor 3',
+            'Mahasiswa',
+        ];
+
+        foreach ($roles as $role) {
+            $user = $this->createUser($role);
+
+            $this->actingAs($user)
+                ->get(route('admin.rekapitulasi.detail', $proposal))
+                ->assertForbidden();
+        }
     }
 
     public function test_other_pengusul_gets_forbidden_for_proposal_and_attachment_and_denial_is_logged(): void

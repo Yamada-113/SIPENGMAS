@@ -17,11 +17,17 @@ class Proposal extends Model
 
     protected $fillable = [
         'user_id',
+        'penanggung_jawab_id',
         'tahun_pelaksanaan',
         'skala_pelaksanaan',
         'skema',
         'status_progress',
+        'submitted_at',
         'feedback',
+        'status_keputusan',
+        'catatan_keputusan',
+        'keputusan_oleh',
+        'keputusan_pada',
         'file_proposal',
         'file_proposal_original_name',
         'file_proposal_size',
@@ -32,6 +38,8 @@ class Proposal extends Model
 
     protected $casts = [
         'file_proposal_size' => 'integer',
+        'submitted_at' => 'datetime',
+        'keputusan_pada' => 'datetime',
     ];
 
     // =========================================================================
@@ -41,6 +49,16 @@ class Proposal extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function penanggungJawab(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'penanggung_jawab_id');
+    }
+
+    public function penanggungJawabHistories(): HasMany
+    {
+        return $this->hasMany(ProposalPenanggungJawabHistory::class, 'proposal_id');
     }
 
     public function identitas(): HasOne
@@ -86,6 +104,11 @@ class Proposal extends Model
         return $this->hasMany(ProposalLampiran::class, 'proposal_id');
     }
 
+    public function verificationChecklist(): HasOne
+    {
+        return $this->hasOne(VerificationChecklist::class, 'proposal_id');
+    }
+
     // =========================================================================
     // ACCESSORS (VIRTUAL ATTRIBUTES)
     // =========================================================================
@@ -127,9 +150,13 @@ class Proposal extends Model
      */
     public function getStatusLabelAttribute()
     {
+        if ($this->status_keputusan !== null) {
+            return $this->status_keputusan;
+        }
+
         return match ($this->status_progress) {
             0 => 'Menunggu Anggota',
-            1 => 'Menunggu Validasi Wadek',
+            1 => 'Menunggu Verifikasi Administrasi',
             2 => 'Menunggu Validasi Pusat',
             3 => 'Menunggu Validasi Warek',
             4 => 'Didanai / Selesai',
@@ -144,6 +171,14 @@ class Proposal extends Model
      */
     public function getStatusColorAttribute()
     {
+        if ($this->status_keputusan === 'Didanai') {
+            return 'success';
+        }
+
+        if ($this->status_keputusan === 'Tidak Didanai') {
+            return 'danger';
+        }
+
         return match ($this->status_progress) {
             0 => 'warning',      // Kuning
             1 => 'info',         // Biru Muda

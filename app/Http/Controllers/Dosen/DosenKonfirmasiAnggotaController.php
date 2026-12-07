@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Exception;
 use App\Models\ProposalCoreAnggotaDosen;
 use App\Models\Proposal;
@@ -68,21 +69,36 @@ class DosenKonfirmasiAnggotaController extends Controller
     public function terima($id)
     {
         try {
-            DB::transaction(function () use ($id) {
-                $anggota = ProposalCoreAnggotaDosen::findOrFail($id);
+            DB::transaction(function () use ($id): void {
+                $anggota = ProposalCoreAnggotaDosen::query()->lockForUpdate()->findOrFail($id);
                 if ($anggota->nidn !== Auth::user()->nidn) {
                     throw new Exception('Unauthorized action.');
                 }
-                $proposal = Proposal::findOrFail($anggota->proposal_id);
+
+                $proposal = Proposal::query()->lockForUpdate()->findOrFail($anggota->proposal_id);
                 if ($proposal->status_progress != 0) {
                     throw new Exception('Gagal: Proposal sudah diproses atau dibatalkan.');
                 }
-                $anggota->update(['is_approved_dosen' => 1]);
+
+                if ($anggota->is_approved_dosen) {
+                    return;
+                }
+
                 $pendingCount = ProposalCoreAnggotaDosen::where('proposal_id', $proposal->id)
                     ->where('is_approved_dosen', 0)
                     ->count();
-                if ($pendingCount == 0) {
-                    $proposal->update(['status_progress' => 1]);
+
+                if ($pendingCount === 1) {
+                    $this->ensureProposalReadyForVerification($proposal);
+                }
+
+                $anggota->update(['is_approved_dosen' => 1]);
+
+                if ($pendingCount === 1) {
+                    $proposal->update([
+                        'status_progress' => 1,
+                        'submitted_at' => now(),
+                    ]);
                     if (class_exists(NotificationFlowService::class)) {
                         NotificationFlowService::anggotaApproved($proposal);
                     }
@@ -92,6 +108,70 @@ class DosenKonfirmasiAnggotaController extends Controller
             return back()->with('success', 'Berhasil bergabung dengan proposal.');
         } catch (Exception $e) {
             return back()->with('error', $e->getMessage());
+        }
+    }
+
+    private function ensureProposalReadyForVerification(Proposal $proposal): void
+    {
+        $identitas = $proposal->identitas;
+        $atribut = $proposal->atribut;
+        $biaya = $proposal->biaya;
+        $pengesahan = $proposal->pengesahan;
+
+        $requiredValues = [
+            $proposal->tahun_pelaksanaan,
+            $proposal->skala_pelaksanaan,
+            $proposal->skema,
+            $identitas?->judul,
+            $identitas?->abstrak,
+            $identitas?->keyword,
+            $identitas?->periode_kegiatan,
+            $identitas?->bidang_fokus,
+            $identitas?->jenis_kegiatan_id,
+            $atribut?->rumpun_ilmu,
+            $atribut?->nama_institusi_mitra,
+            $atribut?->alamat_mitra,
+            $biaya?->honor_output,
+            $biaya?->belanja_non_operasional,
+            $biaya?->transportasi,
+            $biaya?->lain_lain,
+            $pengesahan?->kota,
+            $pengesahan?->jabatan_mengetahui,
+            $pengesahan?->nama_mengetahui,
+            $pengesahan?->nip_mengetahui,
+            $pengesahan?->jabatan_menyetujui,
+            $pengesahan?->nama_menyetujui,
+            $pengesahan?->nip_menyetujui,
+        ];
+
+        foreach ($requiredValues as $value) {
+            if ($value === null || $value === '') {
+                throw new Exception('Proposal belum lengkap dan belum dapat diteruskan ke verifikasi administrasi.');
+            }
+        }
+
+        if (! $proposal->anggotaMahasiswa()->exists()) {
+            throw new Exception('Minimal satu anggota mahasiswa wajib ditambahkan sebelum proposal diteruskan.');
+        }
+
+        if (! $proposal->anggotaDosen()->exists()) {
+            throw new Exception('Proposal belum memiliki anggota dosen.');
+        }
+
+        $filePath = $proposal->file_proposal;
+        if (! $filePath || ! Storage::disk('local')->exists($filePath)) {
+            throw new Exception('Berkas proposal PDF wajib tersedia sebelum proposal diteruskan.');
+        }
+
+        $stream = Storage::disk('local')->readStream($filePath);
+        if ($stream === false) {
+            throw new Exception('Berkas proposal PDF tidak dapat dibaca.');
+        }
+
+        $header = fread($stream, 1024);
+        fclose($stream);
+        if ($header === false || strpos($header, '%PDF-') === false) {
+            throw new Exception('Berkas proposal wajib berupa PDF yang valid.');
         }
     }
 
