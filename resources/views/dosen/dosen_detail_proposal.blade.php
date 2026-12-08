@@ -9,6 +9,7 @@
         $documentAttachments = $lampiran->where('kategori', 'dokumen');
         $documentCount = $documentAttachments->count();
         $remainingDocumentSlots = max(0, 3 - $documentCount);
+        $canManageSupportingDocuments = $isPengusul && $detailProposal->status_keputusan === null;
     @endphp
 
     {{-- Alert Script & SweetAlert --}}
@@ -338,7 +339,7 @@
                     <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
                         <h6 class="fw-bold text-primary mb-0"><i class="bi bi-paperclip me-2"></i>Dokumen Lampiran</h6>
                         <span id="supporting-document-count" class="badge bg-secondary">{{ $documentCount }}/3 berkas</span>
-                        @if ($isPengusul && $detailProposal->status_progress === 0)
+                        @if ($canManageSupportingDocuments)
                             @if ($remainingDocumentSlots > 0)
                                 <button class="btn btn-sm btn-outline-primary fw-bold" data-bs-toggle="modal"
                                     data-bs-target="#modaldokumen">
@@ -356,7 +357,7 @@
                                     class="btn btn-light btn-sm text-dark text-start text-break border-0">
                                     <i class="bi bi-download me-2 text-primary"></i> Unduh {{ $item->judul }}
                                 </a>
-                                @if ($isPengusul && $detailProposal->status_progress === 0)
+                                @if ($canManageSupportingDocuments)
                                     <form action="{{ route('dosen.proposal.documents.destroy', [$detailProposal, $item]) }}"
                                         method="POST">
                                         @csrf
@@ -519,7 +520,7 @@
     @endif
 
     {{-- MODAL UPLOAD DOKUMEN --}}
-    @if ($isPengusul && $detailProposal->status_progress === 0 && $remainingDocumentSlots > 0)
+    @if ($canManageSupportingDocuments && $remainingDocumentSlots > 0)
         <div class="modal fade" id="modaldokumen" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">

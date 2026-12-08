@@ -18,7 +18,7 @@ class DosenProposalDocumentController extends Controller
 
     public function store(Request $request, Proposal $proposal)
     {
-        $this->authorizeDraftOwner($request, $proposal);
+        $this->authorizeOwnerBeforeFinalDecision($request, $proposal);
 
         $validated = $request->validate([
             'file_document' => ['required', 'file', 'mimetypes:application/pdf', 'mimes:pdf', 'max:5120'],
@@ -44,7 +44,7 @@ class DosenProposalDocumentController extends Controller
         try {
             $document = DB::transaction(function () use ($request, $proposal, $file, $validated, &$storedPath): ProposalLampiran {
                 $lockedProposal = Proposal::query()->lockForUpdate()->findOrFail($proposal->id);
-                $this->authorizeDraftOwner($request, $lockedProposal);
+                $this->authorizeOwnerBeforeFinalDecision($request, $lockedProposal);
                 $this->ensureMainProposalFileExists($lockedProposal);
 
                 if ($lockedProposal->lampiran()->where('kategori', 'dokumen')->count() >= self::MAX_DOCUMENTS) {
@@ -91,7 +91,7 @@ class DosenProposalDocumentController extends Controller
     {
         DB::transaction(function () use ($request, $proposal, $document): void {
             $lockedProposal = Proposal::query()->lockForUpdate()->findOrFail($proposal->id);
-            $this->authorizeDraftOwner($request, $lockedProposal);
+            $this->authorizeOwnerBeforeFinalDecision($request, $lockedProposal);
 
             $ownedDocument = $lockedProposal->lampiran()
                 ->where('kategori', 'dokumen')
@@ -111,10 +111,10 @@ class DosenProposalDocumentController extends Controller
         return back()->with('success', 'Dokumen pendukung berhasil dihapus.');
     }
 
-    private function authorizeDraftOwner(Request $request, Proposal $proposal): void
+    private function authorizeOwnerBeforeFinalDecision(Request $request, Proposal $proposal): void
     {
         abort_unless($proposal->user_id === $request->user()->id, 403);
-        abort_unless($proposal->status_progress === 0, 403);
+        abort_unless($proposal->status_keputusan === null, 403);
     }
 
     private function ensureMainProposalFileExists(Proposal $proposal): void

@@ -157,11 +157,11 @@ class ProposalDocumentsTest extends TestCase
         $this->assertSame([], Storage::disk('local')->allFiles('lampiran'));
     }
 
-    public function test_owner_can_delete_a_supporting_document_while_proposal_is_draft(): void
+    public function test_submitted_proposal_owner_can_delete_a_supporting_document_before_final_decision(): void
     {
         Storage::fake('local');
         Storage::fake('public');
-        [$user, $proposal] = $this->createProposal();
+        [$user, $proposal] = $this->createProposal(status: 1);
         $document = $this->createDocument($proposal);
 
         $this->actingAs($user)
@@ -198,11 +198,33 @@ class ProposalDocumentsTest extends TestCase
         Storage::disk('local')->assertExists($document->file_path);
     }
 
-    public function test_supporting_documents_cannot_be_changed_after_proposal_submission(): void
+    public function test_owner_can_manage_supporting_documents_after_submission_before_final_decision(): void
     {
         Storage::fake('local');
         Storage::fake('public');
         [$user, $proposal] = $this->createProposal(status: 1);
+        $document = $this->createDocument($proposal);
+
+        $this->actingAs($user)
+            ->postJson(route('dosen.proposal.documents.store', $proposal), [
+                'file_document' => $this->pdfUpload(),
+            ])
+            ->assertCreated();
+
+        $this->actingAs($user)
+            ->deleteJson(route('dosen.proposal.documents.destroy', [$proposal, $document]))
+            ->assertOk();
+
+        $this->assertSame(1, $proposal->lampiran()->where('kategori', 'dokumen')->count());
+        Storage::disk('local')->assertMissing($document->file_path);
+    }
+
+    public function test_supporting_documents_cannot_be_changed_after_final_decision(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+        [$user, $proposal] = $this->createProposal(status: 1);
+        $proposal->update(['status_keputusan' => 'Didanai']);
         $document = $this->createDocument($proposal);
 
         $this->actingAs($user)
@@ -217,6 +239,24 @@ class ProposalDocumentsTest extends TestCase
 
         $this->assertSame(1, $proposal->lampiran()->where('kategori', 'dokumen')->count());
         Storage::disk('local')->assertExists($document->file_path);
+    }
+
+    public function test_uploaded_documents_remain_manageable_in_dosen_view_until_final_decision(): void
+    {
+        Storage::fake('local');
+        [$user, $proposal] = $this->createProposal(status: 1);
+
+        $this->actingAs($user)
+            ->get(route('dosen.detail_proposal', $proposal))
+            ->assertOk()
+            ->assertSee('id="supporting-document-upload-form"', false);
+
+        $proposal->update(['status_keputusan' => 'Didanai']);
+
+        $this->actingAs($user)
+            ->get(route('dosen.detail_proposal', $proposal))
+            ->assertOk()
+            ->assertDontSee('id="supporting-document-upload-form"', false);
     }
 
     public function test_upload_requires_the_main_proposal_file_to_exist(): void
