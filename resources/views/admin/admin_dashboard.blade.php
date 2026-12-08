@@ -294,4 +294,27 @@
 
 @push('styles')
     @include('shared.styles_dashboard')
+    <style>
+        .action-card-link .card-body {
+            align-items: center;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .action-card-link .action-icon {
+            display: block;
+            flex: 0 0 32px;
+            height: 32px;
+            margin: 0 auto 0.5rem !important;
+            width: 32px;
+        }
+
+        .action-card-link .action-title {
+            margin-top: 0;
+        }
+
+        .action-card-link i.action-icon {
+            line-height: 1;
+        }
+    </style>
 @endpush

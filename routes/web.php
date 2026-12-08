@@ -156,9 +156,6 @@ Route::middleware('auth')->group(function () {
     // 1. ADMIN SECTION
     // =====================================================================
     Route::prefix('admin')->name('admin.')->group(function () {
-        Route::get('/rekapitulasi/{proposal}/administrative-verification', [AdministrativeVerificationController::class, 'page'])
-            ->middleware('role:Admin')
-            ->name('rekapitulasi.administrative_verification');
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])
             ->middleware('role:Admin')
             ->name('dashboard');
@@ -290,7 +287,7 @@ Route::middleware('auth')->group(function () {
     // 3. WAKIL DEKAN 3 SECTION (FIXED & STANDARDIZED)
     // =====================================================================
     Route::prefix('wakil_dekan3')->name('wakil_dekan3.')->group(function () {
-        Route::middleware('role:Admin,Wakil Dekan 3')->group(function () {
+        Route::middleware('role:Wakil Dekan 3')->group(function () {
             Route::get('/proposals/{proposal}/administrative-verification', [AdministrativeVerificationController::class, 'page'])
                 ->name('administrative_verification.page');
             Route::get('/api/proposals/{proposal}/administrative-verification', [AdministrativeVerificationController::class, 'show'])

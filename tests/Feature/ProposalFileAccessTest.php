@@ -58,10 +58,26 @@ class ProposalFileAccessTest extends TestCase
         Storage::fake('local');
         $dekan = $this->createUser('Dekan');
         [, $proposal] = $this->createProposal();
+        $attachmentPath = 'lampiran/perjanjian.pdf';
+        Storage::disk('local')->put($attachmentPath, "%PDF-1.4\nAgreement");
+        $document = $proposal->lampiran()->create([
+            'kategori' => 'dokumen',
+            'judul' => 'Perjanjian Mitra',
+            'file_path' => $attachmentPath,
+        ]);
 
         $this->actingAs($dekan)
             ->get(route('dekan.monitoring.detail', $proposal))
-            ->assertOk();
+            ->assertOk()
+            ->assertSee('Dokumen Proposal')
+            ->assertSee('Unduh File Proposal')
+            ->assertSee('Proposal.pdf')
+            ->assertSee(number_format(Storage::disk('local')->size($proposal->file_proposal) / 1048576, 2, ',', '.').' MB')
+            ->assertSee(number_format(Storage::disk('local')->size($proposal->file_proposal), 0, ',', '.').' byte')
+            ->assertSee('Dokumen Lampiran')
+            ->assertSee('1 berkas')
+            ->assertSee('Unduh Perjanjian Mitra')
+            ->assertSee(route('proposal.attachment.show', [$proposal, $document]), false);
 
         $this->get(route('proposal.file.show', $proposal))
             ->assertOk();

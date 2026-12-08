@@ -12,12 +12,6 @@
                 <h4 class="fw-bold mb-1">Detail Rekapitulasi Proposal</h4>
                 <p class="text-muted mb-0">Tinjau proposal dan kelola penetapan penanggung jawab.</p>
             </div>
-            @if ((int) $detailProposal->status_progress === 1)
-                <a href="{{ route('admin.rekapitulasi.administrative_verification', $detailProposal) }}"
-                    class="btn btn-primary">
-                    <i class="bi bi-list-check me-1"></i>Pemeriksaan Administrasi
-                </a>
-            @endif
         </div>
 
         <div class="row">
@@ -296,41 +290,10 @@
                     </div>
                 </section>
 
-                <div class="card shadow-sm border-0 mb-4">
-                    <div class="card-header bg-white border-bottom py-3">
-                        <h6 class="fw-bold text-primary mb-0">
-                            <i class="bi bi-file-earmark-pdf me-2"></i>Dokumen Proposal
-                        </h6>
-                    </div>
-                    <div class="card-body">
-                        <div class="d-grid">
-                            <a href="{{ route('proposal.file.show', $detailProposal) }}" target="_blank"
-                                class="btn btn-outline-primary fw-bold py-2 border-2">
-                                <i class="bi bi-file-earmark-pdf-fill me-2"></i> Lihat File Proposal
-                            </a>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="card shadow-sm border-0 mb-4">
-                    <div class="card-header bg-white border-bottom py-3">
-                        <h6 class="fw-bold text-primary mb-0"><i class="bi bi-paperclip me-2"></i>Dokumen Lampiran</h6>
-                    </div>
-                    <div class="card-body">
-                        @forelse($lampiran->where('kategori', 'dokumen') as $item)
-                            <div class="d-grid gap-2 mb-2">
-                                <a href="{{ route('proposal.attachment.show', [$item->proposal_id, $item->id]) }}" target="_blank"
-                                    class="btn btn-light btn-sm text-dark text-start text-break border-0">
-                                    <i class="bi bi-file-pdf me-2 text-danger"></i> {{ $item->judul }}
-                                </a>
-                            </div>
-                        @empty
-                            <div class="text-center py-4 bg-light rounded border border-dashed">
-                                <p class="text-muted small mb-0">Tidak ada Dokumen.</p>
-                            </div>
-                        @endforelse
-                    </div>
-                </div>
+                @include('shared.proposal_documents', [
+                    'detailProposal' => $detailProposal,
+                    'lampiran' => $lampiran,
+                ])
 
                 <div class="card shadow-sm border-0 mb-4">
                     <div class="card-header bg-white border-bottom py-3">
