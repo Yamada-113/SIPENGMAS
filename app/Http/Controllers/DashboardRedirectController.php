@@ -16,6 +16,7 @@ class DashboardRedirectController extends Controller
             'Dosen Pengusul' => 'dosen.dashboard',
             'Dosen Penanggung Jawab' => 'dosen.dashboard',
             'Wakil Dekan 3' => 'wakil_dekan3.dashboard',
+            'Wakil Dekan Penelitian' => 'wakil_dekan3.signature_queue',
             'Dekan' => 'dekan.dashboard',
             'Wakil Rektor 3' => 'wakil_rektor.dashboard',
             'Kepala Pusat 1' => 'kepala_pusat.dashboard',

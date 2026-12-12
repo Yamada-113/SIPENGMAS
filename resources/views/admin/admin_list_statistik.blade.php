@@ -74,6 +74,9 @@
                                                     <i class="bi bi-person-circle me-2 text-secondary"></i>
                                                     <span>{{ $item->user->name ?? '-' }}</span>
                                                 </div>
+                                                <span class="badge {{ ($item->kategori ?? 'Pengabdian') === 'Penelitian' ? 'bg-primary' : 'bg-success' }} mt-2 align-self-start">
+                                                    {{ $item->kategori ?? 'Pengabdian' }}
+                                                </span>
                                             </div>
                                         </td>
 

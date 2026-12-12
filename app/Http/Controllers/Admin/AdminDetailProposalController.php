@@ -21,6 +21,7 @@ class AdminDetailProposalController extends Controller
             'verificationChecklist',
             'penanggungJawab',
             'penanggungJawabHistories' => fn ($query) => $query->latest(),
+            'contract',
         ])->findOrFail($id);
         $ketua = (object) [
             'nama' => $detailProposal->user->name ?? '-',

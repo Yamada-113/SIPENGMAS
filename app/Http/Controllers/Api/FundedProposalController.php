@@ -31,6 +31,7 @@ class FundedProposalController extends Controller
                 'nama_ketua' => $proposal->user?->name,
                 'judul' => $proposal->identitas?->judul,
                 'skema' => $proposal->skemaRef?->nama ?? $proposal->skema_label,
+                'kategori' => $proposal->kategori ?? 'Pengabdian',
             ]);
 
         return response()->json($proposals);

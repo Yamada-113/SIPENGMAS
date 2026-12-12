@@ -8,19 +8,21 @@ use App\Models\JenisKegiatan;
 use App\Models\Prodi;
 use App\Models\Skala;
 use App\Models\Skema;
+use Illuminate\Http\Request;
 
 class DosenPengajuanSkemaDanForm extends Controller
 {
-    public function showSkema()
+    public function showSkema(Request $request)
     {
         $skalaOptions = Skala::active()
             ->orderBy('nama')
             ->pluck('nama');
+        $kategori = $request->query('kategori') === 'Penelitian' ? 'Penelitian' : 'Pengabdian';
 
-        return view('dosen.dosen_pengajuan_skema', compact('skalaOptions'));
+        return view('dosen.dosen_pengajuan_skema', compact('skalaOptions', 'kategori'));
     }
 
-    public function showForm($year, $skemaId, $role)
+    public function showForm(Request $request, $year, $skemaId, $role)
     {
         $dataFakultas = Fakultas::query()
             ->select(['id', 'nama'])
@@ -35,6 +37,7 @@ class DosenPengajuanSkemaDanForm extends Controller
         $paguMaksimum = $skema->pagu_maksimum;
         $prodis = Prodi::query()->get(['nama']);
         $jenisKegiatan = JenisKegiatan::active()->orderBy('nama')->get(['id', 'nama']);
+        $kategori = $request->query('kategori') === 'Penelitian' ? 'Penelitian' : 'Pengabdian';
 
         return view('dosen.dosen_pengajuan_proposal', [
             'skemaId' => $skemaId,
@@ -45,6 +48,7 @@ class DosenPengajuanSkemaDanForm extends Controller
             'prodis' => $prodis,
             'dataFakultas' => $dataFakultas,
             'jenisKegiatan' => $jenisKegiatan,
+            'kategori' => $kategori,
         ]);
     }
 }

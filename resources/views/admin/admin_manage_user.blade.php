@@ -71,7 +71,7 @@
                                     <td>
                                         @if ($user->role === 'Admin')
                                             <span class="badge bg-danger" style="font-size: 0.75rem;">Admin</span>
-                                        @elseif(in_array($user->role, ['Dekan', 'Wakil Dekan 3', 'Wakil Rektor 3']))
+                                        @elseif(in_array($user->role, ['Dekan', 'Wakil Dekan 3', 'Wakil Dekan Penelitian', 'Wakil Rektor 3']))
                                             <span class="badge bg-warning text-dark"
                                                 style="font-size: 0.75rem;">{{ $user->role }}</span>
                                         @else
@@ -190,6 +190,7 @@
                                 <option value="" disabled selected>-- Pilih Hak Akses --</option>
                                 <option value="Dosen">Dosen</option>
                                 <option value="Wakil Dekan 3">Wakil Dekan 3</option>
+                                <option value="Wakil Dekan Penelitian">Wakil Dekan Penelitian</option>
                                 <option value="Dekan">Dekan</option>
                                 <option value="Kepala Pusat 1">Kepala Pusat YARSI Peduli Penglihatan</option>
                                 <option value="Kepala Pusat 2">Kepala Pusat YARSI Peduli TB</option>
@@ -263,6 +264,7 @@
                             <select class="form-select" id="edit_role" name="role" required>
                                 <option value="Dosen">Dosen</option>
                                 <option value="Wakil Dekan 3">Wakil Dekan 3</option>
+                                <option value="Wakil Dekan Penelitian">Wakil Dekan Penelitian</option>
                                 <option value="Dekan">Dekan</option>
                                 <option value="Kepala Pusat 1">Kepala Pusat YARSI Peduli Penglihatan</option>
                                 <option value="Kepala Pusat 2">Kepala Pusat YARSI Peduli TB</option>

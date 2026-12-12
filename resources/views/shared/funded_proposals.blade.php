@@ -37,11 +37,12 @@
                             <th scope="col">Ketua Pengusul</th>
                             <th scope="col">Judul Proposal</th>
                             <th scope="col">Skema</th>
+                            <th scope="col">Kategori</th>
                         </tr>
                     </thead>
                     <tbody id="funded-proposals-list" aria-live="polite">
                         <tr class="funded-proposals-state">
-                            <td colspan="4" class="text-center text-muted py-5">Memuat daftar penerima hibah...</td>
+                            <td colspan="5" class="text-center text-muted py-5">Memuat daftar penerima hibah...</td>
                         </tr>
                     </tbody>
                 </table>
@@ -153,7 +154,7 @@
                 const row = document.createElement('tr');
                 row.className = 'funded-proposals-state';
                 const cell = document.createElement('td');
-                cell.colSpan = 4;
+                cell.colSpan = 5;
                 cell.className = 'text-center text-muted py-5';
                 cell.textContent = message;
                 row.appendChild(cell);
@@ -187,7 +188,8 @@
                         numberCell,
                         createCell('Ketua Pengusul', proposal.nama_ketua),
                         createCell('Judul Proposal', proposal.judul, 'fw-semibold'),
-                        createCell('Skema', proposal.skema)
+                        createCell('Skema', proposal.skema),
+                        createCell('Kategori', proposal.kategori)
                     );
                     return row;
                 });

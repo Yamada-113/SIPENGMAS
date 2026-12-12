@@ -19,20 +19,29 @@ class WakilDekan3ValidasiController extends Controller
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
 
+        $userRole = $request->user()?->role;
+        $isWakilDekanPenelitian = $userRole === 'Wakil Dekan Penelitian';
+
         $proposals = Proposal::query()
             ->with(['user:id,name', 'identitas:proposal_id,judul', 'skemaRef:id,nama', 'pengesahan'])
             ->where('status_keputusan', 'Didanai')
             ->where('status_progress', 4)
+            ->when(
+                $isWakilDekanPenelitian,
+                fn ($query) => $query->where('kategori', 'Penelitian'),
+                fn ($query) => $query->where('kategori', '!=', 'Penelitian')
+            )
             ->whereHas('verificationChecklist', fn ($query) => $query->where('hasil', 'lulus'))
             ->whereHas('pengesahan', fn ($query) => $query
                 ->where('status_pengesahan', 'menunggu_pengesahan')
-                ->where('pengesah_role', 'Wakil Dekan 3'))
+                ->where('pengesah_role', $isWakilDekanPenelitian ? 'Wakil Dekan Penelitian' : 'Wakil Dekan 3'))
             ->orderByDesc('updated_at')
             ->paginate($validated['per_page'] ?? 20)
             ->through(fn (Proposal $proposal): array => [
                 'id' => $proposal->id,
                 'ketua' => $proposal->user?->name,
                 'judul' => $proposal->identitas?->judul,
+                'kategori' => $proposal->kategori,
                 'skema' => $proposal->skemaRef?->nama ?? $proposal->skema_label,
                 'jalur_pengesahan' => $proposal->pengesahan?->jalur_pengesahan,
                 'status_pengesahan' => $proposal->pengesahan?->status_pengesahan,

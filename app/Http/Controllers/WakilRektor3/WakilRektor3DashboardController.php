@@ -13,12 +13,13 @@ class WakilRektor3DashboardController extends Controller
         $pendingProposals = Proposal::with(['identitas', 'user'])
             ->where('status_progress', 3)
             ->orderBy('updated_at', 'asc')
+            ->limit(5)
             ->get();
         $stats = [
             'total_usulan'     => Proposal::where('status_progress', '>=', 1)->count(),
             'disetujui'        => Proposal::where('status_progress', 4)->count(),
             'ditolak'          => Proposal::where('status_progress', 99)->count(),
-            'pending_count'    => $pendingProposals->count(),
+            'pending_count'    => Proposal::where('status_progress', 3)->count(),
             'total_artikel'    => $this->countLuaran('artikel'),
             'total_sertifikat' => $this->countLuaran('sertifikat'),
             'total_hki'        => $this->countLuaran('hki'),

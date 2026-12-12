@@ -51,6 +51,7 @@ class DosenPengajuanProposalController extends Controller
                         ->where('nama', $request->input('skala_pelaksanaan'))
                         ->value('id') ?? 0),
             ],
+            'kategori' => ['required', 'in:Penelitian,Pengabdian'],
             'file_proposal' => ['required', 'file', 'mimetypes:application/pdf', 'mimes:pdf', 'max:10240'],
             'judul' => 'required|string|max:300',
             'abstrak' => 'required|string|max:500',
@@ -241,6 +242,7 @@ class DosenPengajuanProposalController extends Controller
                 'tahun_pelaksanaan' => $request->tahun_pelaksanaan,
                 'skala_pelaksanaan' => $request->skala_pelaksanaan,
                 'skema' => $validated['skema_id'],
+                'kategori' => $validated['kategori'],
                 'status_progress' => 1,
                 'submitted_at' => now(),
                 'file_proposal' => $filePath,
@@ -335,11 +337,17 @@ class DosenPengajuanProposalController extends Controller
 
                 return response()->json([
                     'success' => true,
-                    'redirect' => route('dosen.dashboard'),
+                    'redirect' => $validated['kategori'] === 'Penelitian'
+                        ? route('dosen.penelitian')
+                        : route('dosen.pengabdian'),
                 ]);
             }
 
-            return redirect()->route('dosen.dashboard')->with('success', $successMessage);
+            $redirectRoute = $validated['kategori'] === 'Penelitian'
+                ? 'dosen.penelitian'
+                : 'dosen.pengabdian';
+
+            return redirect()->route($redirectRoute)->with('success', $successMessage);
         } catch (Exception $e) {
             if (DB::transactionLevel() > 0) {
                 DB::rollBack();

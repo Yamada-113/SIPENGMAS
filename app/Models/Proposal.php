@@ -21,6 +21,7 @@ class Proposal extends Model
         'tahun_pelaksanaan',
         'skala_pelaksanaan',
         'skema',
+        'kategori',
         'status_progress',
         'submitted_at',
         'feedback',
@@ -41,6 +42,11 @@ class Proposal extends Model
         'submitted_at' => 'datetime',
         'keputusan_pada' => 'datetime',
     ];
+
+    public function contract(): HasOne
+    {
+        return $this->hasOne(Contract::class, 'proposal_id');
+    }
 
     // =========================================================================
     // RELATIONS (ELOQUENT RELATIONSHIPS)

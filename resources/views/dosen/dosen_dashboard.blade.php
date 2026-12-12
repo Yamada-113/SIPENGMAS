@@ -65,7 +65,9 @@
                             <div class="p-4 pt-0">
                                 <div class="row justify-content-center g-3">
                                     <div class="col-lg-3 col-md-4 col-sm-6">
-                                        <div class="card shadow-sm h-100 research-action-card">
+                                        <a href="{{ route('dosen.pengajuan.skema', ['kategori' => 'Penelitian']) }}"
+                                            class="text-decoration-none action-card-link h-100">
+                                        <div class="card shadow-sm h-100 action-card research-action-card">
                                             <div class="card-body text-center p-4">
                                                 <i class="bi bi-clipboard-check-fill fs-2 action-icon"
                                                     style="color: #378a75;"></i>
@@ -73,9 +75,10 @@
                                                     style="color: #378a75;">Usulan Penelitian Baru</h6>
                                             </div>
                                         </div>
+                                        </a>
                                     </div>
                                     <div class="col-lg-3 col-md-4 col-sm-6">
-                                        <div class="card shadow-sm h-100 research-action-card">
+                                        <div class="card shadow-sm h-100 action-card research-action-card">
                                             <div class="card-body text-center p-4">
                                                 <i class="bi bi-people-fill fs-2 action-icon"
                                                     style="color: #378a75;"></i>
@@ -98,11 +101,44 @@
                                     <i class="bi bi-clock-history me-2"></i>Status Usulan Terakhir
                                 </h6>
                             </div>
-                            <div class="card-body text-center py-5">
-                                <img src="{{ asset('images/empty.png') }}" alt="Belum ada proposal penelitian"
-                                    style="width: 110px; opacity: 0.7;" class="d-block mx-auto mb-2">
-                                <p class="text-muted fw-semibold mb-0">Belum ada proposal.</p>
-                            </div>
+                            @if (isset($lastProposalPenelitian) && $lastProposalPenelitian)
+                                <div class="card-body p-0">
+                                    <div class="list-group list-group-flush">
+                                        <div class="list-group-item d-flex justify-content-between align-items-center px-4 py-3">
+                                            <div>
+                                                <h5 class="mb-2 fw-bold text-dark">
+                                                    <span class="badge bg-primary me-2">Penelitian</span>
+                                                    {{ $lastProposalPenelitian->identitas->judul ?? 'Tanpa Judul' }}
+                                                </h5>
+                                                <div class="d-flex align-items-center flex-wrap gap-2">
+                                                    <span class="text-secondary" style="font-size: 1rem;">
+                                                        Tanggal Ajuan: <span class="fw-bold text-dark">{{ $lastProposalPenelitian->created_at->format('d-m-Y') }}</span>
+                                                    </span>
+                                                    <span class="text-secondary mx-1 d-none d-md-inline">•</span>
+                                                    <span class="text-secondary" style="font-size: 1rem;">
+                                                        Skema: <span class="fw-bold text-dark">{{ $lastProposalPenelitian->skemaRef->nama ?? '-' }}</span>
+                                                    </span>
+                                                    <span class="text-secondary mx-1 d-none d-md-inline">•</span>
+                                                    <span class="text-secondary" style="font-size: 1rem;">
+                                                        Status:
+                                                        <span class="badge bg-{{ $lastProposalPenelitian->status_color }} bg-opacity-10 text-{{ $lastProposalPenelitian->status_color }} fs-6 px-3 py-1 ms-1">
+                                                            {{ $lastProposalPenelitian->status_label }}
+                                                        </span>
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <a href="{{ route('dosen.detail_proposal', $lastProposalPenelitian->id) }}"
+                                                class="btn btn-outline-primary fw-bold px-4 py-2 ms-3">Lihat Detail</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            @else
+                                <div class="card-body text-center py-5">
+                                    <img src="{{ asset('images/empty.png') }}" alt="Belum ada proposal penelitian"
+                                        style="width: 110px; opacity: 0.7;" class="d-block mx-auto mb-2">
+                                    <p class="text-muted fw-semibold mb-0">Belum ada proposal penelitian.</p>
+                                </div>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -140,26 +176,36 @@
                             </div>
                             <div class="col-12 col-lg-5">
                                 <div class="d-flex flex-column gap-2 h-100">
-                                    @foreach ([['Usulan Penelitian', 'bi-people-fill'], ['Penelitian Didanai', 'bi-journal-check']] as [$label, $icon])
-                                        <div class="card shadow-sm border-0 flex-grow-1 stat-card">
+                                    @foreach ([['Semua Usulan', 'bi-people-fill'], ['Penelitian Didanai', 'bi-journal-check']] as [$label, $icon])
+                                        @if ($loop->first)
+                                            <a href="{{ route('dosen.statistik.list', 'semua_usulan') }}" class="text-decoration-none dashboard-stat-card-link">
+                                        @endif
+                                        <div class="card shadow-sm border-0 stat-card dashboard-stat-card">
                                             <div class="card-body p-2 d-flex justify-content-between align-items-center">
                                                 <div>
-                                                    <h5 class="fw-bold mb-0 text-dark">0</h5>
+                                                    <h5 class="fw-bold mb-0 text-dark">
+                                                        {{ $loop->first ? ($stats['anggota'] ?? 0) : ($stats['penelitian_didanai'] ?? 0) }}
+                                                    </h5>
                                                     <small class="text-muted">{{ $label }}</small>
                                                 </div>
                                                 <i class="bi {{ $icon }} fs-4" style="color: #8BC3B4;"></i>
                                             </div>
                                         </div>
+                                        @if ($loop->first)
+                                            </a>
+                                        @endif
                                     @endforeach
                                 </div>
                             </div>
                             <div class="col-12 col-lg-5">
                                 <div class="d-flex flex-column gap-2 h-100">
                                     @foreach ([['Total Artikel', 'bi-file-earmark-text-fill'], ['Total Sertifikat', 'bi-award-fill'], ['Total HKI', 'bi-patch-check-fill']] as [$label, $icon])
-                                        <div class="card shadow-sm border-0 flex-grow-1 stat-card">
+                                        <div class="card shadow-sm border-0 stat-card dashboard-stat-card">
                                             <div class="card-body p-2 d-flex justify-content-between align-items-center">
                                                 <div>
-                                                    <h6 class="fw-bold mb-0 text-dark">0</h6>
+                                                    <h6 class="fw-bold mb-0 text-dark">
+                                                        {{ $stats[strtolower(str_replace(' ', '_', str_replace('Total ', '', $label)))] ?? 0 }}
+                                                    </h6>
                                                     <small class="text-muted">{{ $label }}</small>
                                                 </div>
                                                 <i class="bi {{ $icon }} fs-5" style="color: #8BC3B4;"></i>
@@ -204,7 +250,7 @@
                         <div class="row justify-content-center g-3">
                             {{-- KARTU 1: USULAN BARU --}}
                             <div class="col-lg-3 col-md-4 col-sm-6">
-                                <a href="{{ route('dosen.pengajuan.skema') }}"
+                                <a href="{{ route('dosen.pengajuan.skema', ['kategori' => 'Pengabdian']) }}"
                                     class="text-decoration-none action-card-link">
                                     <div class="card shadow-sm action-card h-100"
                                         style="border-radius: 0.5rem; border: none;">
@@ -278,13 +324,14 @@
                     </div>
 
                     <div class="card-body p-0">
-                        @if (isset($lastProposal) && $lastProposal)
+                        @if (isset($lastProposalPengabdian) && $lastProposalPengabdian)
                             <div class="list-group list-group-flush">
                                 <div class="list-group-item d-flex justify-content-between align-items-center px-4 py-3">
                                     <div>
                                         {{-- Judul (Via Relasi Identitas) --}}
                                         <h5 class="mb-2 fw-bold text-dark">
-                                            {{ $lastProposal->identitas->judul ?? 'Tanpa Judul' }}
+                                            <span class="badge bg-success me-2">Pengabdian</span>
+                                            {{ $lastProposalPengabdian->identitas->judul ?? 'Tanpa Judul' }}
                                         </h5>
 
                                         <div class="d-flex align-items-center flex-wrap gap-2">
@@ -292,7 +339,7 @@
                                             {{-- 1. Tanggal (Format Langsung di Blade) --}}
                                             <span class="text-secondary" style="font-size: 1rem;">
                                                 Tanggal Ajuan: <span
-                                                    class="fw-bold text-dark">{{ $lastProposal->created_at->format('d-m-Y') }}</span>
+                                                    class="fw-bold text-dark">{{ $lastProposalPengabdian->created_at->format('d-m-Y') }}</span>
                                             </span>
 
                                             <span class="text-secondary mx-1 d-none d-md-inline">•</span>
@@ -300,7 +347,7 @@
                                             {{-- 2. Skema (GUNAKAN ACCESSOR MODEL) --}}
                                             <span class="text-secondary" style="font-size: 1rem;">
                                                 Skema: <span
-                                                    class="fw-bold text-dark">{{ $lastProposal->skemaRef->nama ?? '-' }}</span>
+                                                    class="fw-bold text-dark">{{ $lastProposalPengabdian->skemaRef->nama ?? '-' }}</span>
                                             </span>
 
                                             <span class="text-secondary mx-1 d-none d-md-inline">•</span>
@@ -309,13 +356,13 @@
                                             <span class="text-secondary" style="font-size: 1rem;">
                                                 Status:
                                                 <span
-                                                    class="badge bg-{{ $lastProposal->status_color }} bg-opacity-10 text-{{ $lastProposal->status_color }} fs-6 px-3 py-1 ms-1">
-                                                    {{ $lastProposal->status_label }}
+                                                    class="badge bg-{{ $lastProposalPengabdian->status_color }} bg-opacity-10 text-{{ $lastProposalPengabdian->status_color }} fs-6 px-3 py-1 ms-1">
+                                                    {{ $lastProposalPengabdian->status_label }}
                                                 </span>
                                             </span>
                                         </div>
                                     </div>
-                                    <a href="{{ route('dosen.detail_proposal', $lastProposal->id) }}"
+                                    <a href="{{ route('dosen.detail_proposal', $lastProposalPengabdian->id) }}"
                                         class="btn btn-outline-primary fw-bold px-4 py-2 ms-3">Lihat Detail</a>
                                 </div>
                             </div>
@@ -344,7 +391,7 @@
                     Anda</h6>
                 <div class="row g-3">
                     {{-- Identitas --}}
-                    <div class="col-lg-3 col-md-12">
+                            <div class="col-12 col-lg-2">
                         <div class="card shadow-sm h-100 border-0">
                             <div
                                 class="card-body p-3 d-flex flex-column justify-content-center align-items-center text-center">
@@ -518,9 +565,39 @@
             outline-offset: 2px;
         }
 
+        .dashboard-stat-card-link {
+            display: block;
+            flex: 0 0 auto;
+        }
+
+        .dashboard-stat-card {
+            height: 78px;
+        }
+
         .research-action-card {
             border: 0;
-            cursor: default;
+            cursor: pointer;
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+
+        .research-action-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(139, 195, 180, 0.5) !important;
+            background-color: #f0f8ff;
+        }
+
+        .research-action-card:hover .action-icon {
+            color: #378a75 !important;
+            transform: scale(1.08);
+        }
+
+        .research-action-card:hover .action-title {
+            color: #378a75 !important;
+        }
+
+        .research-action-card .action-icon,
+        .research-action-card .action-title {
+            transition: all 0.2s ease-in-out;
         }
 
         .research-download:disabled {

@@ -32,6 +32,9 @@
                             <div class="col-md-6">
                                 <label class="small text-muted fw-bold">Judul Kegiatan</label>
                                 <p class="fs-5 fw-bold text-dark mb-0">{{ $detailProposal->identitas->judul ?? '-' }}</p>
+                                <span class="badge {{ ($detailProposal->kategori ?? 'Pengabdian') === 'Penelitian' ? 'bg-primary' : 'bg-success' }} mt-2">
+                                    {{ $detailProposal->kategori ?? 'Pengabdian' }}
+                                </span>
                             </div>
                             <div class="col-md-6">
                                 <label class="small text-muted fw-bold d-block mb-1">Status Saat Ini</label>

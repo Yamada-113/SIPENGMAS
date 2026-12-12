@@ -44,7 +44,7 @@
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const endpoint = @json($callEndpoint);
-            const applicationUrl = @json(route('dosen.pengajuan.skema'));
+            const applicationUrl = @json(route('dosen.pengajuan.skema', ['kategori' => $kategori]));
             const callId = @json($callId);
             const tabId = @json($kategori === 'Penelitian' ? 'penelitian-tab' : 'pengabdian-tab');
             const list = document.getElementById(`${callId}-list`);

@@ -32,6 +32,7 @@
 
                     <form id="formAjaxSignature" enctype="multipart/form-data">
                         @csrf
+                        <input type="hidden" name="kategori" value="{{ $kategori }}">
                         <div class="card bg-light border-0 p-3 mb-3">
                             <label class="form-label fw-bold small text-muted">File Tanda Tangan</label>
                             <input type="file" class="form-control" id="ajax_tanda_tangan" name="tanda_tangan"
@@ -79,6 +80,7 @@
         <form action="{{ route('dosen.tesproposal.store') }}" method="POST" enctype="multipart/form-data"
             id="formPengajuan" novalidate>
             @csrf
+            <input type="hidden" name="kategori" value="{{ $kategori }}">
 
             <div class="card shadow-sm mb-4">
                 <div class="card-header bg-light">
@@ -114,7 +116,7 @@
                 <div class="card-body">
                     <div class="mb-3">
                         <label for="upload_proposal" class="form-label">
-                            Upload Proposal Pengabdian Anda Disini (Tanpa Lembar Pengesahan) <span
+                            Upload Proposal {{ $kategori }} Anda Disini (Tanpa Lembar Pengesahan) <span
                                 class="text-danger">*</span>
                         </label>
                         <input type="file" required class="form-control @error('file_proposal') is-invalid @enderror"
@@ -335,7 +337,7 @@
 
             <div class="card shadow-sm mb-4" id="card-anggota-dosen">
                 <div class="card-header bg-light">
-                    <h6 class="mb-0 fw-bold">3. Penambahan Anggota Pengabdian <span class="text-danger">*</span></h6>
+                    <h6 class="mb-0 fw-bold">3. Penambahan Anggota {{ $kategori }} <span class="text-danger">*</span></h6>
                 </div>
                 <div class="card-body">
                     <div id="error-anggota-dosen" class="alert alert-danger {{ $errors->has('anggota_dosen') ? '' : 'd-none' }} p-2 mb-3">
@@ -675,7 +677,7 @@
                         <path
                             d="M15.964.686a.5.5 0 0 0-.65-.65L.767 5.855H.766l-.452.18a.5.5 0 0 0-.082.887l.41.26.001.002 4.995 3.178 3.178 4.995.002.002.26.41a.5.5 0 0 0 .886-.083l6-15Zm-1.833 1.89L6.637 10.07l-.215-.338a.5.5 0 0 0-.154-.154l-.338-.215 7.494-7.494 1.178-.471-.47 1.178Z" />
                     </svg>
-                    <span id="btnSubmitProposalText">Ajukan Proposal Pengabdian</span>
+                    <span id="btnSubmitProposalText">Ajukan Proposal {{ $kategori }}</span>
                     <span id="btnSubmitProposalLoader" class="d-none">
                         <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
                         Memproses...
@@ -719,6 +721,78 @@
                     setTimeout(() => alertEl.remove(), 200);
                 }, 4000);
             }
+
+            const proposalForm = document.getElementById('formPengajuan');
+            const draftKey = `proposal_draft:${window.location.pathname}:${window.location.search}`;
+
+            const saveProposalDraft = () => {
+                if (!proposalForm) return;
+
+                const fields = Array.from(proposalForm.elements).map((control) => ({
+                    name: control.name || '',
+                    type: control.type || '',
+                    value: control.type === 'file' ? '' : (control.value ?? ''),
+                    checked: control.checked ?? false,
+                })).filter((field) =>
+                    field.name &&
+                    field.type !== 'file' &&
+                    !field.name.includes('[')
+                );
+
+                const draft = {
+                    fields,
+                    dosenRows: document.getElementById('tabelAnggotaDosen')?.innerHTML || '',
+                    mahasiswaRows: document.getElementById('tabelAnggotaMhs')?.innerHTML || '',
+                };
+
+                try {
+                    sessionStorage.setItem(draftKey, JSON.stringify(draft));
+                } catch (error) {
+                    // Penyimpanan draft bersifat tambahan; formulir tetap dapat digunakan tanpa fitur ini.
+                }
+            };
+
+            const restoreProposalDraft = () => {
+                let draft;
+                try {
+                    draft = JSON.parse(sessionStorage.getItem(draftKey) || 'null');
+                } catch (error) {
+                    draft = null;
+                }
+                if (!draft) return;
+
+                if (Array.isArray(draft.fields)) {
+                    const controls = Array.from(proposalForm?.elements || []);
+                    draft.fields.forEach((saved) => {
+                        const control = controls.find((item) =>
+                            item.name === saved.name &&
+                            item.type === (saved.type || item.type) &&
+                            (item.type === 'radio' || item.type === 'checkbox' ? item.checked === false : true)
+                        );
+                        if (!control) return;
+
+                        if (control.type === 'radio' || control.type === 'checkbox') {
+                            control.checked = Boolean(saved.checked);
+                        } else if (control.type !== 'file') {
+                            control.value = saved.value;
+                        }
+                    });
+                }
+
+                const dosenRows = document.getElementById('tabelAnggotaDosen');
+                const mahasiswaRows = document.getElementById('tabelAnggotaMhs');
+                if (draft.dosenRows && dosenRows) dosenRows.innerHTML = draft.dosenRows;
+                if (draft.mahasiswaRows && mahasiswaRows) mahasiswaRows.innerHTML = draft.mahasiswaRows;
+            };
+
+            restoreProposalDraft();
+
+            proposalForm?.addEventListener('input', saveProposalDraft);
+            proposalForm?.addEventListener('change', saveProposalDraft);
+            proposalForm?.addEventListener('click', () => {
+                window.setTimeout(saveProposalDraft, 0);
+            });
+            window.addEventListener('beforeunload', saveProposalDraft);
 
             const keywordField = document.getElementById('keyword');
             const keywordEntry = document.getElementById('keyword-entry');
@@ -823,6 +897,7 @@
                 showKeywordError('');
                 renderKeywordTags();
                 updateKeywordState();
+                saveProposalDraft();
                 return true;
             };
 
@@ -842,7 +917,6 @@
             renderKeywordTags();
             updateKeywordState();
 
-            const proposalForm = document.getElementById('formPengajuan');
             const submitButton = document.getElementById('btnSubmitProposal');
             const submitButtonText = document.getElementById('btnSubmitProposalText');
             const submitButtonLoader = document.getElementById('btnSubmitProposalLoader');
@@ -1055,7 +1129,7 @@
                 event.preventDefault();
                 updateSubmissionRequirementSummary();
                 if (event.submitter && event.submitter !== submitButton) {
-                    notifyRight('Pengiriman hanya dapat dilakukan melalui tombol Ajukan Proposal.', 'warning');
+                    notifyRight('Pengiriman hanya dapat dilakukan melalui tombol Ajukan Proposal {{ $kategori }}.', 'warning');
                     return;
                 }
                 if (isSubmitting) return;
@@ -1104,6 +1178,11 @@
 
                     if (response.ok && payload.success && payload.redirect) {
                         submissionSucceeded = true;
+                        try {
+                            sessionStorage.removeItem(draftKey);
+                        } catch (error) {
+                            // Draft sudah tidak diperlukan setelah pengajuan berhasil.
+                        }
                         proposalForm.querySelectorAll('input, select, textarea, button').forEach((control) => {
                             control.disabled = true;
                         });
@@ -1300,6 +1379,7 @@
                 'tahun_pelaksanaan',
                 'skala_pelaksanaan',
                 'skema_id',
+                'kategori',
                 'judul',
                 'jenis_kegiatan_id',
                 'abstrak',

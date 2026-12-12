@@ -38,6 +38,11 @@
                     </div>
                     <div class="card-body">
                         <div class="row mb-3">
+                            <div class="col-12 mb-2">
+                                <span class="badge {{ ($detailProposal->kategori ?? 'Pengabdian') === 'Penelitian' ? 'bg-primary' : 'bg-success' }}">
+                                    {{ $detailProposal->kategori ?? 'Pengabdian' }}
+                                </span>
+                            </div>
                             <div class="col-md-6">
                                 <label class="small text-muted fw-bold">Judul Kegiatan</label>
                                 <p class="fs-5 fw-bold text-dark mb-0">{{ $detailProposal->identitas->judul ?? '-' }}</p>

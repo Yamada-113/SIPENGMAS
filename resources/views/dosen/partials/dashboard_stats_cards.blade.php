@@ -1,11 +1,11 @@
-<div class="col-lg-5 col-md-6">
+<div class="col-12 col-lg-5">
     <div class="d-flex flex-column gap-2 h-100">
-        <a href="{{ route('dosen.statistik.list', 'semua_usulan') }}" class="text-decoration-none flex-grow-1">
-            <div class="card shadow-sm h-100 stat-card">
+        <a href="{{ route('dosen.statistik.list', 'semua_usulan') }}" class="text-decoration-none dashboard-stat-card-link">
+            <div class="card shadow-sm stat-card dashboard-stat-card">
                 <div class="card-body p-3 d-flex justify-content-between align-items-center">
                     <div>
                         <h4 class="fw-bold mb-0 text-dark">{{ $stats['anggota'] ?? 0 }}</h4>
-                        <small class="text-muted" style="font-size: 1rem;">Usulan Pengabdian</small>
+                        <small class="text-muted" style="font-size: 1rem;">Semua Usulan</small>
                     </div>
                     <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" fill="#8BC3B4"
                         class="bi bi-people-fill" viewBox="0 0 16 16">
@@ -14,8 +14,8 @@
                 </div>
             </div>
         </a>
-        <a href="{{ route('dosen.statistik.list', 'pengabdian') }}" class="text-decoration-none flex-grow-1">
-            <div class="card shadow-sm h-100 stat-card">
+        <a href="{{ route('dosen.statistik.list', 'pengabdian') }}" class="text-decoration-none dashboard-stat-card-link">
+            <div class="card shadow-sm stat-card dashboard-stat-card">
                 <div class="card-body p-3 d-flex justify-content-between align-items-center">
                     <div>
                         <h4 class="fw-bold mb-0 text-dark">{{ $stats['pengabdian'] ?? 0 }}</h4>
@@ -34,10 +34,10 @@
     </div>
 </div>
 
-<div class="col-lg-4 col-md-6">
+<div class="col-12 col-lg-5">
     <div class="d-flex flex-column gap-2 h-100">
-        <a href="{{ route('dosen.statistik.list', 'artikel') }}" class="text-decoration-none flex-grow-1">
-            <div class="card shadow-sm h-100 stat-card">
+        <a href="{{ route('dosen.statistik.list', 'artikel') }}" class="text-decoration-none dashboard-stat-card-link">
+            <div class="card shadow-sm stat-card dashboard-stat-card">
                 <div class="card-body p-3 d-flex justify-content-between align-items-center">
                     <div>
                         <h5 class="fw-bold mb-0 text-dark">{{ $stats['artikel'] ?? 0 }}</h5>
@@ -51,8 +51,8 @@
                 </div>
             </div>
         </a>
-        <a href="{{ route('dosen.statistik.list', 'sertifikat') }}" class="text-decoration-none flex-grow-1">
-            <div class="card shadow-sm h-100 stat-card">
+        <a href="{{ route('dosen.statistik.list', 'sertifikat') }}" class="text-decoration-none dashboard-stat-card-link">
+            <div class="card shadow-sm stat-card dashboard-stat-card">
                 <div class="card-body p-3 d-flex justify-content-between align-items-center">
                     <div>
                         <h5 class="fw-bold mb-0 text-dark">{{ $stats['sertifikat'] ?? 0 }}</h5>
@@ -67,8 +67,8 @@
                 </div>
             </div>
         </a>
-        <a href="{{ route('dosen.statistik.list', 'hki') }}" class="text-decoration-none flex-grow-1">
-            <div class="card shadow-sm h-100 stat-card">
+        <a href="{{ route('dosen.statistik.list', 'hki') }}" class="text-decoration-none dashboard-stat-card-link">
+            <div class="card shadow-sm stat-card dashboard-stat-card">
                 <div class="card-body p-3 d-flex justify-content-between align-items-center">
                     <div>
                         <h5 class="fw-bold mb-0 text-dark">{{ $stats['hki'] ?? 0 }}</h5>

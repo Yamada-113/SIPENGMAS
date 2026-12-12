@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Pilih Skema Pengabdian')
+@section('title', 'Pilih Skema {{ $kategori }}')
 
 @section('content')
     <div class="container">
@@ -62,7 +62,7 @@
                     <div id="skema-load-error" class="alert alert-danger d-none" role="alert"></div>
                     <div class="row mb-4">
                         <div class="col-md-6">
-                            <label for="skema_terpilih" class="form-label fw-bold">Pilih Skema Pengabdian</label>
+                            <label for="skema_terpilih" class="form-label fw-bold">Pilih Skema {{ $kategori }}</label>
                             <select class="form-select form-select-sm" id="skema_terpilih" disabled>
                                 <option value="" disabled selected>--- Pilih Skala Terlebih Dahulu ---</option>
                             </select>
@@ -175,12 +175,15 @@
                     if (selectedSkemaId) {
                         const redirectTemplate =
                             '{{ route('dosen.pengajuan.form', ['skemaId' => 999, 'year' => ':year', 'role' => ':role']) }}';
+                        const category = @json($kategori);
                         const finalUrl = redirectTemplate
                             .replace('999', selectedSkemaId)
                             .replace(':year', selectedYear)
                             .replace(':role', encodeURIComponent(selectedRole));
 
-                        window.location.href = finalUrl;
+                        const url = new URL(finalUrl, window.location.origin);
+                        url.searchParams.set('kategori', category);
+                        window.location.href = url.toString();
                     }
                 });
             }

@@ -47,6 +47,9 @@
                                 <i class="bi bi-person-circle me-1"></i>
                                 <span class="ms-1">{{ $prop->user->name ?? 'Pengusul' }}</span>
                             </div>
+                            <span class="badge {{ ($prop->kategori ?? 'Pengabdian') === 'Penelitian' ? 'bg-primary' : 'bg-success' }} mt-2">
+                                {{ $prop->kategori ?? 'Pengabdian' }}
+                            </span>
                         </td>
 
                         {{-- SKEMA & TAHUN --}}

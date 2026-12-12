@@ -119,9 +119,13 @@ class AdminRekapitulasiProposalController extends Controller
                     ]);
                 }
 
+                $pengesahRole = $proposal->kategori === 'Penelitian'
+                    ? 'Wakil Dekan Penelitian'
+                    : 'Wakil Dekan 3';
+
                 $pengesahan->update([
                     'status_pengesahan' => 'menunggu_pengesahan',
-                    'pengesah_role' => 'Wakil Dekan 3',
+                    'pengesah_role' => $pengesahRole,
                     'jalur_pengesahan' => $jalur,
                     'dialihkan_pada' => now(),
                 ]);

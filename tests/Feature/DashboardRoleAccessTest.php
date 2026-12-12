@@ -34,6 +34,28 @@ class DashboardRoleAccessTest extends TestCase
             ->assertRedirect(route('dosen.dashboard'));
     }
 
+    public function test_central_dashboard_redirects_wakil_dekan_penelitian_to_signature_queue(): void
+    {
+        $user = User::create([
+            'name' => 'Wakil Dekan Penelitian',
+            'role' => 'Wakil Dekan Penelitian',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertRedirect(route('wakil_dekan3.signature_queue'));
+    }
+
+    public function test_user_seeder_creates_wakil_dekan_penelitian_account(): void
+    {
+        $this->seed(\Database\Seeders\UserSeeder::class);
+
+        $this->assertDatabaseHas('users', [
+            'username' => 'wadek_penelitian',
+            'role' => 'Wakil Dekan Penelitian',
+        ]);
+    }
+
     public function test_central_dashboard_rejects_an_unknown_role(): void
     {
         $user = User::create([

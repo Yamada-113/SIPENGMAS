@@ -28,6 +28,7 @@ use App\Http\Controllers\Admin\AdminUploadPanduanController;
 use App\Http\Controllers\Admin\AdminDetailProposalController;
 use App\Http\Controllers\Admin\AdminCustomizationController;
 use App\Http\Controllers\Admin\AdminAnnouncementController;
+use App\Http\Controllers\Admin\AdminContractController;
 
 // --- DOSEN ---
 use App\Http\Controllers\Dosen\DosenDashboardController;
@@ -156,6 +157,12 @@ Route::middleware('auth')->group(function () {
     // 1. ADMIN SECTION
     // =====================================================================
     Route::prefix('admin')->name('admin.')->group(function () {
+        Route::post('/rekapitulasi/{proposal}/kontrak', [AdminContractController::class, 'store'])
+            ->middleware('role:Admin')
+            ->name('rekapitulasi.kontrak.store');
+        Route::get('/rekapitulasi/{proposal}/kontrak', [AdminContractController::class, 'download'])
+            ->middleware('role:Admin')
+            ->name('rekapitulasi.kontrak.download');
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])
             ->middleware('role:Admin')
             ->name('dashboard');
@@ -297,16 +304,16 @@ Route::middleware('auth')->group(function () {
         });
 
         Route::view('/pengesahan', 'wakil_dekan3.signature_queue')
-            ->middleware('role:Wakil Dekan 3')
+            ->middleware('role:Wakil Dekan 3,Wakil Dekan Penelitian')
             ->name('signature_queue');
 
         Route::get('/dashboard', [WakilDekan3DashboardController::class, 'index'])
-            ->middleware('role:Wakil Dekan 3')
+            ->middleware('role:Wakil Dekan 3,Wakil Dekan Penelitian')
             ->name('dashboard');
 
         Route::controller(WakilDekan3ValidasiController::class)->group(function () {
             Route::get('/api/antrian-pengesahan', 'signatureQueue')
-                ->middleware('role:Wakil Dekan 3')
+                ->middleware('role:Wakil Dekan 3,Wakil Dekan Penelitian')
                 ->name('api.antrian_pengesahan');
             Route::get('/validasi', 'index')->name('validasi');
             Route::patch('/validasi/{id}/keputusan', 'updateKeputusan')

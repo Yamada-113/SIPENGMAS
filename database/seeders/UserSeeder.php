@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 use App\Models\User;
 
 class UserSeeder extends Seeder
@@ -126,5 +127,19 @@ class UserSeeder extends Seeder
         foreach ($users as $user) {
             User::updateOrCreate(['id' => $user['id']], $user);
         }
+
+        User::updateOrCreate(
+            ['username' => 'wadek_penelitian'],
+            [
+                'name'      => 'Wakil Dekan Penelitian',
+                'username'  => 'wadek_penelitian',
+                'password'  => Hash::make('wadek_penelitian'),
+                'nidn'      => '12121212121',
+                'fakultas'  => 'Teknologi Informasi',
+                'prodi'     => 'Teknik Informatika',
+                'jabatan_fungsional' => 'Asisten Ahli',
+                'role'      => 'Wakil Dekan Penelitian',
+            ]
+        );
     }
 }

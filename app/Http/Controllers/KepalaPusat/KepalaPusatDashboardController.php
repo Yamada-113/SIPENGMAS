@@ -44,6 +44,7 @@ class KepalaPusatDashboardController extends Controller
             ->where('skema', $targetSkemaId)
             ->where('status_progress', 2)
             ->orderBy('updated_at', 'asc')
+            ->limit(5)
             ->get();
         return view('kepala_pusat.kepala_pusat_dashboard', compact('stats', 'pendingProposals'));
     }

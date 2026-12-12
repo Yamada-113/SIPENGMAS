@@ -36,6 +36,9 @@
                                 <i class="bi bi-person-circle me-1"></i>
                                 <span class="ms-1">{{ $prop->user->name ?? '-' }}</span>
                             </div>
+                            <span class="badge {{ ($prop->kategori ?? 'Pengabdian') === 'Penelitian' ? 'bg-primary' : 'bg-success' }} mt-2">
+                                {{ $prop->kategori ?? 'Pengabdian' }}
+                            </span>
                         </td>
                         <td class="text-center py-3 fw-bold">{{ $prop->tahun_pelaksanaan }}</td>
                         @if ($type == 'ditolak')

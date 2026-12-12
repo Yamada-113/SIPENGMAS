@@ -288,6 +288,50 @@ class FinalProposalDecisionTest extends TestCase
             ->assertSee('Belum memenuhi prioritas pendanaan.');
     }
 
+    public function test_wakil_dekan_penelitian_signature_queue_is_restricted_to_penelitian_proposals(): void
+    {
+        $this->withoutVite();
+        $admin = $this->createUser('Admin');
+        $wakilDekan3 = $this->createUser('Wakil Dekan 3');
+        $wakilDekanPenelitian = $this->createUser('Wakil Dekan Penelitian');
+
+        $penelitianProposal = $this->createProposal(null, ['kategori' => 'Penelitian']);
+        $pengabdianProposal = $this->createProposal(null, ['kategori' => 'Pengabdian']);
+        $this->createVerification($penelitianProposal, $admin, 'lulus');
+        $this->createVerification($pengabdianProposal, $admin, 'lulus');
+
+        $this->actingAs($admin)
+            ->patch(route('admin.rekapitulasi.keputusan', $penelitianProposal), [
+                'status_keputusan' => 'Didanai',
+                'catatan_keputusan' => 'Didanai penelitian.',
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($admin)
+            ->patch(route('admin.rekapitulasi.keputusan', $pengabdianProposal), [
+                'status_keputusan' => 'Didanai',
+                'catatan_keputusan' => 'Didanai pengabdian.',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('Wakil Dekan Penelitian', $penelitianProposal->pengesahan()->firstOrFail()->pengesah_role);
+        $this->assertSame('Wakil Dekan 3', $pengabdianProposal->pengesahan()->firstOrFail()->pengesah_role);
+
+        $this->actingAs($wakilDekanPenelitian)
+            ->getJson(route('wakil_dekan3.api.antrian_pengesahan'))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $penelitianProposal->id)
+            ->assertJsonPath('data.0.kategori', 'Penelitian');
+
+        $this->actingAs($wakilDekan3)
+            ->getJson(route('wakil_dekan3.api.antrian_pengesahan'))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $pengabdianProposal->id)
+            ->assertJsonPath('data.0.kategori', 'Pengabdian');
+    }
+
     private function createProposal(?User $owner = null, array $attributes = []): Proposal
     {
         $owner ??= $this->createUser('Dosen Pengusul');

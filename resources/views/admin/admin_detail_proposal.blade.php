@@ -26,6 +26,9 @@
                             <div class="col-md-6">
                                 <label class="small text-muted fw-bold">Judul Kegiatan</label>
                                 <p class="fs-5 fw-bold text-dark mb-0">{{ $detailProposal->identitas->judul ?? '-' }}</p>
+                                <span class="badge {{ ($detailProposal->kategori ?? 'Pengabdian') === 'Penelitian' ? 'bg-primary' : 'bg-success' }} mt-2">
+                                    {{ $detailProposal->kategori ?? 'Pengabdian' }}
+                                </span>
                             </div>
                             <div class="col-md-6">
                                 <label class="small text-muted fw-bold d-block mb-1">Status Saat Ini</label>
@@ -141,6 +144,77 @@
                         @endif
                     </div>
                 </section>
+
+                @if ($detailProposal->status_progress === 4 && $detailProposal->status_keputusan === 'Didanai')
+                    <section class="card shadow-sm border-0 mb-4">
+                        <div class="card-header bg-white border-bottom py-3">
+                            <h6 class="fw-bold text-primary mb-0">
+                                <i class="bi bi-file-earmark-pdf me-2"></i>Dokumen Kontrak
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            @if ($detailProposal->contract)
+                                <div class="alert alert-success d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <div class="fw-semibold">No. {{ $detailProposal->contract->contract_number }}</div>
+                                        <small>
+                                            Tanggal: {{ $detailProposal->contract->contract_date->format('d-m-Y') }} |
+                                            {{ $detailProposal->contract->original_name }}
+                                        </small>
+                                    </div>
+                                    <a href="{{ route('admin.rekapitulasi.kontrak.download', $detailProposal) }}"
+                                        class="btn btn-sm btn-outline-success">
+                                        <i class="bi bi-download me-1"></i>Unduh
+                                    </a>
+                                </div>
+                            @else
+                                <p class="text-muted small">Belum ada dokumen kontrak.</p>
+                            @endif
+
+                            <form action="{{ route('admin.rekapitulasi.kontrak.store', $detailProposal) }}"
+                                method="POST" enctype="multipart/form-data">
+                                @csrf
+                                <div class="row g-3">
+                                    <div class="col-md-5">
+                                        <label for="contract_number" class="form-label fw-semibold">Nomor Kontrak</label>
+                                        <input type="text" id="contract_number" name="contract_number"
+                                            class="form-control @error('contract_number') is-invalid @enderror"
+                                            value="{{ old('contract_number', $detailProposal->contract->contract_number ?? '') }}"
+                                            maxlength="255" required>
+                                        @error('contract_number')
+                                            <div class="invalid-feedback">{{ $message }}</div>
+                                        @enderror
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label for="contract_date" class="form-label fw-semibold">Tanggal Kontrak</label>
+                                        <input type="date" id="contract_date" name="contract_date"
+                                            class="form-control @error('contract_date') is-invalid @enderror"
+                                            value="{{ old('contract_date', optional($detailProposal->contract?->contract_date)->format('Y-m-d')) }}"
+                                            required>
+                                        @error('contract_date')
+                                            <div class="invalid-feedback">{{ $message }}</div>
+                                        @enderror
+                                    </div>
+                                    <div class="col-md-3 d-flex align-items-end">
+                                        <button type="submit" class="btn btn-primary w-100">
+                                            <i class="bi bi-upload me-1"></i>Simpan Kontrak
+                                        </button>
+                                    </div>
+                                    <div class="col-12">
+                                        <label for="contract_file" class="form-label fw-semibold">Dokumen Kontrak PDF</label>
+                                        <input type="file" id="contract_file" name="contract_file"
+                                            class="form-control @error('contract_file') is-invalid @enderror"
+                                            accept="application/pdf,.pdf" required>
+                                        @error('contract_file')
+                                            <div class="invalid-feedback">{{ $message }}</div>
+                                        @enderror
+                                        <div class="form-text">PDF, maksimal 10 MB.</div>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </section>
+                @endif
 
                 <div class="card shadow-sm border-0 mb-4">
                     <div class="card-header bg-white border-bottom py-3">
