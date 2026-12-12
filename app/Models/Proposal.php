@@ -48,6 +48,14 @@ class Proposal extends Model
         return $this->hasOne(Contract::class, 'proposal_id');
     }
 
+    /**
+     * Laporan kemajuan kegiatan yang diunggah pengusul.
+     */
+    public function progressReports(): HasMany
+    {
+        return $this->hasMany(ProgressReport::class, 'proposal_id');
+    }
+
     // =========================================================================
     // RELATIONS (ELOQUENT RELATIONSHIPS)
     // =========================================================================

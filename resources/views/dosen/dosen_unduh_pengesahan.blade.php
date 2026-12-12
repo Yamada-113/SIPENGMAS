@@ -73,7 +73,9 @@
 
     <div class="text-center" style="margin-bottom: 10px;">
         <div class="text-bold">LEMBAR PENGESAHAN PROPOSAL</div>
-        <div class="text-bold">PENGABDIAN KEPADA MASYARAKAT</div>
+        <div class="text-bold">
+            {{ $p->kategori === 'Penelitian' ? 'PENELITIAN' : 'PENGABDIAN KEPADA MASYARAKAT' }}
+        </div>
     </div>
 
     <table class="table-bordered">
@@ -81,7 +83,14 @@
         <tr>
             <td class="text-bold col-label">Judul</td>
             <td class="col-sep">:</td>
-            <td class="text-bold" style="text-transform: uppercase;">{{ $p->identitas->judul ?? '-' }}
+            <td class="text-bold" style="text-transform: uppercase;">{{ $p->identitas->judul ?? '-' }}</td>
+        </tr>
+
+        {{-- SKEMA --}}
+        <tr>
+            <td class="text-bold">Skema</td>
+            <td class="col-sep">:</td>
+            <td>{{ $p->skemaRef->nama ?? $p->skema_label }}</td>
         </tr>
 
         {{-- KETUA PELAKSANA --}}
@@ -103,13 +112,13 @@
         <tr>
             <td class="text-bold">Jabatan Fungsional</td>
             <td class="col-sep">:</td>
-            <td>{{ $ketua->jabatan_fungsional }}</td>
+            <td>{{ $ketua->jabatan_fungsional ?? '-' }}</td>
         </tr>
 
         {{-- ANGGOTA DOSEN --}}
         @php $no = 1; @endphp
         @foreach ($dosen as $d)
-            @if ($d->id != ($ketua->id ?? 0))
+            @if (! filled($ketua->nidn) || $d->nidn !== $ketua->nidn)
                 <tr>
                     <td class="text-bold">Anggota ({{ $no++ }})</td>
                     <td class="col-sep">:</td>
@@ -128,6 +137,16 @@
             @endif
         @endforeach
 
+        {{-- ANGGOTA MAHASISWA --}}
+        @php $noMahasiswa = 1; @endphp
+        @foreach ($mahasiswa as $m)
+            <tr>
+                <td class="text-bold">Anggota Mahasiswa ({{ $noMahasiswa++ }})</td>
+                <td class="col-sep">:</td>
+                <td>{{ $m->nama }} ({{ $m->npm }})</td>
+            </tr>
+        @endforeach
+
         {{-- MAHASISWA & TENDIK --}}
         <tr>
             <td class="text-bold">Jumlah Mahasiswa yang terlibat</td>
@@ -137,7 +156,7 @@
         <tr>
             <td class="text-bold">Jumlah Tendik yang terlibat</td>
             <td class="col-sep">:</td>
-            <td>{{ $p->biaya->jumlah_tendik ?? 0 }}
+            <td>{{ $p->biaya->jumlah_tendik ?? 0 }}</td>
         </tr>
 
         {{-- MITRA --}}
@@ -166,19 +185,7 @@
         <tr>
             <td class="text-bold">Biaya Keseluruhan</td>
             <td class="col-sep">:</td>
-            <td>
-                @php
-                    // Hitung Total Manual dari Komponen Biaya
-                    $biaya = $p->biaya; // Shortcut biar kodenya pendek
-                    $totalBiaya =
-                        ($biaya->honor_output ?? 0) +
-                        ($biaya->belanja_non_operasional ?? 0) +
-                        // ($biaya->bahan_habis_pakai ?? 0) +
-                        ($biaya->lain_lain ?? 0) +
-                        ($biaya->transportasi ?? 0);
-                @endphp
-                Rp {{ number_format($totalBiaya, 0, ',', '.') }}
-            </td>
+            <td>Rp {{ number_format($p->total_dana, 0, ',', '.') }}</td>
         </tr>
     </table>
 
@@ -187,10 +194,10 @@
         <tr>
             <td width="50%" style="padding: 10;"class="text-bold">
                 Mengetahui,<br>
-                {{ $p->jabatan_mengetahui ?? 'Dekan / Kepala Pusat' }}<br>
+                {{ $p->pengesahan->jabatan_mengetahui ?? 'Dekan / Kepala Pusat' }}<br>
                 <div style="height: 50px;"></div>
-                <u>( {{ $p->nama_mengetahui ?? '.........................' }} )</u><br>
-                NIP/LIK. {{ $p->nip_mengetahui ?? '.........................' }}
+                <u>( {{ $p->pengesahan->nama_mengetahui ?? '.........................' }} )</u><br>
+                NIP/LIK. {{ $p->pengesahan->nip_mengetahui ?? '.........................' }}
             </td>
             <td width="50%" style="text-align: left; padding-left: 50px; padding-top: 10;" class="text-bold">
                 Jakarta, {{ date('d F Y') }}<br>
@@ -203,10 +210,10 @@
         <tr>
             <td colspan="2" style="text-align: center; padding-top: 10px;" class="text-bold">
                 Menyetujui,<br>
-                {{ $p->jabatan_menyetujui ?? 'Wakil Rektor III' }}<br>
+                {{ $penandaTangan->role }}<br>
                 <div style="height: 50px;"></div>
-                <u>( {{ $p->nama_menyetujui ?? '.........................' }} )</u><br>
-                NIP/LIK. {{ $p->nip_menyetujui ?? '.........................' }}
+                <u>( {{ $penandaTangan->name }} )</u><br>
+                NIP/LIK. {{ $penandaTangan->nidn ?? '-' }}
             </td>
         </tr>
     </table>

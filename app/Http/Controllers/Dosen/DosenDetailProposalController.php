@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Proposal;
 use App\Models\ProposalLampiran;
+use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 
 class DosenDetailProposalController extends Controller
@@ -58,12 +59,17 @@ class DosenDetailProposalController extends Controller
         $statusUndanganSaya = $myInvitation ? $myInvitation->is_approved_dosen : null;
         $idUndanganSaya     = $myInvitation ? $myInvitation->id : null;
         $lampiran = ProposalLampiran::where('proposal_id', $id)->get();
+
+        $jalur = $detailProposal->kategori === 'Penelitian' ? 'Penelitian' : 'Pengabdian';
+        $penandaTangan = User::wakilDekanAktif($jalur);
+
         return view('dosen.dosen_detail_proposal', compact(
             'detailProposal',
             'anggota',
             'lampiran',
             'statusUndanganSaya',
-            'idUndanganSaya'
+            'idUndanganSaya',
+            'penandaTangan'
         ));
     }
 
@@ -73,6 +79,7 @@ class DosenDetailProposalController extends Controller
             'identitas',
             'biaya',
             'atribut',
+            'skemaRef',
             'user',
             'pengesahan',
             'anggotaDosen',
@@ -80,14 +87,21 @@ class DosenDetailProposalController extends Controller
         ])->findOrFail($id);
 
         $user = Auth::user();
-        $isKetua = $detailProposal->user_id == $user->id;
-        $isAnggota = $detailProposal->anggotaDosen
-            ->contains('nidn', $user->nidn);
 
-        if (!$isKetua && !$isAnggota) {
-            return redirect()->route('dosen.dashboard')
-            ->with('error', 'Anda tidak memiliki akses ke proposal ini.');
-        }
+        // Hanya pemilik, penanggung jawab aktif, Admin, dan Wakil Dekan.
+        abort_unless($user->can('downloadPengesahan', $detailProposal), 403);
+
+        $this->ensurePengesahanIsReady($detailProposal);
+
+        $jalur = $detailProposal->kategori === 'Penelitian' ? 'Penelitian' : 'Pengabdian';
+        $penandaTangan = User::wakilDekanAktif($jalur);
+
+        abort_unless(
+            $penandaTangan,
+            422,
+            "Lembar pengesahan belum dapat diterbitkan karena belum ada akun Wakil Dekan aktif untuk jalur {$jalur}. Silakan hubungi Admin untuk melengkapi akun tersebut."
+        );
+
         $ketua = (object) [
             'nama' => $detailProposal->user->name ?? '-',
             'nidn' => $detailProposal->user->nidn ?? '-',
@@ -96,12 +110,35 @@ class DosenDetailProposalController extends Controller
         ];
 
         $pdf = Pdf::loadView('dosen.dosen_unduh_pengesahan', [
-            'p'         => $detailProposal,
-            'ketua'     => $ketua,
-            'dosen'     => $detailProposal->anggotaDosen,
-            'mahasiswa' => $detailProposal->anggotaMahasiswa
+            'p'             => $detailProposal,
+            'ketua'         => $ketua,
+            'penandaTangan' => $penandaTangan,
+            'dosen'         => $detailProposal->anggotaDosen,
+            'mahasiswa'     => $detailProposal->anggotaMahasiswa
         ]);
         $pdf->setPaper('a4', 'portrait');
         return $pdf->download('Lembar_Pengesahan_' . time() . '.pdf');
+    }
+
+    /**
+     * Lembar pengesahan hanya boleh dibuat untuk proposal Didanai
+     * yang data utamanya sudah lengkap.
+     */
+    private function ensurePengesahanIsReady(Proposal $proposal): void
+    {
+        $isFunded = (int) $proposal->status_progress === 4
+            && $proposal->status_keputusan === 'Didanai';
+
+        $hasCompleteData = filled($proposal->identitas?->judul)
+            && $proposal->skemaRef
+            && $proposal->biaya
+            && $proposal->pengesahan
+            && filled($proposal->user?->name);
+
+        abort_unless(
+            $isFunded && $hasCompleteData,
+            422,
+            'Lembar pengesahan hanya dapat dibuat untuk proposal berstatus Didanai dan datanya lengkap.'
+        );
     }
 }

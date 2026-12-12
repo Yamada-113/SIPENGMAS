@@ -16,7 +16,7 @@ class FinalProposalDecisionTest extends TestCase
     {
         $this->withoutVite();
         $admin = $this->createUser('Admin');
-        $chair = $this->createUser('Wakil Dekan 3');
+        $chair = $this->createUser('Wakil Dekan 3', ['nidn' => '1122334455']);
         $proposal = $this->createProposal($chair);
         $this->createVerification($proposal, $admin, 'lulus');
 
@@ -60,7 +60,7 @@ class FinalProposalDecisionTest extends TestCase
             ->assertSee('Jalur Prodi')
             ->assertSee('Penanda tangan lembar pengesahan')
             ->assertSee($chair->name)
-            ->assertSee('NIP '.$pengesahan->nip_menyetujui);
+            ->assertSee('NIP '.$chair->nidn);
     }
 
     public function test_wakil_rektor_approval_does_not_set_the_final_funding_decision(): void
@@ -327,9 +327,9 @@ class FinalProposalDecisionTest extends TestCase
         $this->actingAs($wakilDekan3)
             ->getJson(route('wakil_dekan3.api.antrian_pengesahan'))
             ->assertOk()
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $pengabdianProposal->id)
-            ->assertJsonPath('data.0.kategori', 'Pengabdian');
+            ->assertJsonCount(2, 'data')
+            ->assertJsonFragment(['id' => $penelitianProposal->id, 'kategori' => 'Penelitian'])
+            ->assertJsonFragment(['id' => $pengabdianProposal->id, 'kategori' => 'Pengabdian']);
     }
 
     private function createProposal(?User $owner = null, array $attributes = []): Proposal
@@ -380,11 +380,11 @@ class FinalProposalDecisionTest extends TestCase
         ]);
     }
 
-    private function createUser(string $role): User
+    private function createUser(string $role, array $attributes = []): User
     {
-        return User::create([
+        return User::create(array_merge([
             'name' => $role,
             'role' => $role,
-        ]);
+        ], $attributes));
     }
 }

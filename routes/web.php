@@ -37,6 +37,7 @@ use App\Http\Controllers\Dosen\DosenPengajuanSkemaDanForm;
 use App\Http\Controllers\Dosen\DosenPengajuanProposalController;
 use App\Http\Controllers\Dosen\DosenLampiranProposalController;
 use App\Http\Controllers\Dosen\DosenProposalDocumentController;
+use App\Http\Controllers\Dosen\DosenProgressReportController;
 use App\Http\Controllers\Dosen\DosenCekAnggotaProposal;
 use App\Http\Controllers\Dosen\DosenKonfirmasiAnggotaController;
 use App\Http\Controllers\Dosen\DosenListStatistikController;
@@ -214,7 +215,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/customization/jabatan', [AdminCustomizationController::class, 'storeJabatan'])->name('customization.jabatan.store');
         Route::delete('/customization/jabatan/{id}', [AdminCustomizationController::class, 'destroyJabatan'])->name('customization.jabatan.delete');
 
-        Route::controller(AdminManageUserController::class)->group(function () {
+        Route::controller(AdminManageUserController::class)->middleware('role:Admin')->group(function () {
             Route::get('/manajemen-user', 'index')->name('manajemen_user');
             Route::post('/manajemen-user', 'store')->name('manajemen_user.store');
             Route::put('/manajemen-user/{user}', 'update')->name('manajemen_user.update');
@@ -272,6 +273,8 @@ Route::middleware('auth')->group(function () {
             ->name('proposal.documents.store');
         Route::delete('/proposal/{proposal}/documents/{document}', [DosenProposalDocumentController::class, 'destroy'])
             ->name('proposal.documents.destroy');
+        Route::post('/proposal/{proposal}/progress-reports', [DosenProgressReportController::class, 'store'])
+            ->name('proposal.progress_reports.store');
 
         // Konfirmasi Anggota
         Route::controller(DosenKonfirmasiAnggotaController::class)->group(function () {
@@ -315,15 +318,23 @@ Route::middleware('auth')->group(function () {
             Route::get('/api/antrian-pengesahan', 'signatureQueue')
                 ->middleware('role:Wakil Dekan 3,Wakil Dekan Penelitian')
                 ->name('api.antrian_pengesahan');
-            Route::get('/validasi', 'index')->name('validasi');
+            Route::get('/validasi', 'index')
+                ->middleware('role:Wakil Dekan 3')
+                ->name('validasi');
             Route::patch('/validasi/{id}/keputusan', 'updateKeputusan')
                 ->middleware('role:Wakil Dekan 3')
                 ->name('validasi.keputusan');
-            Route::post('/notify/dekan', 'notifyDekanUploadTTD')->name('notify.dekan');
+            Route::post('/notify/dekan', 'notifyDekanUploadTTD')
+                ->middleware('role:Wakil Dekan 3')
+                ->name('notify.dekan');
         });
 
-        Route::get('/validasi/{id}/detail', [WakilDekan3DetailProposalController::class, 'show'])->name('validasi.detail');
-        Route::get('/statistik/{kategori}', [WakilDekan3ListStatistikController::class, 'showList'])->name('statistik.list');
+        Route::get('/validasi/{id}/detail', [WakilDekan3DetailProposalController::class, 'show'])
+            ->middleware('role:Wakil Dekan 3,Wakil Dekan Penelitian')
+            ->name('validasi.detail');
+        Route::get('/statistik/{kategori}', [WakilDekan3ListStatistikController::class, 'showList'])
+            ->middleware('role:Wakil Dekan 3')
+            ->name('statistik.list');
     });
 
     // =====================================================================

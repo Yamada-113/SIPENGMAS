@@ -20,6 +20,12 @@ class WakilDekan3DetailProposalController extends Controller
             'anggotaDosen',
             'anggotaMahasiswa'
         ])->where('id', $id)->firstOrFail();
+
+        // Pengesah jalur Penelitian hanya boleh melihat proposal jalur Penelitian.
+        if (request()->user()->isWakilDekanPenelitian() && $detailProposal->kategori !== 'Penelitian') {
+            abort(403);
+        }
+
         $dekan = User::where('role', 'Dekan')->first();
         $dekanHasSignature = $dekan && !empty($dekan->tanda_tangan);
         $ketua = (object) [

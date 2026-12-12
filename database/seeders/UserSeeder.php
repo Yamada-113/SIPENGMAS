@@ -139,6 +139,7 @@ class UserSeeder extends Seeder
                 'prodi'     => 'Teknik Informatika',
                 'jabatan_fungsional' => 'Asisten Ahli',
                 'role'      => 'Wakil Dekan Penelitian',
+                'jalur'     => 'Penelitian',
             ]
         );
     }

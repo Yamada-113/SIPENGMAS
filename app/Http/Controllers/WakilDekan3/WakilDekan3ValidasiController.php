@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use App\Models\Proposal;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -19,8 +20,18 @@ class WakilDekan3ValidasiController extends Controller
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
 
-        $userRole = $request->user()?->role;
-        $isWakilDekanPenelitian = $userRole === 'Wakil Dekan Penelitian';
+        $isWakilDekanPenelitian = $request->user()->isWakilDekanPenelitian();
+
+        // Pengesah jalur Penelitian tidak boleh membuka antrean jalur lain.
+        if ($request->filled('jalur') && $isWakilDekanPenelitian && $request->input('jalur') !== 'Penelitian') {
+            abort(403);
+        }
+
+        // Penanda tangan mengikuti akun Wakil Dekan aktif, sama seperti lembar PDF.
+        $penandaTangan = [
+            'Penelitian' => User::wakilDekanAktif('Penelitian'),
+            'Pengabdian' => User::wakilDekanAktif('Pengabdian'),
+        ];
 
         $proposals = Proposal::query()
             ->with(['user:id,name', 'identitas:proposal_id,judul', 'skemaRef:id,nama', 'pengesahan'])
@@ -28,29 +39,40 @@ class WakilDekan3ValidasiController extends Controller
             ->where('status_progress', 4)
             ->when(
                 $isWakilDekanPenelitian,
-                fn ($query) => $query->where('kategori', 'Penelitian'),
-                fn ($query) => $query->where('kategori', '!=', 'Penelitian')
+                fn ($query) => $query->where('kategori', 'Penelitian')
             )
             ->whereHas('verificationChecklist', fn ($query) => $query->where('hasil', 'lulus'))
-            ->whereHas('pengesahan', fn ($query) => $query
-                ->where('status_pengesahan', 'menunggu_pengesahan')
-                ->where('pengesah_role', $isWakilDekanPenelitian ? 'Wakil Dekan Penelitian' : 'Wakil Dekan 3'))
+            ->whereHas('pengesahan', function ($query) use ($isWakilDekanPenelitian) {
+                $query->where('status_pengesahan', 'menunggu_pengesahan');
+
+                // Akun gabungan (Wakil Dekan 3) menangani pengesahan kedua jalur.
+                $query->when(
+                    $isWakilDekanPenelitian,
+                    fn ($sub) => $sub->where('pengesah_role', 'Wakil Dekan Penelitian'),
+                    fn ($sub) => $sub->whereIn('pengesah_role', ['Wakil Dekan 3', 'Wakil Dekan Penelitian'])
+                );
+            })
             ->orderByDesc('updated_at')
             ->paginate($validated['per_page'] ?? 20)
-            ->through(fn (Proposal $proposal): array => [
-                'id' => $proposal->id,
-                'ketua' => $proposal->user?->name,
-                'judul' => $proposal->identitas?->judul,
-                'kategori' => $proposal->kategori,
-                'skema' => $proposal->skemaRef?->nama ?? $proposal->skema_label,
-                'jalur_pengesahan' => $proposal->pengesahan?->jalur_pengesahan,
-                'status_pengesahan' => $proposal->pengesahan?->status_pengesahan,
-                'penanda_tangan' => [
-                    'nama' => $proposal->pengesahan?->nama_menyetujui,
-                    'nip' => $proposal->pengesahan?->nip_menyetujui,
-                    'jabatan' => $proposal->pengesahan?->jabatan_menyetujui,
-                ],
-            ]);
+            ->through(function (Proposal $proposal) use ($penandaTangan): array {
+                $jalur = $proposal->kategori === 'Penelitian' ? 'Penelitian' : 'Pengabdian';
+                $signer = $penandaTangan[$jalur];
+
+                return [
+                    'id' => $proposal->id,
+                    'ketua' => $proposal->user?->name,
+                    'judul' => $proposal->identitas?->judul,
+                    'kategori' => $proposal->kategori,
+                    'skema' => $proposal->skemaRef?->nama ?? $proposal->skema_label,
+                    'jalur_pengesahan' => $proposal->pengesahan?->jalur_pengesahan,
+                    'status_pengesahan' => $proposal->pengesahan?->status_pengesahan,
+                    'penanda_tangan' => [
+                        'nama' => $signer?->name,
+                        'nip' => $signer?->nidn,
+                        'jabatan' => $signer?->role,
+                    ],
+                ];
+            });
 
         return response()->json($proposals);
     }

@@ -115,10 +115,14 @@
                                                     </p>
                                                     <div class="small">
                                                         <span class="fw-semibold">Penanda tangan lembar pengesahan:</span>
-                                                        {{ $detailProposal->pengesahan->jabatan_menyetujui ?? 'Pejabat pengesah' }}
-                                                        {{ $detailProposal->pengesahan->nama_menyetujui ?? '-' }}
-                                                        @if ($detailProposal->pengesahan->nip_menyetujui)
-                                                            <span class="text-muted">(NIP {{ $detailProposal->pengesahan->nip_menyetujui }})</span>
+                                                        @if ($penandaTangan)
+                                                            {{ $penandaTangan->role }}
+                                                            {{ $penandaTangan->name }}
+                                                            @if ($penandaTangan->nidn)
+                                                                <span class="text-muted">(NIP {{ $penandaTangan->nidn }})</span>
+                                                            @endif
+                                                        @else
+                                                            <span class="text-muted">Belum ada akun Wakil Dekan aktif untuk jalur ini.</span>
                                                         @endif
                                                     </div>
                                                 @elseif ($detailProposal->status_keputusan === 'Tidak Didanai')

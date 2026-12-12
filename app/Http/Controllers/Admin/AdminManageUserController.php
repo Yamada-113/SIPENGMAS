@@ -44,6 +44,7 @@ class AdminManageUserController extends Controller
             'prodi' => $request->prodi,
             'username' => $request->username,
             'role' => $request->role,
+            'jalur' => $request->role === 'Wakil Dekan Penelitian' ? 'Penelitian' : null,
             'password' => Hash::make($request->password),
         ]);
         return redirect()->back()->with('success', 'Akun berhasil ditambahkan!');
