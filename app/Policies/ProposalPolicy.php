@@ -28,10 +28,30 @@ class ProposalPolicy
     }
 
     /**
-     * Hanya pemilik proposal yang boleh mengunggah laporan kemajuan.
+     * Pemilik atau anggota dosen/mahasiswa proposal boleh mengelola laporan kemajuan.
      */
     public function uploadProgressReport(User $user, Proposal $proposal): bool
     {
-        return $proposal->user_id === $user->id;
+        if ($proposal->user_id === $user->id) {
+            return true;
+        }
+
+        $nidn = trim((string) $user->nidn);
+        if ($nidn !== '' && $proposal->anggotaDosen()
+            ->where('nidn', $nidn)
+            ->where('is_approved_dosen', 1)
+            ->exists()) {
+            return true;
+        }
+
+        $username = trim((string) $user->username);
+        return $username !== '' && $proposal->anggotaMahasiswa()
+            ->where('npm', $username)
+            ->exists();
+    }
+
+    public function downloadProgressReport(User $user, Proposal $proposal): bool
+    {
+        return $this->uploadProgressReport($user, $proposal);
     }
 }

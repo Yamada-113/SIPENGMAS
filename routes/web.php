@@ -275,6 +275,8 @@ Route::middleware('auth')->group(function () {
             ->name('proposal.documents.destroy');
         Route::post('/proposal/{proposal}/progress-reports', [DosenProgressReportController::class, 'store'])
             ->name('proposal.progress_reports.store');
+        Route::get('/proposal/{proposal}/progress-reports/{report}/file', [DosenProgressReportController::class, 'download'])
+            ->name('proposal.progress_reports.download');
 
         // Konfirmasi Anggota
         Route::controller(DosenKonfirmasiAnggotaController::class)->group(function () {

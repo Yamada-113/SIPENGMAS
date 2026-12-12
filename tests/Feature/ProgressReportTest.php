@@ -145,6 +145,56 @@ class ProgressReportTest extends TestCase
         $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
+    public function test_approved_dosen_member_can_upload_and_download_a_progress_report(): void
+    {
+        Storage::fake('local');
+        [$owner, $proposal] = $this->createProposal();
+        $proposal->anggotaDosen()->create([
+            'nidn' => '1234567890',
+            'nama' => 'Anggota Dosen',
+            'fakultas' => 'Teknologi Informasi',
+            'prodi' => 'Teknik Informatika',
+            'peran' => 'Anggota',
+            'is_approved_dosen' => 1,
+        ]);
+        $member = $this->createUser('Dosen Pengusul');
+        $member->update(['nidn' => '1234567890']);
+
+        $this->actingAs($member)
+            ->post(route('dosen.proposal.progress_reports.store', $proposal), [
+                'file_laporan' => $this->pdfFile('laporan-anggota.pdf'),
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $report = $proposal->progressReports()->firstOrFail();
+
+        $this->actingAs($member)
+            ->get(route('dosen.proposal.progress_reports.download', [$proposal, $report]))
+            ->assertOk();
+    }
+
+    public function test_unrelated_user_cannot_download_a_progress_report(): void
+    {
+        Storage::fake('local');
+        [$owner, $proposal] = $this->createProposal();
+
+        $this->actingAs($owner)
+            ->post(route('dosen.proposal.progress_reports.store', $proposal), [
+                'file_laporan' => $this->pdfFile('laporan-kemajuan.pdf'),
+            ])
+            ->assertRedirect();
+
+        $report = $proposal->progressReports()->firstOrFail();
+        $otherUser = $this->createUser('Dosen Pengusul');
+
+        $this->actingAs($otherUser)
+            ->get(route('dosen.proposal.progress_reports.download', [$proposal, $report]))
+            ->assertForbidden();
+
+        $this->assertSame($owner->id, $report->uploaded_by);
+    }
+
     public function test_guest_cannot_upload_a_progress_report(): void
     {
         Storage::fake('local');

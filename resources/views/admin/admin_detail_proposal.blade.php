@@ -145,7 +145,7 @@
                     </div>
                 </section>
 
-                @if ($detailProposal->status_progress === 4 && $detailProposal->status_keputusan === 'Didanai')
+                @if ($detailProposal->status_keputusan === 'Didanai')
                     <section class="card shadow-sm border-0 mb-4">
                         <div class="card-header bg-white border-bottom py-3">
                             <h6 class="fw-bold text-primary mb-0">

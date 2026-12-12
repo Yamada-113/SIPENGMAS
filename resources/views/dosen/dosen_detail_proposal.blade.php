@@ -6,6 +6,16 @@
     @php
         // Cek apakah user yang login adalah ketua pengusul
         $isPengusul = Auth::id() == $detailProposal->user_id;
+        $isAnggotaDosen = $detailProposal->anggotaDosen
+            ->contains(fn ($anggota) => (string) $anggota->nidn === (string) Auth::user()->nidn
+                && (int) $anggota->is_approved_dosen === 1);
+        $isAnggotaMahasiswa = $detailProposal->anggotaMahasiswa
+            ->contains('npm', Auth::user()->username);
+        $canManageProgressReports = $isPengusul || $isAnggotaDosen || $isAnggotaMahasiswa;
+        $canUploadProgressReport = $canManageProgressReports
+            && $detailProposal->status_progress === 4
+            && $detailProposal->status_keputusan === 'Didanai'
+            && $detailProposal->contract;
         $documentAttachments = $lampiran->where('kategori', 'dokumen');
         $documentCount = $documentAttachments->count();
         $remainingDocumentSlots = max(0, 3 - $documentCount);
@@ -343,7 +353,59 @@
                     </div>
                 </div>
 
-                {{-- 3. DOKUMEN LAMPIRAN --}}
+                {{-- 3. LAPORAN KEMAJUAN KEGIATAN --}}
+                @if ($canManageProgressReports)
+                    <div class="card shadow-sm border-0 mb-4">
+                        <div class="card-header bg-white border-bottom py-3">
+                            <h6 class="fw-bold text-primary mb-0">
+                                <i class="bi bi-file-earmark-bar-graph me-2"></i>Laporan Kemajuan
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            @forelse ($detailProposal->progressReports as $report)
+                                <div class="d-flex justify-content-between align-items-center gap-2 border rounded p-2 mb-2">
+                                    <div class="text-break">
+                                        <div class="fw-semibold small">{{ $report->original_name }}</div>
+                                        <small class="text-muted">
+                                            {{ number_format($report->file_size / 1048576, 2, ',', '.') }} MB |
+                                            {{ $report->created_at->format('d-m-Y H:i') }}
+                                        </small>
+                                    </div>
+                                    <a href="{{ route('dosen.proposal.progress_reports.download', [$detailProposal, $report]) }}"
+                                        class="btn btn-sm btn-outline-primary flex-shrink-0">
+                                        <i class="bi bi-download me-1"></i>Unduh
+                                    </a>
+                                </div>
+                            @empty
+                                <p class="text-muted small mb-3">Belum ada laporan kemajuan.</p>
+                            @endforelse
+
+                            @if ($canUploadProgressReport)
+                                <form action="{{ route('dosen.proposal.progress_reports.store', $detailProposal) }}"
+                                    method="POST" enctype="multipart/form-data" class="mt-3">
+                                    @csrf
+                                    <label for="file_laporan" class="form-label fw-semibold">Unggah Laporan Kemajuan PDF</label>
+                                    <input type="file" id="file_laporan" name="file_laporan"
+                                        class="form-control @error('file_laporan') is-invalid @enderror"
+                                        accept="application/pdf,.pdf" required>
+                                    @error('file_laporan')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                    <div class="form-text">PDF, maksimal 10 MB.</div>
+                                    <button type="submit" class="btn btn-primary fw-bold w-100 mt-3">
+                                        <i class="bi bi-upload me-1"></i>Unggah Laporan
+                                    </button>
+                                </form>
+                            @elseif ($detailProposal->status_keputusan !== 'Didanai')
+                                <div class="alert alert-secondary small mb-0">Laporan kemajuan hanya tersedia untuk kegiatan yang sudah Didanai.</div>
+                            @elseif (! $detailProposal->contract)
+                                <div class="alert alert-warning small mb-0">Dokumen kontrak belum tersedia. Unggah kontrak melalui Admin LPPM terlebih dahulu.</div>
+                            @endif
+                        </div>
+                    </div>
+                @endif
+
+                {{-- 4. DOKUMEN LAMPIRAN --}}
                 <div class="card shadow-sm border-0 mb-4">
                     <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
                         <h6 class="fw-bold text-primary mb-0"><i class="bi bi-paperclip me-2"></i>Dokumen Lampiran</h6>

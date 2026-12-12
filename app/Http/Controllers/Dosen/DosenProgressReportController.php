@@ -8,6 +8,7 @@ use App\Support\PdfSignature;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class DosenProgressReportController extends Controller
@@ -78,6 +79,19 @@ class DosenProgressReportController extends Controller
         }
 
         return back()->with('success', 'Laporan kemajuan berhasil diunggah.');
+    }
+
+    public function download(Request $request, Proposal $proposal, int $report): StreamedResponse
+    {
+        abort_unless($request->user()->can('downloadProgressReport', $proposal), 403);
+
+        $progressReport = $proposal->progressReports()->findOrFail($report);
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($progressReport->file_path), 404);
+
+        return $disk->download($progressReport->file_path, $progressReport->original_name, [
+            'Content-Type' => 'application/pdf',
+        ]);
     }
 
     /**

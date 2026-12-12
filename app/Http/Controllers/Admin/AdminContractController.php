@@ -15,7 +15,7 @@ class AdminContractController extends Controller
 {
     public function store(Request $request, Proposal $proposal)
     {
-        if ($proposal->status_progress !== 4 || $proposal->status_keputusan !== 'Didanai') {
+        if ($proposal->status_keputusan !== 'Didanai') {
             throw ValidationException::withMessages([
                 'contract_file' => 'Dokumen kontrak hanya dapat diunggah pada proposal berstatus Didanai.',
             ]);

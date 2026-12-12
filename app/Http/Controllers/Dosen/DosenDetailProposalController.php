@@ -22,7 +22,9 @@ class DosenDetailProposalController extends Controller
             'anggotaDosen',
             'anggotaMahasiswa',
             'verificationChecklist',
-            'pengesahan'
+            'pengesahan',
+            'contract',
+            'progressReports' => fn ($query) => $query->latest(),
         ])->where('id', $id)->first();
 
         if (!$detailProposal) {
