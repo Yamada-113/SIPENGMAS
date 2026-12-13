@@ -12,8 +12,10 @@ return new class extends Migration
     public function up()
     {
         Schema::table('skemas', function (Blueprint $table) {
-            // Drop the old 'jenis' enum column
-            $table->dropColumn('jenis'); 
+            // Drop the old 'jenis' enum column if exists
+            if (Schema::hasColumn('skemas', 'jenis')) {
+                $table->dropColumn('jenis');
+            }
             
             // Add new Foreign Key
             $table->foreignId('skala_id')->constrained('skalas')->onDelete('cascade');

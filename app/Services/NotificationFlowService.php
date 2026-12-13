@@ -240,8 +240,8 @@ class NotificationFlowService
         // 1. Notif ke TIM DOSEN (Info Final)
         $teamUsers = self::getTeamUsers($proposal);
         Notification::send($teamUsers, new NotifProposal([
-            'title' => 'Proposal Disetujui (Selesai)',
-            'pesan' => 'Selamat! Proposal "' . Str::limit($proposal->identitas->judul, 30) . '" telah disetujui Wakil Rektor 3.',
+            'title' => 'Lolos Validasi Akhir',
+            'pesan' => 'Proposal "' . Str::limit($proposal->identitas?->judul ?? 'Proposal', 30) . '" telah lolos validasi Wakil Rektor 3. Menunggu penetapan status akhir oleh Admin.',
             'proposal_id' => $proposal->id,
             'url'   => route('dosen.detail_proposal', $proposal->id), // URL DOSEN
             'icon'  => 'fas fa-trophy'
@@ -277,7 +277,47 @@ class NotificationFlowService
     }
 
     // =========================================================================
-    // 7. REMINDER DEKAN
+    // 7. SAAT HASIL VERIFIKASI ADMINISTRASI BERUBAH
+    // =========================================================================
+    public static function administrationVerified($proposal, string $hasil, ?string $previousHasil = null): bool
+    {
+        if ($previousHasil === $hasil) {
+            return false;
+        }
+
+        $statusLabel = $hasil === 'lulus' ? 'Lulus' : 'Tidak Lulus (Revisi)';
+        $teamUsers = self::getTeamUsers($proposal);
+
+        Notification::send($teamUsers, new NotifProposal([
+            'title' => 'Verifikasi Administrasi: ' . $statusLabel,
+            'pesan' => 'Status verifikasi administrasi proposal "' . Str::limit($proposal->identitas?->judul ?? 'Proposal', 40) . '" berubah menjadi ' . $statusLabel . '.',
+            'proposal_id' => $proposal->id,
+            'url'   => route('dosen.detail_proposal', $proposal->id),
+            'icon'  => $hasil === 'lulus' ? 'fas fa-check-circle' : 'fas fa-edit'
+        ]));
+
+        return true;
+    }
+
+    // =========================================================================
+    // 8. SAAT ADMIN MENETAPKAN KEPUTUSAN AKHIR (DIDANAI / TIDAK DIDANAI)
+    // =========================================================================
+    public static function finalDecision($proposal): void
+    {
+        $statusLabel = $proposal->status_keputusan === 'Didanai' ? 'Didanai' : 'Tidak Didanai';
+        $teamUsers = self::getTeamUsers($proposal);
+
+        Notification::send($teamUsers, new NotifProposal([
+            'title' => 'Penetapan Status: ' . $statusLabel,
+            'pesan' => 'Status akhir proposal "' . Str::limit($proposal->identitas?->judul ?? 'Proposal', 40) . '" ditetapkan: ' . $statusLabel . '.',
+            'proposal_id' => $proposal->id,
+            'url'   => route('dosen.detail_proposal', $proposal->id),
+            'icon'  => $statusLabel === 'Didanai' ? 'fas fa-trophy' : 'fas fa-times-circle'
+        ]));
+    }
+
+    // =========================================================================
+    // 9. REMINDER DEKAN
     // =========================================================================
     public static function remindDekanToUploadSignature()
     {

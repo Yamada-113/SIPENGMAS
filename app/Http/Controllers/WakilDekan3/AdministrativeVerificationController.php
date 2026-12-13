@@ -5,6 +5,7 @@ namespace App\Http\Controllers\WakilDekan3;
 use App\Http\Controllers\Controller;
 use App\Models\Proposal;
 use App\Models\VerificationChecklist;
+use App\Services\NotificationFlowService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -112,6 +113,8 @@ class AdministrativeVerificationController extends Controller
             ]);
         }
 
+        $previousHasil = $proposal->verificationChecklist?->hasil;
+
         $verification = DB::transaction(function () use ($request, $proposal, $validated): VerificationChecklist {
             $lockedProposal = Proposal::query()->lockForUpdate()->findOrFail($proposal->id);
             $this->ensureAwaitingVerification($lockedProposal);
@@ -126,6 +129,8 @@ class AdministrativeVerificationController extends Controller
                 ]
             );
         });
+
+        NotificationFlowService::administrationVerified($proposal, $verification->hasil, $previousHasil);
 
         return response()->json([
             'message' => 'Hasil pemeriksaan administrasi berhasil disimpan.',

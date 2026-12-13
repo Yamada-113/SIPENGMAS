@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\SkemaController as ApiSkemaController;
 // --- ADMIN ---
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminManageUserController;
+use App\Http\Controllers\Admin\AdminOutputRecapController;
 use App\Http\Controllers\Admin\AdminRekapitulasiProposalController;
 use App\Http\Controllers\Admin\AdminListStatistikController;
 use App\Http\Controllers\Admin\AdminUploadPanduanController;
@@ -38,12 +39,23 @@ use App\Http\Controllers\Dosen\DosenPengajuanProposalController;
 use App\Http\Controllers\Dosen\DosenLampiranProposalController;
 use App\Http\Controllers\Dosen\DosenProposalDocumentController;
 use App\Http\Controllers\Dosen\DosenProgressReportController;
+use App\Http\Controllers\Dosen\DosenAssignmentLetterController;
+use App\Http\Controllers\Dosen\DosenActivityDocumentController;
+use App\Http\Controllers\Dosen\DosenJournalOutputController;
+use App\Http\Controllers\Dosen\DosenManuscriptOutputController;
+use App\Http\Controllers\Dosen\DosenPatentOutputController;
+use App\Http\Controllers\Dosen\DosenActivityVideoController;
+use App\Http\Controllers\Dosen\DosenMediaLinkController;
 use App\Http\Controllers\Dosen\DosenCekAnggotaProposal;
 use App\Http\Controllers\Dosen\DosenKonfirmasiAnggotaController;
 use App\Http\Controllers\Dosen\DosenListStatistikController;
 use App\Http\Controllers\Dosen\DosenDaftarSeluruhProposalController;
 use App\Http\Controllers\Api\AnnouncementController;
+use App\Http\Controllers\Api\EvaluationChecklistController;
 use App\Http\Controllers\Api\FundedProposalController;
+use App\Http\Controllers\Api\ProgressReportRecapController;
+use App\Http\Controllers\Api\ProposalDetailController;
+use App\Http\Controllers\Api\SelectionApplicantController;
 
 // --- WAKIL DEKAN 3 ---
 use App\Http\Controllers\WakilDekan3\WakilDekan3DashboardController;
@@ -81,6 +93,8 @@ Route::get('/proposal/{proposal}/file', [ProposalFileController::class, 'show'])
     ->name('proposal.file.show');
 Route::get('/proposal/{proposal}/lampiran/{document}/file', [ProposalFileController::class, 'showAttachment'])
     ->name('proposal.attachment.show');
+Route::get('/proposal/{proposal}/contract/file', [ProposalFileController::class, 'showContract'])
+    ->name('proposal.contract.show');
 
 // =========================================================================
 // AUTHENTICATED ROUTES
@@ -111,10 +125,25 @@ Route::middleware('auth')->group(function () {
     Route::get('/api/penanggung-jawab/proposals', [DosenDaftarSeluruhProposalController::class, 'index'])
         ->middleware('role:Dosen Penanggung Jawab')
         ->name('api.penanggung_jawab.proposals.index');
+    Route::get('/api/rekap-laporan-kegiatan', [ProgressReportRecapController::class, 'index'])
+        ->middleware('role:Admin,Dosen Penanggung Jawab')
+        ->name('api.rekap_laporan_kegiatan.index');
+    Route::get('/api/proposal/{proposal}/detail', [ProposalDetailController::class, 'show'])
+        ->name('api.proposal.detail.show');
+    Route::get('/api/proposal/{proposal}/contract', [ProposalDetailController::class, 'contract'])
+        ->name('api.proposal.contract.show');
+    Route::get('/api/penanggung-jawab/proposal/{proposal}/evaluation', [EvaluationChecklistController::class, 'show'])
+        ->middleware('role:Dosen Penanggung Jawab')
+        ->name('api.penanggung_jawab.evaluation.show');
+    Route::put('/api/penanggung-jawab/proposal/{proposal}/evaluation', [EvaluationChecklistController::class, 'update'])
+        ->middleware('role:Dosen Penanggung Jawab')
+        ->name('api.penanggung_jawab.evaluation.update');
     Route::get('/api/announcements', [AnnouncementController::class, 'index'])
         ->name('api.announcements.index');
     Route::get('/api/penerima-hibah', [FundedProposalController::class, 'index'])
         ->name('api.penerima_hibah.index');
+    Route::get('/api/pengusul-seleksi', [SelectionApplicantController::class, 'index'])
+        ->name('api.pengusul_seleksi.index');
     Route::view('/pengumuman/penerima-hibah', 'shared.funded_proposals')
         ->name('penerima_hibah.page');
     Route::get('/api/announcements/{announcement}', [AnnouncementController::class, 'show'])
@@ -233,6 +262,9 @@ Route::middleware('auth')->group(function () {
             Route::get('/rekapitulasi/export-excel', 'exportExcel')->name('rekap.export');
         });
 
+        Route::get('/rekapitulasi/{proposal}/output-recap', [AdminOutputRecapController::class, 'show'])
+            ->name('rekapitulasi.output_recap');
+
         Route::get('/statistik/{kategori}', [AdminListStatistikController::class, 'list'])->name('statistik.list');
         Route::post('/panduan/store', [AdminUploadPanduanController::class, 'store'])->name('panduan.store');
     });
@@ -277,6 +309,22 @@ Route::middleware('auth')->group(function () {
             ->name('proposal.progress_reports.store');
         Route::get('/proposal/{proposal}/progress-reports/{report}/file', [DosenProgressReportController::class, 'download'])
             ->name('proposal.progress_reports.download');
+        Route::post('/proposal/{proposal}/activity-documents', [DosenActivityDocumentController::class, 'store'])
+            ->name('proposal.activity_documents.store');
+        Route::put('/proposal/{proposal}/outputs/journals', [DosenJournalOutputController::class, 'update'])
+            ->name('proposal.outputs.journals.update');
+        Route::put('/proposal/{proposal}/outputs/manuscripts', [DosenManuscriptOutputController::class, 'update'])
+            ->name('proposal.outputs.manuscripts.update');
+        Route::put('/proposal/{proposal}/outputs/patents', [DosenPatentOutputController::class, 'update'])
+            ->name('proposal.outputs.patents.update');
+        Route::post('/proposal/{proposal}/assignment-letter', [DosenAssignmentLetterController::class, 'store'])
+            ->name('proposal.assignment_letter.store');
+        Route::get('/proposal/{proposal}/assignment-letter/file', [DosenAssignmentLetterController::class, 'download'])
+            ->name('proposal.assignment_letter.download');
+        Route::put('/proposal/{proposal}/video', [DosenActivityVideoController::class, 'update'])
+            ->name('proposal.video.update');
+        Route::put('/proposal/{proposal}/media-links', [DosenMediaLinkController::class, 'update'])
+            ->name('proposal.media_links.update');
 
         // Konfirmasi Anggota
         Route::controller(DosenKonfirmasiAnggotaController::class)->group(function () {

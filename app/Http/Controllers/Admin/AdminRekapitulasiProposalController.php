@@ -9,6 +9,7 @@ use App\Models\ProposalPenanggungJawabHistory;
 use App\Models\ProposalLampiran;
 use App\Models\User;
 use App\Exports\RekapProposalExport;
+use App\Services\NotificationFlowService;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -88,7 +89,7 @@ class AdminRekapitulasiProposalController extends Controller
             'catatan_keputusan.max' => 'Catatan penetapan maksimal 5000 karakter.',
         ]);
 
-        DB::transaction(function () use ($request, $id, $validated): void {
+        $proposal = DB::transaction(function () use ($request, $id, $validated): Proposal {
             $proposal = Proposal::query()->lockForUpdate()->findOrFail($id);
             $verification = $proposal->verificationChecklist()->lockForUpdate()->first();
 
@@ -145,6 +146,10 @@ class AdminRekapitulasiProposalController extends Controller
                 'keputusan_oleh' => $request->user()->id,
                 'keputusan_pada' => now(),
             ]);
+
+            NotificationFlowService::finalDecision($proposal);
+
+            return $proposal;
         });
 
         return redirect()->back()->with('success', 'Keputusan akhir proposal berhasil disimpan.');

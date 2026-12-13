@@ -24,6 +24,7 @@ class DosenDetailProposalController extends Controller
             'verificationChecklist',
             'pengesahan',
             'contract',
+            'mediaLinks',
             'progressReports' => fn ($query) => $query->latest(),
         ])->where('id', $id)->first();
 

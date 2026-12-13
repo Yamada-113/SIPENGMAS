@@ -26,6 +26,7 @@ class Proposal extends Model
         'submitted_at',
         'feedback',
         'status_keputusan',
+        'video_url',
         'catatan_keputusan',
         'keputusan_oleh',
         'keputusan_pada',
@@ -49,11 +50,59 @@ class Proposal extends Model
     }
 
     /**
+     * Surat tugas kegiatan yang diunggah pengusul.
+     */
+    public function assignmentLetter(): HasOne
+    {
+        return $this->hasOne(AssignmentLetter::class, 'proposal_id');
+    }
+
+    /**
      * Laporan kemajuan kegiatan yang diunggah pengusul.
      */
     public function progressReports(): HasMany
     {
         return $this->hasMany(ProgressReport::class, 'proposal_id');
+    }
+
+    /**
+     * Dokumentasi kegiatan Pengabdian yang diunggah pengusul.
+     */
+    public function activityDocuments(): HasMany
+    {
+        return $this->hasMany(ActivityDocument::class, 'proposal_id');
+    }
+
+    /**
+     * Kegiatan dianggap terdokumentasi jika sudah memiliki minimal satu berkas.
+     */
+    public function hasActivityDocumentation(): bool
+    {
+        return $this->activityDocuments()->exists();
+    }
+
+    /**
+     * Luaran kegiatan (jurnal, dll.) yang dicatat pengusul.
+     */
+    public function outputs(): HasMany
+    {
+        return $this->hasMany(Output::class, 'proposal_id');
+    }
+
+    /**
+     * Tautan publikasi media massa kegiatan Pengabdian.
+     */
+    public function mediaLinks(): HasMany
+    {
+        return $this->hasMany(MediaLink::class, 'proposal_id')->orderBy('id');
+    }
+
+    /**
+     * Kegiatan dianggap punya publikasi jika sudah memiliki minimal satu tautan.
+     */
+    public function hasMediaLinks(): bool
+    {
+        return $this->mediaLinks()->exists();
     }
 
     // =========================================================================
@@ -123,6 +172,14 @@ class Proposal extends Model
         return $this->hasOne(VerificationChecklist::class, 'proposal_id');
     }
 
+    /**
+     * Hasil evaluasi kegiatan oleh penanggung jawab.
+     */
+    public function evaluationChecklists(): HasMany
+    {
+        return $this->hasMany(EvaluationChecklist::class, 'proposal_id');
+    }
+
     // =========================================================================
     // ACCESSORS (VIRTUAL ATTRIBUTES)
     // =========================================================================
@@ -137,11 +194,11 @@ class Proposal extends Model
             return 0;
         }
 
-        return $this->biaya->honor_output +
-               $this->biaya->belanja_non_operasional +
+        return ((int) $this->biaya->honor_output) +
+               ((int) $this->biaya->belanja_non_operasional) +
             //    $this->biaya->bahan_habis_pakai +
-               $this->biaya->transportasi +
-               $this->biaya->lain_lain;
+               ((int) $this->biaya->transportasi) +
+               ((int) $this->biaya->lain_lain);
 
     }
 

@@ -65,10 +65,35 @@ class ProposalFileController extends Controller
         ], 'attachment');
     }
 
-    private function authorizeFileDownload(Request $request, Proposal $proposal, string $fileType): void
+    public function showContract(Request $request, Proposal $proposal): StreamedResponse
     {
+        $this->authorizeFileDownload($request, $proposal, 'contract', 'viewContract');
+
+        $contract = $proposal->contract()->firstOrFail();
+        $path = $contract->file_path;
+        abort_if(! $path, 404);
+
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($path), 404);
+
+        $filename = basename(str_replace('\\', '/', $contract->original_name ?: $path));
+        $filename = preg_replace('/[\x00-\x1F\x7F]/', '', $filename) ?: basename($path);
+
+        return $disk->response($path, $filename, [
+            'Content-Type' => 'application/pdf',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ], 'attachment');
+    }
+
+    private function authorizeFileDownload(
+        Request $request,
+        Proposal $proposal,
+        string $fileType,
+        string $ability = 'downloadFiles'
+    ): void {
         $user = $request->user();
-        if ($user && $user->can('downloadFiles', $proposal)) {
+        if ($user && $user->can($ability, $proposal)) {
             return;
         }
 
