@@ -71,6 +71,30 @@
         .footer-bottom {
             text-align: center;
         }
+
+        .notif-dropdown {
+            width: min(320px, calc(100vw - 1.5rem));
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .notif-item {
+            border-bottom: 1px solid var(--bs-border-color) !important;
+        }
+
+        .notif-item:last-child {
+            border-bottom: 0 !important;
+        }
+
+        @media (max-width: 575.98px) {
+            .notif-dropdown {
+                position: fixed;
+                top: 64px;
+                right: 0.75rem;
+                left: 0.75rem;
+                width: auto;
+            }
+        }
     </style>
     @stack('styles')
 
@@ -100,7 +124,8 @@
                     </li>
 
                     <li class="nav-item dropdown pe-3">
-                        <a class="nav-link position-relative px-2" href="#" id="navbarDropdownNotif" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <a class="nav-link position-relative px-2" href="#" id="navbarDropdownNotif" role="button"
+                            data-bs-toggle="dropdown" aria-expanded="false" aria-label="Daftar notifikasi">
                             <i class="bi bi-bell-fill fs-5"></i>
 
                             @php
@@ -114,11 +139,16 @@
                             </span>
                         </a>
 
-                        <ul id="notification-list" class="dropdown-menu dropdown-menu-end shadow border-0" aria-labelledby="navbarDropdownNotif" style="width: 320px; max-height: 400px; overflow-y: auto;">
+                        <ul id="notification-list" class="dropdown-menu dropdown-menu-end shadow border-0 notif-dropdown"
+                            aria-labelledby="navbarDropdownNotif">
                             <li class="dropdown-header fw-bold d-flex justify-content-between align-items-center bg-white sticky-top pt-2 pb-2 border-bottom">
                                 <span>Notifikasi</span>
                                 @if ($unreadCount > 0)
-                                    <a href="{{ route('mark_all_read') }}" class="text-decoration-none small text-primary" style="font-size: 0.75rem;">Tandai semua</a>
+                                    <form action="{{ route('mark_all_read') }}" method="POST" class="m-0">
+                                        @csrf
+                                        <button type="submit" class="btn btn-link p-0 text-decoration-none small text-primary"
+                                            style="font-size: 0.75rem;">Tandai semua</button>
+                                    </form>
                                 @endif
                             </li>
 
@@ -192,6 +222,9 @@
                             <li><hr class="dropdown-divider"></li>
                             <li><a class="dropdown-item {{ request()->routeIs('penerima_hibah.page') ? 'active' : '' }}"
                                     href="{{ route('penerima_hibah.page') }}">Pengumuman Penerima Hibah</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item {{ request()->routeIs('pengusul_seleksi.page') ? 'active' : '' }}"
+                                    href="{{ route('pengusul_seleksi.page') }}">Pengumuman Pengusul Seleksi</a></li>
                             <li><hr class="dropdown-divider"></li>
                             <li>
                                 <form method="POST" action="{{ route('logout') }}">
@@ -273,7 +306,7 @@
                             if (noMsg) noMsg.style.display = 'none';
 
                             const newHtml = `
-                            <li class="bg-light">
+                            <li class="bg-light notif-item border-bottom">
                                 <a href="${notification.url}?read_id=${notification.id}" class="dropdown-item d-flex align-items-start gap-2 py-2">
                                     <div class="bg-success bg-opacity-10 p-2 rounded-circle">
                                         <i class="bi bi-bell-fill text-success"></i>

@@ -105,7 +105,7 @@ Route::middleware('auth')->group(function () {
         ->name('dashboard');
 
     // --- UTILITY & PROFILE ---
-    Route::get('/mark-all-read', [NotificationController::class, 'markAllRead'])->name('mark_all_read');
+    Route::post('/mark-all-read', [NotificationController::class, 'markAllRead'])->name('mark_all_read');
     Route::get('/notification/read/{id}', [NotificationController::class, 'readAndRedirect'])->name('notification.read');
     Route::post('/profile/upload-signature-ajax', [ProfileController::class, 'uploadSignatureAjax'])
         ->name('profile.upload_signature_ajax');
@@ -146,6 +146,8 @@ Route::middleware('auth')->group(function () {
         ->name('api.pengusul_seleksi.index');
     Route::view('/pengumuman/penerima-hibah', 'shared.funded_proposals')
         ->name('penerima_hibah.page');
+    Route::view('/pengumuman/pengusul-seleksi', 'shared.selection_applicants')
+        ->name('pengusul_seleksi.page');
     Route::get('/api/announcements/{announcement}', [AnnouncementController::class, 'show'])
         ->name('api.announcements.show');
     Route::get('/api/announcements/{announcement}/attachment', [AnnouncementController::class, 'download'])

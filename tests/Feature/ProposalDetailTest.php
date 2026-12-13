@@ -225,6 +225,24 @@ class ProposalDetailTest extends TestCase
             ->assertJsonPath('kontrak.url_unduh', route('proposal.contract.show', $proposal));
     }
 
+    public function test_owner_can_see_contract_fields_on_the_proposal_detail_page(): void
+    {
+        Storage::fake('local');
+        [$owner, $proposal] = $this->createCompleteProposal();
+
+        $this->actingAs($owner)
+            ->get(route('dosen.detail_proposal', $proposal))
+            ->assertOk()
+            ->assertSee('Dokumen Kontrak')
+            ->assertSee('Nomor Kontrak')
+            ->assertSee('001/KONTRAK/2026')
+            ->assertSee('Tanggal Unggah')
+            ->assertSee('Nama Berkas')
+            ->assertSee('kontrak.pdf')
+            ->assertSee('Unduh Kontrak')
+            ->assertSee(route('proposal.contract.show', $proposal), false);
+    }
+
     public function test_authorized_users_can_view_contract_detail(): void
     {
         Storage::fake('local');

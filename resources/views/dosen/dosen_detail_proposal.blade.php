@@ -20,6 +20,18 @@
         $documentCount = $documentAttachments->count();
         $remainingDocumentSlots = max(0, 3 - $documentCount);
         $canManageSupportingDocuments = $isPengusul && $detailProposal->status_keputusan === null;
+        $canManageMediaLinks = $isPengusul
+            && $detailProposal->kategori === 'Pengabdian'
+            && $detailProposal->status_keputusan === 'Didanai';
+        $mediaLinkValues = old('links');
+        if (! is_array($mediaLinkValues)) {
+            $mediaLinkValues = $detailProposal->mediaLinks
+                ->pluck('url')
+                ->all();
+        }
+        if (count($mediaLinkValues) === 0) {
+            $mediaLinkValues = [''];
+        }
     @endphp
 
     {{-- Alert Script & SweetAlert --}}
@@ -353,6 +365,56 @@
                     </div>
                 </div>
 
+                {{-- 2. DOKUMEN KONTRAK --}}
+                @can('viewContract', $detailProposal)
+                    @if ($detailProposal->contract)
+                        <div class="card shadow-sm border-0 mb-4">
+                            <div class="card-header bg-white border-bottom py-3">
+                                <h6 class="fw-bold text-primary mb-0">
+                                    <i class="bi bi-file-earmark-text me-2"></i>Dokumen Kontrak
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <dl class="row mb-3 small">
+                                    <dt class="col-12 col-sm-5 text-muted fw-semibold mb-1">Nomor Kontrak</dt>
+                                    <dd class="col-12 col-sm-7 text-break mb-2">
+                                        {{ $detailProposal->contract->contract_number }}
+                                    </dd>
+
+                                    <dt class="col-12 col-sm-5 text-muted fw-semibold mb-1">Tanggal Unggah</dt>
+                                    <dd class="col-12 col-sm-7 mb-2">
+                                        {{ $detailProposal->contract->created_at?->translatedFormat('d M Y, H:i') ?? '-' }}
+                                    </dd>
+
+                                    <dt class="col-12 col-sm-5 text-muted fw-semibold mb-1">Nama Berkas</dt>
+                                    <dd class="col-12 col-sm-7 text-break mb-0">
+                                        {{ $detailProposal->contract->original_name ?: 'kontrak.pdf' }}
+                                    </dd>
+                                </dl>
+
+                                <a href="{{ route('proposal.contract.show', $detailProposal) }}"
+                                    class="btn btn-primary fw-bold w-100"
+                                    download>
+                                    <i class="bi bi-download me-2"></i>Unduh Kontrak
+                                </a>
+                            </div>
+                        </div>
+                    @else
+                        <div class="card shadow-sm border-0 mb-4">
+                            <div class="card-header bg-white border-bottom py-3">
+                                <h6 class="fw-bold text-primary mb-0">
+                                    <i class="bi bi-file-earmark-text me-2"></i>Dokumen Kontrak
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="alert alert-secondary small mb-0">
+                                    Dokumen kontrak belum tersedia.
+                                </div>
+                            </div>
+                        </div>
+                    @endif
+                @endcan
+
                 {{-- 3. LAPORAN KEMAJUAN KEGIATAN --}}
                 @if ($canManageProgressReports)
                     <div class="card shadow-sm border-0 mb-4">
@@ -400,6 +462,94 @@
                                 <div class="alert alert-secondary small mb-0">Laporan kemajuan hanya tersedia untuk kegiatan yang sudah Didanai.</div>
                             @elseif (! $detailProposal->contract)
                                 <div class="alert alert-warning small mb-0">Dokumen kontrak belum tersedia. Unggah kontrak melalui Admin LPPM terlebih dahulu.</div>
+                            @endif
+                        </div>
+                    </div>
+                @endif
+
+                {{-- PUBLIKASI MEDIA MASSA --}}
+                @if ($detailProposal->kategori === 'Pengabdian')
+                    <div class="card shadow-sm border-0 mb-4">
+                        <div class="card-header bg-white border-bottom py-3">
+                            <h6 class="fw-bold text-primary mb-0">
+                                <i class="bi bi-newspaper me-2"></i>Publikasi Media Massa
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            @if ($canManageMediaLinks)
+                                <form action="{{ route('dosen.proposal.media_links.update', $detailProposal) }}" method="POST">
+                                    @csrf
+                                    @method('PUT')
+
+                                    <label class="form-label fw-semibold">
+                                        Tautan Publikasi Media Massa <span class="text-danger">*</span>
+                                    </label>
+                                    <div id="media-link-list" class="d-flex flex-column gap-2">
+                                        @foreach ($mediaLinkValues as $index => $mediaLink)
+                                            <div class="input-group media-link-input">
+                                                <input type="url"
+                                                    class="form-control @error('links.' . $index) is-invalid @enderror"
+                                                    name="links[]"
+                                                    value="{{ $mediaLink }}"
+                                                    placeholder="https://..."
+                                                    pattern="https:\/\/.+"
+                                                    title="Masukkan URL https yang valid"
+                                                    {{ $index === 0 ? 'required' : '' }}>
+                                                @if ($index > 0)
+                                                    <button type="button" class="btn btn-outline-danger remove-media-link"
+                                                        title="Hapus tautan">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                @endif
+                                                @error('links.' . $index)
+                                                    <div class="invalid-feedback">{{ $message }}</div>
+                                                @enderror
+                                            </div>
+                                        @endforeach
+                                    </div>
+
+                                    <div class="form-text mb-2">
+                                        Minimal 1 tautan dan maksimal 5 tautan. Tautan harus diawali <strong>https://</strong>.
+                                    </div>
+
+                                    @error('links')
+                                        <div class="alert alert-danger py-2 small">{{ $message }}</div>
+                                    @enderror
+
+                                    <button type="button" id="add-media-link"
+                                        class="btn btn-outline-primary btn-sm mb-3"
+                                        @if (count($mediaLinkValues) >= 5) disabled @endif>
+                                        <i class="bi bi-plus-lg me-1"></i>Tambah Tautan
+                                    </button>
+                                    <button type="submit" class="btn btn-primary fw-bold w-100">
+                                        <i class="bi bi-save me-1"></i>Simpan Publikasi
+                                    </button>
+                                </form>
+
+                                @if ($detailProposal->mediaLinks->isNotEmpty())
+                                    <div class="mt-3">
+                                        <div class="fw-semibold small mb-2">Tautan tersimpan:</div>
+                                        @foreach ($detailProposal->mediaLinks as $mediaLink)
+                                            <a href="{{ $mediaLink->url }}" target="_blank" rel="noopener noreferrer"
+                                                class="d-flex align-items-center justify-content-between gap-2 btn btn-light btn-sm text-start text-break border mb-2">
+                                                <span class="text-primary text-break">{{ $mediaLink->url }}</span>
+                                                <i class="bi bi-box-arrow-up-right flex-shrink-0"></i>
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            @else
+                                @forelse ($detailProposal->mediaLinks as $mediaLink)
+                                    <a href="{{ $mediaLink->url }}" target="_blank" rel="noopener noreferrer"
+                                        class="d-flex align-items-center justify-content-between gap-2 btn btn-light btn-sm text-start text-break border mb-2">
+                                        <span class="text-primary text-break">{{ $mediaLink->url }}</span>
+                                        <i class="bi bi-box-arrow-up-right flex-shrink-0"></i>
+                                    </a>
+                                @empty
+                                    <div class="alert alert-secondary small mb-0">
+                                        Belum ada tautan publikasi media massa.
+                                    </div>
+                                @endforelse
                             @endif
                         </div>
                     </div>
@@ -535,6 +685,46 @@
             </div>
         </div>
     </div>
+
+    @if ($canManageMediaLinks)
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const list = document.getElementById('media-link-list');
+                const addButton = document.getElementById('add-media-link');
+                if (!list || !addButton) return;
+
+                const updateAddButton = () => {
+                    addButton.disabled = list.querySelectorAll('.media-link-input').length >= 5;
+                };
+
+                addButton.addEventListener('click', function () {
+                    const count = list.querySelectorAll('.media-link-input').length;
+                    if (count >= 5) return;
+
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'input-group media-link-input';
+                    wrapper.innerHTML = `
+                        <input type="url" class="form-control" name="links[]"
+                            placeholder="https://..." pattern="https:\\/\\/.+" 
+                            title="Masukkan URL https yang valid">
+                        <button type="button" class="btn btn-outline-danger remove-media-link" title="Hapus tautan">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    `;
+                    list.appendChild(wrapper);
+                    wrapper.querySelector('input').focus();
+                    updateAddButton();
+                });
+
+                list.addEventListener('click', function (event) {
+                    const removeButton = event.target.closest('.remove-media-link');
+                    if (!removeButton) return;
+                    removeButton.closest('.media-link-input').remove();
+                    updateAddButton();
+                });
+            });
+        </script>
+    @endif
 
     {{-- ========================================================== --}}
     {{-- MODAL SECTION --}}

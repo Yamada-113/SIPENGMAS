@@ -177,6 +177,51 @@ class ProposalStatusNotificationTest extends TestCase
         $this->assertNotNull($notification->refresh()->read_at);
     }
 
+    public function test_notification_bell_and_list_are_visible_for_the_proposal_owner(): void
+    {
+        $owner = $this->createUser('Dosen Pengusul');
+        $admin = $this->createUser('Admin');
+        $proposal = $this->createProposal($owner);
+        $this->addPassedVerification($proposal, $admin);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.rekapitulasi.keputusan', $proposal), [
+                'status_keputusan' => 'Didanai',
+                'catatan_keputusan' => 'Disetujui untuk didanai.',
+            ])
+            ->assertSessionHas('success');
+
+        $this->actingAs($owner)
+            ->get(route('dosen.dashboard'))
+            ->assertOk()
+            ->assertSee('navbarDropdownNotif', false)
+            ->assertSee('Daftar notifikasi')
+            ->assertSee('Penetapan Status: Didanai')
+            ->assertSee('notif-item', false)
+            ->assertSee(route('notification.read', $owner->notifications()->firstOrFail()->id), false);
+    }
+
+    public function test_owner_can_mark_all_notifications_as_read(): void
+    {
+        $owner = $this->createUser('Dosen Pengusul');
+        $proposal = $this->createProposal($owner);
+
+        $proposal->user->notify(new \App\Notifications\NotifProposal([
+            'title' => 'Status Berubah',
+            'pesan' => 'Status proposal berubah.',
+            'proposal_id' => $proposal->id,
+            'url' => route('dosen.detail_proposal', $proposal->id),
+        ]));
+
+        $this->assertSame(1, $owner->fresh()->unreadNotifications()->count());
+
+        $this->actingAs($owner)
+            ->post(route('mark_all_read'))
+            ->assertRedirect();
+
+        $this->assertSame(0, $owner->fresh()->unreadNotifications()->count());
+    }
+
     private function createProposal(User $owner, array $attributes = []): Proposal
     {
         $proposal = Proposal::create(array_merge([
