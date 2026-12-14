@@ -57,6 +57,7 @@ class AdminManageUserController extends Controller
             'name' => 'required|string|max:255',
             'username' => 'required|string|unique:users,username,' . $user->id,
             'password' => 'nullable|string|min:3',
+            'role' => 'required',
         ]);
         $data = [
             'nidn' => $request->nidn,
@@ -64,6 +65,8 @@ class AdminManageUserController extends Controller
             'fakultas' => $request->fakultas,
             'prodi' => $request->prodi,
             'username' => $request->username,
+            'role' => $request->role,
+            'jalur' => $request->role === 'Wakil Dekan Penelitian' ? 'Penelitian' : null,
         ];
         if ($request->filled('password')) {
             $data['password'] = Hash::make($request->password);

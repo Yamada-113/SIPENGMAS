@@ -467,6 +467,11 @@
                     </div>
                 @endif
 
+                @if ($detailProposal->kategori === 'Pengabdian')
+                    @include('dosen.partials.dokumentasi_kegiatan')
+                    @include('dosen.partials.video_kegiatan')
+                @endif
+
                 {{-- PUBLIKASI MEDIA MASSA --}}
                 @if ($detailProposal->kategori === 'Pengabdian')
                     <div class="card shadow-sm border-0 mb-4">
@@ -673,15 +678,7 @@
                     </div>
                 </div>
 
-                {{-- DOWNLOAD PENGESAHAN --}}
-                <div class="d-flex justify-content-end mt-1 mb-5">
-                    @php $isApprovedWR3 = $detailProposal->status_progress >= 4; @endphp
-                    <a href="{{ $isApprovedWR3 ? route('dosen.proposal.export_pdf', $detailProposal->id) : '#' }}"
-                        class="btn {{ $isApprovedWR3 ? 'btn-success' : 'btn-secondary' }} btn-lg px-3 w-100 fw-bold shadow-sm"
-                        onclick="{{ !$isApprovedWR3 ? 'event.preventDefault(); showDownloadAlert();' : '' }}">
-                        <i class="bi bi-file-earmark-pdf-fill me-2"></i>Download Lembar Pengesahan
-                    </a>
-                </div>
+                @include('dosen.partials.pratinjau_pengesahan')
             </div>
         </div>
     </div>
