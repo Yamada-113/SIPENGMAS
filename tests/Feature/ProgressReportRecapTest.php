@@ -99,6 +99,25 @@ class ProgressReportRecapTest extends TestCase
         $this->actingAs($pengusul)
             ->getJson(route('api.rekap_laporan_kegiatan.index'))
             ->assertForbidden();
+
+        $this->actingAs($pengusul)
+            ->get(route('pemantauan_laporan_kegiatan.index'))
+            ->assertForbidden();
+    }
+
+    public function test_admin_and_penanggung_jawab_can_open_the_monitoring_page(): void
+    {
+        $admin = $this->createUser('Admin', 'Admin SIPENGMAS');
+        $this->actingAs($admin)
+            ->get(route('pemantauan_laporan_kegiatan.index'))
+            ->assertOk()
+            ->assertSee('Pemantauan Pengumpulan Laporan Kegiatan')
+            ->assertSee('progress-status-filter', false);
+
+        $penanggungJawab = $this->createUser('Dosen Penanggung Jawab', 'PJ Kegiatan');
+        $this->actingAs($penanggungJawab)
+            ->get(route('pemantauan_laporan_kegiatan.index'))
+            ->assertOk();
     }
 
     public function test_other_roles_cannot_access_the_recap(): void

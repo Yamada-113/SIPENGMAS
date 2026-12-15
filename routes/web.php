@@ -128,6 +128,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/api/rekap-laporan-kegiatan', [ProgressReportRecapController::class, 'index'])
         ->middleware('role:Admin,Dosen Penanggung Jawab')
         ->name('api.rekap_laporan_kegiatan.index');
+    Route::get('/pemantauan-laporan-kegiatan', function () {
+        return view('shared.progress_report_recap');
+    })
+        ->middleware('role:Admin,Dosen Penanggung Jawab')
+        ->name('pemantauan_laporan_kegiatan.index');
     Route::get('/api/proposal/{proposal}/detail', [ProposalDetailController::class, 'show'])
         ->name('api.proposal.detail.show');
     Route::get('/api/proposal/{proposal}/contract', [ProposalDetailController::class, 'contract'])

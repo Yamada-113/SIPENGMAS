@@ -135,6 +135,7 @@ class DosenDetailProposalController extends Controller
         $hasCompleteData = filled($proposal->identitas?->judul)
             && $proposal->skemaRef
             && $proposal->biaya
+            && $proposal->total_dana > 0
             && $proposal->pengesahan
             && filled($proposal->user?->name);
 

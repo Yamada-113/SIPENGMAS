@@ -42,7 +42,8 @@ class ProposalPolicy
     public function downloadPengesahan(User $user, Proposal $proposal): bool
     {
         return $proposal->user_id === $user->id
-            || $proposal->penanggung_jawab_id === $user->id
+            || ($user->role === 'Dosen Penanggung Jawab'
+                && $proposal->penanggung_jawab_id === $user->id)
             || $user->role === 'Admin'
             || in_array($user->role, ['Wakil Dekan 3', 'Wakil Dekan Penelitian'], true);
     }
