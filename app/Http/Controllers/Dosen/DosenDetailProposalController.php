@@ -32,19 +32,9 @@ class DosenDetailProposalController extends Controller
             abort(404);
         }
 
-        $user = Auth::user();
-        $isKetua = $detailProposal->user_id == $user->id;
-        $isAnggota = $detailProposal->anggotaDosen
-            ->contains('nidn', $user->nidn);
+        // Policy yang sama dengan endpoint detail proposal (403 kalau tidak berhak)
+        abort_unless(Auth::user()->can('viewDetail', $detailProposal), 403);
 
-        if (!$isKetua && !$isAnggota) {
-            return redirect()->route('dosen.dashboard')
-            ->with('error', 'Anda tidak memiliki akses ke proposal ini.');
-        }
-        // if (!$detailProposal) {
-        //     return redirect()->back()->with('error', 'Proposal tidak ditemukan.');
-        // }
-    
         $ketua = (object) [
             'nama'  => $detailProposal->user->name ?? '-',
             'nidn'  => $detailProposal->user->nidn ?? '-',
@@ -66,13 +56,22 @@ class DosenDetailProposalController extends Controller
         $jalur = $detailProposal->kategori === 'Penelitian' ? 'Penelitian' : 'Pengabdian';
         $penandaTangan = User::wakilDekanAktif($jalur);
 
+        // Ringkasan evaluasi terbaru dari penanggung jawab
+        $evaluasi = $detailProposal->evaluationChecklists()->latest('updated_at')->first();
+        $ringkasanEvaluasi = $evaluasi ? [
+            'sesuai' => collect($evaluasi->checklist_items)->filter(fn ($nilai) => $nilai === 'sesuai')->count(),
+            'total' => count((array) config('sipengmas.evaluation_checklist_items', [])),
+            'catatan' => $evaluasi->catatan,
+        ] : null;
+
         return view('dosen.dosen_detail_proposal', compact(
             'detailProposal',
             'anggota',
             'lampiran',
             'statusUndanganSaya',
             'idUndanganSaya',
-            'penandaTangan'
+            'penandaTangan',
+            'ringkasanEvaluasi'
         ));
     }
 

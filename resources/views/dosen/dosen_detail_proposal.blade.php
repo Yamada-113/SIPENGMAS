@@ -40,13 +40,10 @@
 
    
 
-    <div class="container pb-5">
-        {{-- Header & Tombol  --}}
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <div>
-                <h4 class="fw-bold mb-1">Detail Proposal Usulan</h4>
-                <p class="text-muted mb-0">Tinjau  data proposal.</p>
-            </div>
+    <div class="container pb-5 detail-proposal">
+        <div class="mb-4">
+            <h4 class="fw-bold mb-1">Detail Proposal</h4>
+            <p class="text-muted mb-0">Semua informasi proposal dalam satu halaman.</p>
         </div>
 
         <div class="row">
@@ -78,53 +75,64 @@
                                 </div>
                             </div>
                         </div>
-                        @if ($detailProposal->status_keputusan)
-                            <div class="row mb-3">
-                                <div class="col-12">
-                                    <div class="border rounded-3 bg-light p-3">
-                                        <h6 class="fw-bold mb-3">
-                                            <i class="bi bi-clock-history me-2 text-primary" aria-hidden="true"></i>
-                                            Pelacakan Keputusan dan Pengesahan
-                                        </h6>
-
-                                        <div class="d-flex gap-3">
-                                            <div class="d-flex flex-column align-items-center">
-                                                <span class="badge rounded-circle p-2 bg-{{ $detailProposal->status_keputusan === 'Didanai' ? 'success' : 'danger' }}">
-                                                    <i class="bi bi-check-lg" aria-hidden="true"></i>
-                                                </span>
-                                                <span class="border-start flex-grow-1 my-1"></span>
-                                            </div>
-                                            <div class="pb-3">
-                                                <div class="fw-semibold">
-                                                    Keputusan akhir: {{ $detailProposal->status_keputusan }}
-                                                </div>
-                                                <small class="text-muted">
-                                                    @if ($detailProposal->keputusan_pada)
-                                                        {{ $detailProposal->keputusan_pada->format('d-m-Y H:i') }}
-                                                    @else
-                                                        Waktu keputusan belum tercatat
-                                                    @endif
-                                                </small>
-                                                @if ($detailProposal->catatan_keputusan)
-                                                    <p class="small mb-0 mt-1">
-                                                        <span class="fw-semibold">Catatan Penetapan:</span>
-                                                        {{ $detailProposal->catatan_keputusan }}
-                                                    </p>
-                                                @endif
-                                            </div>
-                                        </div>
-
-                                        <div class="d-flex gap-3">
-                                            <div>
-                                                <span class="badge rounded-circle p-2 bg-{{ $detailProposal->status_keputusan === 'Didanai' ? 'success' : 'secondary' }}">
-                                                    @if ($detailProposal->status_keputusan === 'Didanai')
-                                                        <i class="bi bi-pen-fill" aria-hidden="true"></i>
-                                                    @else
-                                                        <i class="bi bi-dash-lg" aria-hidden="true"></i>
-                                                    @endif
-                                                </span>
-                                            </div>
-                                            <div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="small text-muted fw-bold">Skema Pengabdian</label>
+                                <p class="mb-0 fw-semibold text-primary">
+                                    {{ $detailProposal->skemaRef->nama ?? 'Skema Tidak Ditemukan' }}
+                                </p>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="small text-muted fw-bold">Jenis Kegiatan</label>
+                                <p class="mb-0">{{ $detailProposal->identitas->jenis_kegiatan_nama ?? '-' }}</p>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="small text-muted fw-bold">Tahun Pelaksanaan</label>
+                                <p class="mb-0">{{ $detailProposal->tahun_pelaksanaan }}
+                                    <span class="text-muted">({{ $detailProposal->identitas->periode_kegiatan ?? 1 }} Tahun)</span>
+                                </p>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="small text-muted fw-bold">Bidang Fokus</label>
+                            <p class="mb-0 text-dark">{{ $detailProposal->identitas->bidang_fokus ?? '-' }}</p>
+                        </div>
+                    </div>
+                </div>
+                @if ($detailProposal->status_keputusan)
+                    @php
+                        $didanai = $detailProposal->status_keputusan === 'Didanai';
+                    @endphp
+                    <div class="card shadow-sm border-0 mb-4">
+                        <div class="card-header bg-white border-bottom py-3">
+                            <h6 class="fw-bold text-primary mb-0"><i class="bi bi-clock-history me-2"></i>Pelacakan Keputusan dan Pengesahan</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex gap-3 mb-3">
+                                <i class="bi bi-check-circle-fill text-success"></i>
+                                <div><div class="fw-semibold small">Usulan diajukan</div><small class="text-muted">Proposal diterima untuk diperiksa.</small></div>
+                            </div>
+                            <div class="d-flex gap-3 mb-3">
+                                <i class="bi bi-check-circle-fill text-success"></i>
+                                <div><div class="fw-semibold small">Verifikasi administrasi</div><small class="text-muted">Pemeriksaan kelengkapan administrasi selesai.</small></div>
+                            </div>
+                            <div class="d-flex gap-3 mb-3">
+                                <i class="bi {{ $didanai ? 'bi-check-circle-fill text-success' : 'bi-x-circle-fill text-danger' }}"></i>
+                                <div class="min-w-0">
+                                    <div class="fw-semibold small">Keputusan pendanaan</div>
+                                    <small class="text-muted d-block">Proposal ditetapkan sebagai {{ $detailProposal->status_keputusan }}.</small>
+                                    <small class="text-muted d-block">{{ $detailProposal->keputusan_pada?->format('d-m-Y H:i') ?? 'Waktu keputusan belum tercatat' }}</small>
+                                    @if ($detailProposal->catatan_keputusan)
+                                        <small class="d-block"><span class="fw-semibold">Catatan Penetapan:</span> {{ $detailProposal->catatan_keputusan }}</small>
+                                    @endif
+                                </div>
+                            </div>
+                            <div class="d-flex gap-3">
+                                <i class="bi {{ $didanai && $detailProposal->pengesahan ? 'bi-check-circle-fill text-success' : 'bi-dash-circle text-secondary' }}"></i>
+                                <div class="min-w-0">
+                                    <div class="fw-semibold small">Pengesahan proposal</div>
                                                 @if ($detailProposal->status_keputusan === 'Didanai' && $detailProposal->pengesahan?->status_pengesahan === 'menunggu_pengesahan')
                                                     <div class="fw-semibold">
                                                         Status Pengesahan: Dialihkan ke antrean pengesahan {{ $detailProposal->pengesahan->pengesah_role }}
@@ -154,38 +162,11 @@
                                                     <div class="fw-semibold">Pengalihan pengesahan belum tercatat</div>
                                                     <small class="text-muted">Informasi pengesahan belum tersedia.</small>
                                                 @endif
-                                            </div>
-                                        </div>
-                                    </div>
                                 </div>
                             </div>
-                        @endif
-                        <div class="row mb-3">
-                            <div class="col-md-6">
-                                <label class="small text-muted fw-bold">Skema Pengabdian</label>
-                                <p class="mb-0 fw-semibold text-primary">
-                                    {{ $detailProposal->skemaRef->nama ?? 'Skema Tidak Ditemukan' }}
-                                </p>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="small text-muted fw-bold">Jenis Kegiatan</label>
-                                <p class="mb-0">{{ $detailProposal->identitas->jenis_kegiatan_nama ?? '-' }}</p>
-                            </div>
-                        </div>
-                        <div class="row mb-3">
-                            <div class="col-md-6">
-                                <label class="small text-muted fw-bold">Tahun Pelaksanaan</label>
-                                <p class="mb-0">{{ $detailProposal->tahun_pelaksanaan }}
-                                    <span class="text-muted">({{ $detailProposal->identitas->periode_kegiatan ?? 1 }} Tahun)</span>
-                                </p>
-                            </div>
-                        </div>
-                        <div class="mb-3">
-                            <label class="small text-muted fw-bold">Bidang Fokus</label>
-                            <p class="mb-0 text-dark">{{ $detailProposal->identitas->bidang_fokus ?? '-' }}</p>
                         </div>
                     </div>
-                </div>
+                @endif
 
                 {{-- 2. ABSTRAK & MITRA --}}
                 <div class="card shadow-sm border-0 mb-4">
@@ -263,6 +244,158 @@
                         </table>
                     </div>
                 </div>
+                {{-- EVALUASI KEGIATAN: tampil setelah controller mengirim $ringkasanEvaluasi --}}
+                @isset($ringkasanEvaluasi)
+                    <div class="card shadow-sm border-0 mb-4">
+                        <div class="card-header bg-white border-bottom py-3">
+                            <h6 class="fw-bold text-primary mb-0"><i class="bi bi-list-check me-2"></i>Evaluasi Kegiatan</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+                                <span class="fw-bold">{{ $ringkasanEvaluasi['sesuai'] }} dari {{ $ringkasanEvaluasi['total'] }} butir sesuai</span>
+                                @if ($ringkasanEvaluasi['sesuai'] < $ringkasanEvaluasi['total'])
+                                    <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">Perlu tindak lanjut</span>
+                                @endif
+                            </div>
+                            <div class="border rounded bg-light p-2 small">
+                                <div class="fw-semibold">Catatan evaluator</div>
+                                {{ $ringkasanEvaluasi['catatan'] ?: '-' }}
+                            </div>
+                        </div>
+                    </div>
+                @endisset
+
+                {{-- 3. LAPORAN KEMAJUAN KEGIATAN --}}
+                @if ($canManageProgressReports)
+                    <div class="card shadow-sm border-0 mb-4">
+                        <div class="card-header bg-white border-bottom py-3">
+                            <h6 class="fw-bold text-primary mb-0">
+                                <i class="bi bi-file-earmark-bar-graph me-2"></i>Laporan Kemajuan
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            @forelse ($detailProposal->progressReports as $report)
+                                <div class="d-flex justify-content-between align-items-center gap-2 border rounded p-2 mb-2">
+                                    <div class="text-break">
+                                        <div class="fw-semibold small">{{ $report->original_name }}</div>
+                                        <small class="text-muted">
+                                            {{ number_format($report->file_size / 1048576, 2, ',', '.') }} MB |
+                                            {{ $report->created_at->format('d-m-Y H:i') }}
+                                        </small>
+                                    </div>
+                                    <a href="{{ route('dosen.proposal.progress_reports.download', [$detailProposal, $report]) }}"
+                                        class="btn btn-sm btn-outline-primary flex-shrink-0">
+                                        <i class="bi bi-download me-1"></i>Unduh
+                                    </a>
+                                </div>
+                            @empty
+                                <p class="text-muted small mb-3">Belum ada laporan kemajuan.</p>
+                            @endforelse
+
+                            @if ($canUploadProgressReport)
+                                <form action="{{ route('dosen.proposal.progress_reports.store', $detailProposal) }}"
+                                    method="POST" enctype="multipart/form-data" class="mt-3">
+                                    @csrf
+                                    <label for="file_laporan" class="form-label fw-semibold">Unggah Laporan Kemajuan PDF</label>
+                                    <input type="file" id="file_laporan" name="file_laporan"
+                                        class="form-control @error('file_laporan') is-invalid @enderror"
+                                        accept="application/pdf,.pdf" required>
+                                    @error('file_laporan')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                    <div class="form-text">PDF, maksimal 10 MB.</div>
+                                    <button type="submit" class="btn btn-primary fw-bold w-100 mt-3">
+                                        <i class="bi bi-upload me-1"></i>Unggah Laporan
+                                    </button>
+                                </form>
+                            @elseif ($detailProposal->status_keputusan !== 'Didanai')
+                                <div class="alert alert-secondary small mb-0">Laporan kemajuan hanya tersedia untuk kegiatan yang sudah Didanai.</div>
+                            @elseif (! $detailProposal->contract)
+                                <div class="alert alert-warning small mb-0">Dokumen kontrak belum tersedia. Unggah kontrak melalui Admin LPPM terlebih dahulu.</div>
+                            @endif
+                        </div>
+                    </div>
+                @endif
+
+                @include('dosen.partials.luaran_jurnal')
+
+                {{-- 4. LUARAN KEGIATAN --}}
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white border-bottom py-3">
+                        <h6 class="fw-bold text-primary mb-0"><i class="bi bi-archive me-2"></i>Luaran Kegiatan</h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small mb-2">Daftar luaran yang telah diunggah:</p>
+
+                        @php
+                            $jmlArtikel = $lampiran->where('kategori', 'artikel')->count();
+                            $jmlSertifikat = $lampiran->where('kategori', 'sertifikat')->count();
+                            $jmlHKI = $lampiran->where('kategori', 'hki')->count();
+                        @endphp
+
+                        <div class="d-flex flex-column gap-2">
+                            
+                            {{-- ITEM 1: ARTIKEL ILMIAH --}}
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-outline-success border text-start d-flex justify-content-between align-items-center hover-shadow flex-grow-1"
+                                    data-bs-toggle="modal" data-bs-target="#modalListArtikel">
+                                    <span class="fw-semibold text-dark"><i class="bi bi-journal-text text-danger me-2"></i> Artikel Ilmiah</span>
+                                    <div class="d-flex align-items-center">
+                                        @if ($jmlArtikel > 0)
+                                            <span class="badge bg-success text-white rounded-pill me-2">{{ $jmlArtikel }}</span>
+                                        @endif
+                                        <i class="bi bi-chevron-right text-muted"></i>
+                                    </div>
+                                </button>
+                                {{-- Tombol Upload Khusus Pengusul --}}
+                                @if($isPengusul)
+                                    <button class="btn btn-success text-white" data-bs-toggle="modal" data-bs-target="#modalUploadArtikel" title="Upload Artikel">
+                                        <i class="bi bi-plus-lg"></i>
+                                    </button>
+                                @endif
+                            </div>
+
+                            {{-- ITEM 2: SERTIFIKAT --}}
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-outline-success border text-start d-flex justify-content-between align-items-center hover-shadow flex-grow-1"
+                                    data-bs-toggle="modal" data-bs-target="#modalListBuku">
+                                    <span class="fw-semibold text-dark"><i class="bi bi-book text-success me-2"></i> Sertifikat Seminar</span>
+                                    <div class="d-flex align-items-center">
+                                        @if ($jmlSertifikat > 0)
+                                            <span class="badge bg-success text-white rounded-pill me-2">{{ $jmlSertifikat }}</span>
+                                        @endif
+                                        <i class="bi bi-chevron-right text-muted"></i>
+                                    </div>
+                                </button>
+                                @if($isPengusul)
+                                    <button class="btn btn-success text-white" data-bs-toggle="modal" data-bs-target="#modalUploadSertifikat" title="Upload Sertifikat">
+                                        <i class="bi bi-plus-lg"></i>
+                                    </button>
+                                @endif
+                            </div>
+
+                            {{-- ITEM 3: HKI --}}
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-outline-success border text-start d-flex justify-content-between align-items-center hover-shadow flex-grow-1"
+                                    data-bs-toggle="modal" data-bs-target="#modalListHKI">
+                                    <span class="fw-semibold text-dark"><i class="bi bi-award text-warning me-2"></i> HKI</span>
+                                    <div class="d-flex align-items-center">
+                                        @if ($jmlHKI > 0)
+                                            <span class="badge bg-success text-white rounded-pill me-2">{{ $jmlHKI }}</span>
+                                        @endif
+                                        <i class="bi bi-chevron-right text-muted"></i>
+                                    </div>
+                                </button>
+                                @if($isPengusul)
+                                    <button class="btn btn-success text-white" data-bs-toggle="modal" data-bs-target="#modalUploadHKI" title="Upload HKI">
+                                        <i class="bi bi-plus-lg"></i>
+                                    </button>
+                                @endif
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
             </div>
 
             {{-- KOLOM KANAN --}}
@@ -337,14 +470,13 @@
                     </div>
                 </div>
 
-                {{-- 2. FILE PROPOSAL --}}
+                {{-- 2. BERKAS --}}
                 <div class="card shadow-sm border-0 mb-4">
                     <div class="card-header bg-white border-bottom py-3">
-                        <h6 class="fw-bold text-primary mb-0">
-                            <i class="bi bi-file-earmark-pdf me-2"></i>Dokumen Proposal
-                        </h6>
+                        <h6 class="fw-bold text-primary mb-0"><i class="bi bi-folder me-2"></i>Berkas</h6>
                     </div>
                     <div class="card-body">
+                        <div class="text-primary fw-semibold small mb-2"><i class="bi bi-file-earmark-text me-1"></i>Dokumen Proposal</div>
                         <div class="d-grid">
                             <a href="{{ route('proposal.file.show', $detailProposal) }}"
                                 class="btn btn-outline-primary fw-bold py-2 border-2">
@@ -363,118 +495,73 @@
                             @endif
                         </div>
                     </div>
-                </div>
-
-                {{-- 2. DOKUMEN KONTRAK --}}
-                @can('viewContract', $detailProposal)
-                    @if ($detailProposal->contract)
-                        <div class="card shadow-sm border-0 mb-4">
-                            <div class="card-header bg-white border-bottom py-3">
-                                <h6 class="fw-bold text-primary mb-0">
-                                    <i class="bi bi-file-earmark-text me-2"></i>Dokumen Kontrak
-                                </h6>
+                    <div class="card-body border-top">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <h6 class="fw-bold text-primary mb-0"><i class="bi bi-paperclip me-2"></i>Dokumen Lampiran</h6>
+                        <span id="supporting-document-count" class="badge bg-secondary">{{ $documentCount }}/3 berkas</span>
+                        @if ($canManageSupportingDocuments)
+                            @if ($remainingDocumentSlots > 0)
+                                <button class="btn btn-sm btn-outline-primary fw-bold" data-bs-toggle="modal"
+                                    data-bs-target="#modaldokumen">
+                                    <i class="bi bi-upload me-2"></i> Upload
+                                </button>
+                            @else
+                                <span class="badge bg-warning text-dark">Batas maksimal tercapai</span>
+                            @endif
+                        @endif
+                    </div>
+                        @forelse($documentAttachments as $item)
+                            <div class="d-grid gap-2 mb-2">
+                                <a href="{{ route('proposal.attachment.show', [$item->proposal_id, $item->id]) }}"
+                                    class="btn btn-light btn-sm text-dark text-start text-break border-0">
+                                    <i class="bi bi-download me-2 text-primary"></i> Unduh {{ $item->judul }}
+                                </a>
+                                @if ($canManageSupportingDocuments)
+                                    <form action="{{ route('dosen.proposal.documents.destroy', [$detailProposal, $item]) }}"
+                                        method="POST">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
+                                    </form>
+                                @endif
                             </div>
-                            <div class="card-body">
-                                <dl class="row mb-3 small">
-                                    <dt class="col-12 col-sm-5 text-muted fw-semibold mb-1">Nomor Kontrak</dt>
-                                    <dd class="col-12 col-sm-7 text-break mb-2">
-                                        {{ $detailProposal->contract->contract_number }}
-                                    </dd>
-
-                                    <dt class="col-12 col-sm-5 text-muted fw-semibold mb-1">Tanggal Unggah</dt>
-                                    <dd class="col-12 col-sm-7 mb-2">
-                                        {{ $detailProposal->contract->created_at?->translatedFormat('d M Y, H:i') ?? '-' }}
-                                    </dd>
-
-                                    <dt class="col-12 col-sm-5 text-muted fw-semibold mb-1">Nama Berkas</dt>
-                                    <dd class="col-12 col-sm-7 text-break mb-0">
-                                        {{ $detailProposal->contract->original_name ?: 'kontrak.pdf' }}
-                                    </dd>
-                                </dl>
-
-                                <a href="{{ route('proposal.contract.show', $detailProposal) }}"
-                                    class="btn btn-primary fw-bold w-100"
-                                    download>
+                        @empty
+                            <div class="text-center py-4 bg-light rounded border border-dashed">
+                                <p class="text-muted small mb-0">Belum ada Dokumen.</p>
+                            </div>
+                        @endforelse
+                    </div>
+                    @can('viewContract', $detailProposal)
+                        <div class="card-body border-top">
+                            <div class="text-primary fw-semibold small mb-2"><i class="bi bi-file-earmark-check me-1"></i>Dokumen Kontrak</div>
+                            @if ($detailProposal->contract)
+                                <a href="{{ route('proposal.contract.show', $detailProposal) }}" class="btn btn-outline-primary fw-bold w-100" download>
                                     <i class="bi bi-download me-2"></i>Unduh Kontrak
                                 </a>
-                            </div>
-                        </div>
-                    @else
-                        <div class="card shadow-sm border-0 mb-4">
-                            <div class="card-header bg-white border-bottom py-3">
-                                <h6 class="fw-bold text-primary mb-0">
-                                    <i class="bi bi-file-earmark-text me-2"></i>Dokumen Kontrak
-                                </h6>
-                            </div>
-                            <div class="card-body">
-                                <div class="alert alert-secondary small mb-0">
-                                    Dokumen kontrak belum tersedia.
+                                <div class="mt-2 text-center">
+                                    <div class="small fw-semibold text-break">{{ $detailProposal->contract->original_name ?: 'kontrak.pdf' }}</div>
+                                    <small class="text-muted d-block">
+                                        No. {{ $detailProposal->contract->contract_number }},
+                                        diunggah {{ $detailProposal->contract->created_at?->translatedFormat('d M Y, H:i') ?? '-' }}
+                                    </small>
                                 </div>
-                            </div>
-                        </div>
-                    @endif
-                @endcan
-
-                {{-- 3. LAPORAN KEMAJUAN KEGIATAN --}}
-                @if ($canManageProgressReports)
-                    <div class="card shadow-sm border-0 mb-4">
-                        <div class="card-header bg-white border-bottom py-3">
-                            <h6 class="fw-bold text-primary mb-0">
-                                <i class="bi bi-file-earmark-bar-graph me-2"></i>Laporan Kemajuan
-                            </h6>
-                        </div>
-                        <div class="card-body">
-                            @forelse ($detailProposal->progressReports as $report)
-                                <div class="d-flex justify-content-between align-items-center gap-2 border rounded p-2 mb-2">
-                                    <div class="text-break">
-                                        <div class="fw-semibold small">{{ $report->original_name }}</div>
-                                        <small class="text-muted">
-                                            {{ number_format($report->file_size / 1048576, 2, ',', '.') }} MB |
-                                            {{ $report->created_at->format('d-m-Y H:i') }}
-                                        </small>
-                                    </div>
-                                    <a href="{{ route('dosen.proposal.progress_reports.download', [$detailProposal, $report]) }}"
-                                        class="btn btn-sm btn-outline-primary flex-shrink-0">
-                                        <i class="bi bi-download me-1"></i>Unduh
-                                    </a>
-                                </div>
-                            @empty
-                                <p class="text-muted small mb-3">Belum ada laporan kemajuan.</p>
-                            @endforelse
-
-                            @if ($canUploadProgressReport)
-                                <form action="{{ route('dosen.proposal.progress_reports.store', $detailProposal) }}"
-                                    method="POST" enctype="multipart/form-data" class="mt-3">
-                                    @csrf
-                                    <label for="file_laporan" class="form-label fw-semibold">Unggah Laporan Kemajuan PDF</label>
-                                    <input type="file" id="file_laporan" name="file_laporan"
-                                        class="form-control @error('file_laporan') is-invalid @enderror"
-                                        accept="application/pdf,.pdf" required>
-                                    @error('file_laporan')
-                                        <div class="invalid-feedback">{{ $message }}</div>
-                                    @enderror
-                                    <div class="form-text">PDF, maksimal 10 MB.</div>
-                                    <button type="submit" class="btn btn-primary fw-bold w-100 mt-3">
-                                        <i class="bi bi-upload me-1"></i>Unggah Laporan
-                                    </button>
-                                </form>
-                            @elseif ($detailProposal->status_keputusan !== 'Didanai')
-                                <div class="alert alert-secondary small mb-0">Laporan kemajuan hanya tersedia untuk kegiatan yang sudah Didanai.</div>
-                            @elseif (! $detailProposal->contract)
-                                <div class="alert alert-warning small mb-0">Dokumen kontrak belum tersedia. Unggah kontrak melalui Admin LPPM terlebih dahulu.</div>
+                            @else
+                                <div class="alert alert-secondary small mb-0">Dokumen kontrak belum tersedia.</div>
                             @endif
                         </div>
-                    </div>
-                @endif
+                    @endcan
+                </div>
 
-                @if ($detailProposal->kategori === 'Pengabdian')
-                    @include('dosen.partials.dokumentasi_kegiatan')
-                    @include('dosen.partials.video_kegiatan')
-                @endif
-
-                {{-- PUBLIKASI MEDIA MASSA --}}
                 @if ($detailProposal->kategori === 'Pengabdian')
                     <div class="card shadow-sm border-0 mb-4">
+                        <div class="card-header bg-white border-bottom py-3">
+                            <h6 class="fw-bold text-primary mb-0"><i class="bi bi-images me-2"></i>Bukti Kegiatan</h6>
+                        </div>
+                        <div class="bukti-kegiatan">
+                            @include('dosen.partials.dokumentasi_kegiatan')
+                            @include('dosen.partials.video_kegiatan')
+                {{-- PUBLIKASI MEDIA MASSA --}}
+                                    <div class="card shadow-sm border-0 mb-4">
                         <div class="card-header bg-white border-bottom py-3">
                             <h6 class="fw-bold text-primary mb-0">
                                 <i class="bi bi-newspaper me-2"></i>Publikasi Media Massa
@@ -558,125 +645,9 @@
                             @endif
                         </div>
                     </div>
-                @endif
-
-                {{-- 4. DOKUMEN LAMPIRAN --}}
-                <div class="card shadow-sm border-0 mb-4">
-                    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
-                        <h6 class="fw-bold text-primary mb-0"><i class="bi bi-paperclip me-2"></i>Dokumen Lampiran</h6>
-                        <span id="supporting-document-count" class="badge bg-secondary">{{ $documentCount }}/3 berkas</span>
-                        @if ($canManageSupportingDocuments)
-                            @if ($remainingDocumentSlots > 0)
-                                <button class="btn btn-sm btn-outline-primary fw-bold" data-bs-toggle="modal"
-                                    data-bs-target="#modaldokumen">
-                                    <i class="bi bi-upload me-2"></i> Upload
-                                </button>
-                            @else
-                                <span class="badge bg-warning text-dark">Batas maksimal tercapai</span>
-                            @endif
-                        @endif
-                    </div>
-                    <div class="card-body">
-                        @forelse($documentAttachments as $item)
-                            <div class="d-grid gap-2 mb-2">
-                                <a href="{{ route('proposal.attachment.show', [$item->proposal_id, $item->id]) }}"
-                                    class="btn btn-light btn-sm text-dark text-start text-break border-0">
-                                    <i class="bi bi-download me-2 text-primary"></i> Unduh {{ $item->judul }}
-                                </a>
-                                @if ($canManageSupportingDocuments)
-                                    <form action="{{ route('dosen.proposal.documents.destroy', [$detailProposal, $item]) }}"
-                                        method="POST">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
-                                    </form>
-                                @endif
-                            </div>
-                        @empty
-                            <div class="text-center py-4 bg-light rounded border border-dashed">
-                                <p class="text-muted small mb-0">Belum ada Dokumen.</p>
-                            </div>
-                        @endforelse
-                    </div>
-                </div>
-
-                {{-- 4. LUARAN KEGIATAN --}}
-                <div class="card shadow-sm border-0 mb-4">
-                    <div class="card-header bg-white border-bottom py-3">
-                        <h6 class="fw-bold text-primary mb-0"><i class="bi bi-archive me-2"></i>Luaran Kegiatan</h6>
-                    </div>
-                    <div class="card-body">
-                        <p class="text-muted small mb-2">Daftar luaran yang telah diunggah:</p>
-
-                        @php
-                            $jmlArtikel = $lampiran->where('kategori', 'artikel')->count();
-                            $jmlSertifikat = $lampiran->where('kategori', 'sertifikat')->count();
-                            $jmlHKI = $lampiran->where('kategori', 'hki')->count();
-                        @endphp
-
-                        <div class="d-flex flex-column gap-2">
-                            
-                            {{-- ITEM 1: ARTIKEL ILMIAH --}}
-                            <div class="d-flex gap-2">
-                                <button class="btn btn-outline-success border text-start d-flex justify-content-between align-items-center hover-shadow flex-grow-1"
-                                    data-bs-toggle="modal" data-bs-target="#modalListArtikel">
-                                    <span class="fw-semibold text-dark"><i class="bi bi-journal-text text-danger me-2"></i> Artikel Ilmiah</span>
-                                    <div class="d-flex align-items-center">
-                                        @if ($jmlArtikel > 0)
-                                            <span class="badge bg-success text-white rounded-pill me-2">{{ $jmlArtikel }}</span>
-                                        @endif
-                                        <i class="bi bi-chevron-right text-muted"></i>
-                                    </div>
-                                </button>
-                                {{-- Tombol Upload Khusus Pengusul --}}
-                                @if($isPengusul)
-                                    <button class="btn btn-success text-white" data-bs-toggle="modal" data-bs-target="#modalUploadArtikel" title="Upload Artikel">
-                                        <i class="bi bi-plus-lg"></i>
-                                    </button>
-                                @endif
-                            </div>
-
-                            {{-- ITEM 2: SERTIFIKAT --}}
-                            <div class="d-flex gap-2">
-                                <button class="btn btn-outline-success border text-start d-flex justify-content-between align-items-center hover-shadow flex-grow-1"
-                                    data-bs-toggle="modal" data-bs-target="#modalListBuku">
-                                    <span class="fw-semibold text-dark"><i class="bi bi-book text-success me-2"></i> Sertifikat Seminar</span>
-                                    <div class="d-flex align-items-center">
-                                        @if ($jmlSertifikat > 0)
-                                            <span class="badge bg-success text-white rounded-pill me-2">{{ $jmlSertifikat }}</span>
-                                        @endif
-                                        <i class="bi bi-chevron-right text-muted"></i>
-                                    </div>
-                                </button>
-                                @if($isPengusul)
-                                    <button class="btn btn-success text-white" data-bs-toggle="modal" data-bs-target="#modalUploadSertifikat" title="Upload Sertifikat">
-                                        <i class="bi bi-plus-lg"></i>
-                                    </button>
-                                @endif
-                            </div>
-
-                            {{-- ITEM 3: HKI --}}
-                            <div class="d-flex gap-2">
-                                <button class="btn btn-outline-success border text-start d-flex justify-content-between align-items-center hover-shadow flex-grow-1"
-                                    data-bs-toggle="modal" data-bs-target="#modalListHKI">
-                                    <span class="fw-semibold text-dark"><i class="bi bi-award text-warning me-2"></i> HKI</span>
-                                    <div class="d-flex align-items-center">
-                                        @if ($jmlHKI > 0)
-                                            <span class="badge bg-success text-white rounded-pill me-2">{{ $jmlHKI }}</span>
-                                        @endif
-                                        <i class="bi bi-chevron-right text-muted"></i>
-                                    </div>
-                                </button>
-                                @if($isPengusul)
-                                    <button class="btn btn-success text-white" data-bs-toggle="modal" data-bs-target="#modalUploadHKI" title="Upload HKI">
-                                        <i class="bi bi-plus-lg"></i>
-                                    </button>
-                                @endif
-                            </div>
-
                         </div>
                     </div>
-                </div>
+                @endif
 
                 @include('dosen.partials.pratinjau_pengesahan')
             </div>
@@ -1102,5 +1073,12 @@
         .bg-success-subtle {
             background-color: #d1e7dd !important;
         }
+
+        .detail-proposal .min-w-0, .detail-proposal .list-group-item .flex-grow-1 { min-width: 0; overflow-wrap: anywhere; }
+        .detail-proposal .card-body { overflow-wrap: anywhere; }
+
+        .detail-proposal .bukti-kegiatan > .card { box-shadow: none !important; margin-bottom: 0 !important; border-radius: 0; }
+        .detail-proposal .bukti-kegiatan > .card + script + .card,
+        .detail-proposal .bukti-kegiatan > .card ~ .card { border-top: 1px solid #dee2e6 !important; }
     </style>
 @endpush
