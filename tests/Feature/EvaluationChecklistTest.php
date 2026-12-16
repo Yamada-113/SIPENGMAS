@@ -31,7 +31,8 @@ class EvaluationChecklistTest extends TestCase
             ->assertJsonPath('data.evaluator.id', $penanggungJawab->id)
             ->assertJsonPath('data.ringkasan.sesuai', 4)
             ->assertJsonPath('data.ringkasan.tidak_sesuai', 1)
-            ->assertJsonPath('data.ringkasan.terisi', 5);
+            ->assertJsonPath('data.ringkasan.terisi', 5)
+            ->assertJsonPath('data.ringkasan.persentase', 80);
 
         $this->assertDatabaseHas('evaluation_checklists', [
             'proposal_id' => $proposal->id,
@@ -218,7 +219,8 @@ class EvaluationChecklistTest extends TestCase
             ->assertJsonCount(5, 'checklist')
             ->assertJsonPath('checklist.0.key', 'kesesuaian_pelaksanaan')
             ->assertJsonPath('checklist.0.nilai', null)
-            ->assertJsonPath('ringkasan.terisi', 0);
+            ->assertJsonPath('ringkasan.terisi', 0)
+            ->assertJsonPath('ringkasan.persentase', 0);
 
         $this->actingAs($penanggungJawab)
             ->putJson(route('api.penanggung_jawab.evaluation.update', $proposal), [
@@ -232,7 +234,8 @@ class EvaluationChecklistTest extends TestCase
             ->assertOk()
             ->assertJsonPath('checklist.0.nilai', 'sesuai')
             ->assertJsonPath('catatan', 'Sudah sesuai.')
-            ->assertJsonPath('ringkasan.terisi', 5);
+            ->assertJsonPath('ringkasan.terisi', 5)
+            ->assertJsonPath('ringkasan.persentase', 100);
     }
 
     public function test_penanggung_jawab_not_assigned_to_the_proposal_cannot_view_evaluation(): void

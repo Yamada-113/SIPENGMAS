@@ -70,11 +70,14 @@
                             <th scope="col">Tahun</th>
                             <th scope="col">Status Pengumpulan</th>
                             <th scope="col">Batas Laporan</th>
+                            <th scope="col">Luaran Jurnal</th>
+                            <th scope="col">Luaran Manuskrip</th>
+                            <th scope="col">Luaran Paten</th>
                         </tr>
                     </thead>
                     <tbody id="progress-recap-body" aria-live="polite">
                         <tr>
-                            <td colspan="8" class="text-center text-muted py-5">Memuat data kegiatan...</td>
+                            <td colspan="11" class="text-center text-muted py-5">Memuat data kegiatan...</td>
                         </tr>
                     </tbody>
                 </table>
@@ -193,7 +196,7 @@
                 if (categoryFilter.value) params.set('kategori', categoryFilter.value);
                 if (search.value.trim()) params.set('search', search.value.trim());
 
-                body.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-5">Memuat data kegiatan...</td></tr>';
+                body.innerHTML = '<tr><td colspan="11" class="text-center text-muted py-5">Memuat data kegiatan...</td></tr>';
                 alertBox.classList.add('d-none');
 
                 try {
@@ -206,8 +209,16 @@
                     lastPage = payload.last_page || 1;
 
                     if (rows.length === 0) {
-                        body.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-5">Tidak ada kegiatan yang sesuai filter.</td></tr>';
+                        body.innerHTML = '<tr><td colspan="11" class="text-center text-muted py-5">Tidak ada kegiatan yang sesuai filter.</td></tr>';
                     } else {
+                        const outputCell = function (output) {
+                            const count = Number(output?.jumlah || 0);
+                            const collected = count > 0;
+                            const label = collected ? 'Terkumpul (' + count + ')' : 'Belum';
+                            const badge = collected ? 'success' : 'secondary';
+                            return '<span class="badge bg-' + badge + '">' + label + '</span>';
+                        };
+
                         body.innerHTML = rows.map(function (row, index) {
                             const code = row.status_laporan?.kode || 'belum';
                             const badgeClass = code === 'sudah' ? 'success' : (code === 'terlambat' ? 'danger' : 'warning');
@@ -224,6 +235,9 @@
                                 + (code === 'terlambat' ? ' <i class="bi bi-clock-history text-danger ms-1" title="Laporan terlambat" aria-label="Laporan terlambat"></i>' : '')
                                 + '</td>'
                                 + '<td data-label="Batas Laporan">' + deadline + '</td>'
+                                + '<td data-label="Luaran Jurnal">' + outputCell(row.status_luaran?.jurnal) + '</td>'
+                                + '<td data-label="Luaran Manuskrip">' + outputCell(row.status_luaran?.manuskrip) + '</td>'
+                                + '<td data-label="Luaran Paten">' + outputCell(row.status_luaran?.paten) + '</td>'
                                 + '</tr>';
                         }).join('');
                     }
@@ -234,7 +248,7 @@
                     prev.disabled = !payload.prev_page_url;
                     next.disabled = !payload.next_page_url;
                 } catch (error) {
-                    body.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-5">Data tidak dapat dimuat.</td></tr>';
+                    body.innerHTML = '<tr><td colspan="11" class="text-center text-muted py-5">Data tidak dapat dimuat.</td></tr>';
                     alertBox.textContent = error.message;
                     alertBox.classList.remove('d-none');
                 }

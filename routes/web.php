@@ -30,6 +30,7 @@ use App\Http\Controllers\Admin\AdminDetailProposalController;
 use App\Http\Controllers\Admin\AdminCustomizationController;
 use App\Http\Controllers\Admin\AdminAnnouncementController;
 use App\Http\Controllers\Admin\AdminContractController;
+use App\Http\Controllers\Admin\AdminDeadlineController;
 
 // --- DOSEN ---
 use App\Http\Controllers\Dosen\DosenDashboardController;
@@ -194,6 +195,10 @@ Route::middleware('auth')->group(function () {
     // 1. ADMIN SECTION
     // =====================================================================
     Route::prefix('admin')->name('admin.')->group(function () {
+        Route::middleware('role:Admin')->controller(AdminDeadlineController::class)->group(function () {
+            Route::get('/deadlines', 'index')->name('deadlines.index');
+            Route::put('/deadlines', 'update')->name('deadlines.update');
+        });
         Route::post('/rekapitulasi/{proposal}/kontrak', [AdminContractController::class, 'store'])
             ->middleware('role:Admin')
             ->name('rekapitulasi.kontrak.store');
@@ -318,6 +323,10 @@ Route::middleware('auth')->group(function () {
             ->name('proposal.progress_reports.download');
         Route::post('/proposal/{proposal}/activity-documents', [DosenActivityDocumentController::class, 'store'])
             ->name('proposal.activity_documents.store');
+        Route::get('/proposal/{proposal}/activity-documents/{document}/file', [DosenActivityDocumentController::class, 'download'])
+            ->name('proposal.activity_documents.download');
+        Route::post('/proposal/{proposal}/activity-completion', [DosenActivityDocumentController::class, 'complete'])
+            ->name('proposal.activity.complete');
         Route::put('/proposal/{proposal}/outputs/journals', [DosenJournalOutputController::class, 'update'])
             ->name('proposal.outputs.journals.update');
         Route::put('/proposal/{proposal}/outputs/manuscripts', [DosenManuscriptOutputController::class, 'update'])

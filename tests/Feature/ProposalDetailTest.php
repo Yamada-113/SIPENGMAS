@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Contract;
+use App\Models\Deadline;
+use App\Models\EvaluationChecklist;
 use App\Models\Proposal;
 use App\Models\ProposalCoreAtribut;
 use App\Models\ProposalCoreBiaya;
@@ -35,6 +37,7 @@ class ProposalDetailTest extends TestCase
             ->assertJsonPath('berkas.proposal.nama', 'proposal.pdf')
             ->assertJsonPath('berkas.lampiran.0.judul', 'Perjanjian Mitra')
             ->assertJsonPath('kontrak.nomor', '001/KONTRAK/2026')
+            ->assertJsonPath('kontrak.tanggal_kontrak', '2026-01-15')
             ->assertJsonPath('kontrak.nama_berkas', 'kontrak.pdf');
     }
 
@@ -56,6 +59,29 @@ class ProposalDetailTest extends TestCase
 
         $this->assertStringNotContainsString('proposal_files/proposal.pdf', $response->getContent());
         $this->assertStringNotContainsString('contracts/', $response->getContent());
+    }
+
+    public function test_centralized_detail_lists_activity_document_with_a_protected_download_link(): void
+    {
+        Storage::fake('local');
+        [$owner, $proposal] = $this->createCompleteProposal();
+        $document = $proposal->activityDocuments()->create([
+            'uploaded_by' => $owner->id,
+            'original_name' => 'foto-kegiatan.jpg',
+            'file_path' => "activity-documents/{$proposal->id}/foto-kegiatan.jpg",
+            'file_size' => 2048,
+            'mime_type' => 'image/jpeg',
+        ]);
+        Storage::disk('local')->put($document->file_path, 'image-data');
+
+        $this->actingAs($owner)
+            ->getJson(route('api.proposal.detail.show', $proposal))
+            ->assertOk()
+            ->assertJsonPath('berkas.dokumentasi_kegiatan.0.nama', 'foto-kegiatan.jpg')
+            ->assertJsonPath(
+                'berkas.dokumentasi_kegiatan.0.url_unduh',
+                route('dosen.proposal.activity_documents.download', [$proposal, $document])
+            );
     }
 
     public function test_approved_dosen_member_can_view_the_detail(): void
@@ -236,11 +262,171 @@ class ProposalDetailTest extends TestCase
             ->assertSee('Dokumen Kontrak')
             ->assertSee('Nomor Kontrak')
             ->assertSee('001/KONTRAK/2026')
+            ->assertSee('Tanggal Kontrak')
+            ->assertSee('15 Jan 2026')
             ->assertSee('Tanggal Unggah')
             ->assertSee('Nama Berkas')
             ->assertSee('kontrak.pdf')
             ->assertSee('Unduh Kontrak')
             ->assertSee(route('proposal.contract.show', $proposal), false);
+    }
+
+    public function test_proposal_detail_shows_activity_evidence_and_report_deadlines(): void
+    {
+        Storage::fake('local');
+        [$owner, $proposal] = $this->createCompleteProposal();
+        $proposal->update(['video_url' => 'https://drive.google.com/file/d/video-uji/view']);
+        $proposal->activityDocuments()->create([
+            'uploaded_by' => $owner->id,
+            'original_name' => 'dokumentasi-uji.jpg',
+            'file_path' => "activity-documents/{$proposal->id}/dokumentasi-uji.jpg",
+            'file_size' => 2048,
+            'mime_type' => 'image/jpeg',
+        ]);
+        $proposal->assignmentLetter()->create([
+            'uploaded_by' => $owner->id,
+            'original_name' => 'surat-tugas-uji.pdf',
+            'file_path' => "assignment-letters/{$proposal->id}/surat-tugas-uji.pdf",
+            'file_size' => 1024,
+            'mime_type' => 'application/pdf',
+        ]);
+        $proposal->mediaLinks()->create(['url' => 'https://www.kompas.com/berita-uji']);
+        Deadline::create([
+            'type' => Deadline::TYPE_PROGRESS_REPORT,
+            'due_date' => '2026-07-10',
+            'set_by' => $owner->id,
+        ]);
+        Deadline::create([
+            'type' => Deadline::TYPE_FINAL_REPORT,
+            'due_date' => '2026-08-10',
+            'set_by' => $owner->id,
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('dosen.detail_proposal', $proposal))
+            ->assertOk()
+            ->assertSee('Bukti Surat Tugas')
+            ->assertSee('surat-tugas-uji.pdf')
+            ->assertSee('Dokumentasi Kegiatan')
+            ->assertSee('dokumentasi-uji.jpg')
+            ->assertSee('Video Kegiatan')
+            ->assertSee('https://drive.google.com/file/d/video-uji/view')
+            ->assertSee('https://www.kompas.com/berita-uji')
+            ->assertSee('10 Jul 2026')
+            ->assertSee('10 Aug 2026');
+    }
+
+    public function test_authorized_proposal_detail_shows_evaluation_percentage_and_empty_state(): void
+    {
+        Storage::fake('local');
+        [$owner, $proposal, $penanggungJawab] = $this->createCompleteProposal();
+
+        $this->actingAs($owner)
+            ->get(route('dosen.detail_proposal', $proposal))
+            ->assertOk()
+            ->assertSee('Belum dievaluasi')
+            ->assertSee('0%', false);
+
+        $items = array_fill_keys(array_keys(config('sipengmas.evaluation_checklist_items')), 'sesuai');
+        $firstKey = array_key_first($items);
+        $items[$firstKey] = 'tidak_sesuai';
+        EvaluationChecklist::create([
+            'proposal_id' => $proposal->id,
+            'evaluator_id' => $penanggungJawab->id,
+            'checklist_items' => $items,
+            'catatan' => 'Perlu diperbaiki.',
+        ]);
+
+        $expectedPercentage = (int) round((count($items) - 1) / count($items) * 100);
+        $this->actingAs($owner)
+            ->get(route('dosen.detail_proposal', $proposal))
+            ->assertOk()
+            ->assertSee("{$expectedPercentage}%")
+            ->assertSee('Perlu tindak lanjut: 1 butir')
+            ->assertSee('Perlu diperbaiki.');
+    }
+
+    public function test_ordinary_member_does_not_see_evaluation_results(): void
+    {
+        Storage::fake('local');
+        [, $proposal, $penanggungJawab] = $this->createCompleteProposal();
+        $member = $this->createUser('Dosen', 'Anggota Disetujui', ['nidn' => '112233']);
+        EvaluationChecklist::create([
+            'proposal_id' => $proposal->id,
+            'evaluator_id' => $penanggungJawab->id,
+            'checklist_items' => array_fill_keys(
+                array_keys(config('sipengmas.evaluation_checklist_items')),
+                'sesuai'
+            ),
+            'catatan' => 'Catatan rahasia evaluasi.',
+        ]);
+
+        $this->actingAs($member)
+            ->get(route('dosen.detail_proposal', $proposal))
+            ->assertOk()
+            ->assertDontSee('Hasil Evaluasi')
+            ->assertDontSee('Catatan rahasia evaluasi.');
+    }
+
+    public function test_active_penanggung_jawab_and_admin_can_see_evaluation_results(): void
+    {
+        Storage::fake('local');
+        [, $proposal, $penanggungJawab] = $this->createCompleteProposal();
+        EvaluationChecklist::create([
+            'proposal_id' => $proposal->id,
+            'evaluator_id' => $penanggungJawab->id,
+            'checklist_items' => array_fill_keys(
+                array_keys(config('sipengmas.evaluation_checklist_items')),
+                'sesuai'
+            ),
+            'catatan' => 'Evaluasi dapat dilihat pihak berhak.',
+        ]);
+        $admin = $this->createUser('Admin', 'Admin SIPENGMAS');
+
+        foreach ([$penanggungJawab, $admin] as $user) {
+            $this->actingAs($user)
+                ->get(route('dosen.detail_proposal', $proposal))
+                ->assertOk()
+                ->assertSee('Hasil Evaluasi')
+                ->assertSee('Evaluasi dapat dilihat pihak berhak.');
+        }
+    }
+
+    public function test_unrelated_user_is_forbidden_from_the_proposal_detail_page(): void
+    {
+        Storage::fake('local');
+        [, $proposal] = $this->createCompleteProposal();
+        $otherUser = $this->createUser('Dosen Pengusul', 'Pengusul Lain');
+
+        $this->actingAs($otherUser)
+            ->get(route('dosen.detail_proposal', $proposal))
+            ->assertForbidden();
+    }
+
+    public function test_owner_sees_assignment_letter_and_output_forms_after_a_progress_report_exists(): void
+    {
+        Storage::fake('local');
+        [$owner, $proposal] = $this->createCompleteProposal();
+        $proposal->progressReports()->create([
+            'uploaded_by' => $owner->id,
+            'original_name' => 'laporan-kemajuan.pdf',
+            'file_path' => "progress-reports/{$proposal->id}/laporan-kemajuan.pdf",
+            'file_size' => 1024,
+            'mime_type' => 'application/pdf',
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('dosen.detail_proposal', $proposal))
+            ->assertOk()
+            ->assertSee('Bukti Surat Tugas')
+            ->assertSee('Unggah Surat Tugas PDF')
+            ->assertSee('Luaran Manuskrip')
+            ->assertSee('Judul Manuskrip')
+            ->assertSee('Status Naskah')
+            ->assertSee('Luaran Paten')
+            ->assertSee('Judul Paten atau Paten Sederhana')
+            ->assertSee('Nomor Pendaftaran')
+            ->assertSee('Tambah Tautan');
     }
 
     public function test_authorized_users_can_view_contract_detail(): void

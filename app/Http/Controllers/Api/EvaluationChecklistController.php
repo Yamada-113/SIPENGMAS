@@ -114,6 +114,9 @@ class EvaluationChecklistController extends Controller
                 'terisi' => $checklist->whereNotNull('nilai')->count(),
                 'sesuai' => $checklist->where('nilai', 'sesuai')->count(),
                 'tidak_sesuai' => $checklist->where('nilai', 'tidak_sesuai')->count(),
+                'persentase' => $checklist->count() > 0
+                    ? (int) round($checklist->where('nilai', 'sesuai')->count() / $checklist->count() * 100)
+                    : 0,
             ],
             'dievaluasi_pada' => $evaluation?->updated_at,
         ];

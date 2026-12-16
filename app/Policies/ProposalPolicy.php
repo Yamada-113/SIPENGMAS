@@ -79,6 +79,7 @@ class ProposalPolicy
         }
 
         $username = trim((string) $user->username);
+
         return $username !== '' && $proposal->anggotaMahasiswa()
             ->where('npm', $username)
             ->exists();
@@ -88,6 +89,25 @@ class ProposalPolicy
      * Pemilik proposal boleh mengunggah dokumentasi kegiatan Pengabdian.
      */
     public function uploadActivityDocument(User $user, Proposal $proposal): bool
+    {
+        return $proposal->user_id === $user->id;
+    }
+
+    /**
+     * Dokumentasi kegiatan hanya dapat diunduh oleh pemilik, penanggung jawab
+     * aktif, dan Admin.
+     */
+    public function downloadActivityDocument(User $user, Proposal $proposal): bool
+    {
+        return $proposal->user_id === $user->id
+            || $proposal->penanggung_jawab_id === $user->id
+            || $user->role === 'Admin';
+    }
+
+    /**
+     * Hanya pemilik proposal yang dapat menandai kegiatan sebagai selesai.
+     */
+    public function completeActivity(User $user, Proposal $proposal): bool
     {
         return $proposal->user_id === $user->id;
     }
@@ -143,6 +163,17 @@ class ProposalPolicy
     {
         return $user->role === 'Dosen Penanggung Jawab'
             && $proposal->penanggung_jawab_id === $user->id;
+    }
+
+    /**
+     * Hasil evaluasi hanya dapat dilihat pemilik, penanggung jawab aktif, dan Admin.
+     */
+    public function viewEvaluationResults(User $user, Proposal $proposal): bool
+    {
+        return $user->role === 'Admin'
+            || $proposal->user_id === $user->id
+            || ($user->role === 'Dosen Penanggung Jawab'
+                && $proposal->penanggung_jawab_id === $user->id);
     }
 
     /**

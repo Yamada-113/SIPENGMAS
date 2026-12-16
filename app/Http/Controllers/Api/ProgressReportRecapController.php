@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Deadline;
 use App\Models\Proposal;
 use App\Support\ProgressReportStatus;
 use Illuminate\Http\JsonResponse;
@@ -23,6 +24,12 @@ class ProgressReportRecapController extends Controller
         ]);
 
         $now = now();
+        $configuredDeadline = Deadline::query()
+            ->where('type', Deadline::TYPE_PROGRESS_REPORT)
+            ->value('due_date');
+        $configuredDeadline = $configuredDeadline
+            ? \Illuminate\Support\Carbon::parse($configuredDeadline)
+            : null;
 
         $rows = Proposal::query()
             ->with([
@@ -32,6 +39,11 @@ class ProgressReportRecapController extends Controller
                 'penanggungJawab:id,name',
             ])
             ->withCount('progressReports')
+            ->withCount([
+                'outputs as jurnal_outputs_count' => fn ($query) => $query->where('type', 'jurnal'),
+                'outputs as manuskrip_outputs_count' => fn ($query) => $query->where('type', 'manuskrip'),
+                'outputs as paten_outputs_count' => fn ($query) => $query->where('type', 'paten'),
+            ])
             ->withMax('progressReports', 'created_at')
             ->where('status_keputusan', 'Didanai')
             ->when(isset($validated['tahun']), fn ($query) => $query->where('tahun_pelaksanaan', $validated['tahun']))
@@ -47,9 +59,9 @@ class ProgressReportRecapController extends Controller
             ->orderByDesc('tahun_pelaksanaan')
             ->orderBy('id')
             ->get()
-            ->map(function (Proposal $proposal) use ($now): array {
-                $status = ProgressReportStatus::for($proposal, $now);
-                $deadline = ProgressReportStatus::deadlineFor($proposal);
+            ->map(function (Proposal $proposal) use ($now, $configuredDeadline): array {
+                $status = ProgressReportStatus::for($proposal, $now, $configuredDeadline);
+                $deadline = ProgressReportStatus::deadlineFor($proposal, $configuredDeadline);
 
                 return [
                     'id' => $proposal->id,
@@ -65,6 +77,20 @@ class ProgressReportRecapController extends Controller
                     'jumlah_laporan' => (int) $proposal->progress_reports_count,
                     'laporan_terakhir' => $proposal->progress_reports_max_created_at,
                     'batas_laporan' => $deadline?->toDateString(),
+                    'status_luaran' => [
+                        'jurnal' => [
+                            'jumlah' => (int) $proposal->jurnal_outputs_count,
+                            'terkumpul' => $proposal->jurnal_outputs_count > 0,
+                        ],
+                        'manuskrip' => [
+                            'jumlah' => (int) $proposal->manuskrip_outputs_count,
+                            'terkumpul' => $proposal->manuskrip_outputs_count > 0,
+                        ],
+                        'paten' => [
+                            'jumlah' => (int) $proposal->paten_outputs_count,
+                            'terkumpul' => $proposal->paten_outputs_count > 0,
+                        ],
+                    ],
                 ];
             })
             ->when(isset($validated['status']), fn ($rows) => $rows->where('status_laporan.kode', $validated['status'])->values());

@@ -9,7 +9,9 @@ use Illuminate\Support\Carbon;
 class ProgressReportStatus
 {
     public const SUDAH = 'sudah';
+
     public const BELUM = 'belum';
+
     public const TERLAMBAT = 'terlambat';
 
     /**
@@ -23,8 +25,14 @@ class ProgressReportStatus
     /**
      * Batas waktu laporan: tanggal kontrak + N hari, fallback tanggal keputusan.
      */
-    public static function deadlineFor(Proposal $proposal): ?Carbon
-    {
+    public static function deadlineFor(
+        Proposal $proposal,
+        ?CarbonInterface $configuredDeadline = null
+    ): ?Carbon {
+        if ($configuredDeadline !== null) {
+            return Carbon::parse($configuredDeadline)->startOfDay();
+        }
+
         $source = $proposal->contract?->contract_date ?? $proposal->keputusan_pada;
 
         if ($source === null) {
@@ -37,15 +45,18 @@ class ProgressReportStatus
     /**
      * Sudah = ada laporan; Terlambat = belum ada dan sudah lewat batas; Belum = selainnya.
      */
-    public static function for(Proposal $proposal, ?CarbonInterface $now = null): string
-    {
+    public static function for(
+        Proposal $proposal,
+        ?CarbonInterface $now = null,
+        ?CarbonInterface $configuredDeadline = null
+    ): string {
         $reportCount = (int) ($proposal->progress_reports_count ?? $proposal->progressReports()->count());
 
         if ($reportCount > 0) {
             return self::SUDAH;
         }
 
-        $deadline = self::deadlineFor($proposal);
+        $deadline = self::deadlineFor($proposal, $configuredDeadline);
         $today = ($now ?? now())->toDateString();
 
         if ($deadline !== null && $today > $deadline->toDateString()) {

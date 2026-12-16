@@ -24,6 +24,7 @@ class ProposalDetailController extends Controller
             'penanggungJawab',
             'verificationChecklist',
             'contract',
+            'activityDocuments',
             'mediaLinks',
             'lampiran',
         ]);
@@ -92,6 +93,8 @@ class ProposalDetailController extends Controller
                 'label' => $proposal->skemaRef->label_dropdown,
             ] : null,
             'submitted_at' => $proposal->submitted_at,
+            'video_url' => $proposal->video_url,
+            'activity_completed_at' => $proposal->activity_completed_at,
         ];
     }
 
@@ -206,6 +209,15 @@ class ProposalDetailController extends Controller
                 'judul' => $document->judul,
                 'url_unduh' => route('proposal.attachment.show', [$proposal, $document]),
             ])->values()->all(),
+            'dokumentasi_kegiatan' => $proposal->activityDocuments->map(fn ($document): array => [
+                'id' => $document->id,
+                'nama' => $document->original_name,
+                'ukuran_byte' => $document->file_size,
+                'mime' => $document->mime_type,
+                'url_unduh' => request()->user()->can('downloadActivityDocument', $proposal)
+                    ? route('dosen.proposal.activity_documents.download', [$proposal, $document])
+                    : null,
+            ])->values()->all(),
         ];
     }
 
@@ -218,6 +230,8 @@ class ProposalDetailController extends Controller
         return [
             'nomor' => $proposal->contract->contract_number,
             'tanggal' => $proposal->contract->contract_date?->toDateString(),
+            'tanggal_kontrak' => $proposal->contract->contract_date?->toDateString(),
+            'tanggal_unggah' => $proposal->contract->created_at,
             'nama_berkas' => $proposal->contract->original_name,
             'ukuran_byte' => $proposal->contract->file_size,
             'mime' => $proposal->contract->mime_type,

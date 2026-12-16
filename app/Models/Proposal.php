@@ -27,6 +27,7 @@ class Proposal extends Model
         'feedback',
         'status_keputusan',
         'video_url',
+        'activity_completed_at',
         'catatan_keputusan',
         'keputusan_oleh',
         'keputusan_pada',
@@ -42,6 +43,7 @@ class Proposal extends Model
         'file_proposal_size' => 'integer',
         'submitted_at' => 'datetime',
         'keputusan_pada' => 'datetime',
+        'activity_completed_at' => 'datetime',
     ];
 
     public function contract(): HasOne

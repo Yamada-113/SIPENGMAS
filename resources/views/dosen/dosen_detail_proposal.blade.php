@@ -244,23 +244,45 @@
                         </table>
                     </div>
                 </div>
-                {{-- EVALUASI KEGIATAN: tampil setelah controller mengirim $ringkasanEvaluasi --}}
+                {{-- Hasil evaluasi dibatasi pada pemilik, penanggung jawab aktif, dan Admin. --}}
                 @isset($ringkasanEvaluasi)
                     <div class="card shadow-sm border-0 mb-4">
                         <div class="card-header bg-white border-bottom py-3">
-                            <h6 class="fw-bold text-primary mb-0"><i class="bi bi-list-check me-2"></i>Evaluasi Kegiatan</h6>
+                            <h6 class="fw-bold text-primary mb-0"><i class="bi bi-list-check me-2"></i>Hasil Evaluasi</h6>
                         </div>
                         <div class="card-body">
-                            <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
-                                <span class="fw-bold">{{ $ringkasanEvaluasi['sesuai'] }} dari {{ $ringkasanEvaluasi['total'] }} butir sesuai</span>
+                            @if ($ringkasanEvaluasi['sudah_dievaluasi'])
+                                <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+                                    <span class="fw-bold">{{ $ringkasanEvaluasi['sesuai'] }} dari {{ $ringkasanEvaluasi['total'] }} butir terpenuhi</span>
+                                    <span class="fw-bold text-primary">{{ $ringkasanEvaluasi['persentase'] }}%</span>
+                                </div>
+                                <div class="progress mb-3" role="progressbar"
+                                    aria-label="Persentase pemenuhan checklist evaluasi"
+                                    aria-valuenow="{{ $ringkasanEvaluasi['persentase'] }}" aria-valuemin="0" aria-valuemax="100">
+                                    <div class="progress-bar bg-success"
+                                        style="width: {{ $ringkasanEvaluasi['persentase'] }}%">
+                                        {{ $ringkasanEvaluasi['persentase'] }}%
+                                    </div>
+                                </div>
                                 @if ($ringkasanEvaluasi['sesuai'] < $ringkasanEvaluasi['total'])
-                                    <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">Perlu tindak lanjut</span>
+                                    <div class="mb-3">
+                                        <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">
+                                            Perlu tindak lanjut: {{ $ringkasanEvaluasi['tidak_sesuai'] }} butir
+                                        </span>
+                                    </div>
                                 @endif
-                            </div>
-                            <div class="border rounded bg-light p-2 small">
-                                <div class="fw-semibold">Catatan evaluator</div>
-                                {{ $ringkasanEvaluasi['catatan'] ?: '-' }}
-                            </div>
+                                <div class="border rounded bg-light p-2 small">
+                                    <div class="fw-semibold">Ringkasan hasil evaluasi</div>
+                                    {{ $ringkasanEvaluasi['catatan'] ?: 'Tidak ada catatan evaluator.' }}
+                                </div>
+                            @else
+                                <div class="text-muted fw-semibold">Belum dievaluasi</div>
+                                <div class="progress mt-2" role="progressbar"
+                                    aria-label="Persentase pemenuhan checklist evaluasi"
+                                    aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                                    <div class="progress-bar" style="width: 0%">0%</div>
+                                </div>
+                            @endif
                         </div>
                     </div>
                 @endisset
@@ -274,6 +296,16 @@
                             </h6>
                         </div>
                         <div class="card-body">
+                            <div class="small text-muted mb-3">
+                                <div>
+                                    Tenggat laporan kemajuan:
+                                    <strong>{{ $progressReportDeadline?->translatedFormat('d M Y') ?? 'Belum diatur Admin' }}</strong>
+                                </div>
+                                <div>
+                                    Tenggat laporan akhir:
+                                    <strong>{{ $finalReportDeadline?->translatedFormat('d M Y') ?? 'Belum diatur Admin' }}</strong>
+                                </div>
+                            </div>
                             @forelse ($detailProposal->progressReports as $report)
                                 <div class="d-flex justify-content-between align-items-center gap-2 border rounded p-2 mb-2">
                                     <div class="text-break">
@@ -318,6 +350,8 @@
                 @endif
 
                 @include('dosen.partials.luaran_jurnal')
+                @include('dosen.partials.luaran_manuskrip')
+                @include('dosen.partials.luaran_paten')
 
                 {{-- 4. LUARAN KEGIATAN --}}
                 <div class="card shadow-sm border-0 mb-4">
@@ -539,10 +573,12 @@
                                     <i class="bi bi-download me-2"></i>Unduh Kontrak
                                 </a>
                                 <div class="mt-2 text-center">
+                                    <div class="small text-muted">Nama Berkas</div>
                                     <div class="small fw-semibold text-break">{{ $detailProposal->contract->original_name ?: 'kontrak.pdf' }}</div>
                                     <small class="text-muted d-block">
-                                        No. {{ $detailProposal->contract->contract_number }},
-                                        diunggah {{ $detailProposal->contract->created_at?->translatedFormat('d M Y, H:i') ?? '-' }}
+                                        <span class="d-block">Nomor Kontrak: {{ $detailProposal->contract->contract_number }}</span>
+                                        <span class="d-block">Tanggal Kontrak: {{ $detailProposal->contract->contract_date?->translatedFormat('d M Y') ?? '-' }}</span>
+                                        <span class="d-block">Tanggal Unggah: {{ $detailProposal->contract->created_at?->translatedFormat('d M Y, H:i') ?? '-' }}</span>
                                     </small>
                                 </div>
                             @else
@@ -551,6 +587,8 @@
                         </div>
                     @endcan
                 </div>
+
+                @include('dosen.partials.surat_tugas')
 
                 @if ($detailProposal->kategori === 'Pengabdian')
                     <div class="card shadow-sm border-0 mb-4">
