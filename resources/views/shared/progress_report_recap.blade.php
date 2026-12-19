@@ -231,7 +231,7 @@
                                 + '<td data-label="Penanggung Jawab">' + escapeHtml(row.penanggung_jawab || '-') + '</td>'
                                 + '<td data-label="Kategori">' + escapeHtml(row.kategori || '-') + '</td>'
                                 + '<td data-label="Tahun">' + escapeHtml(row.tahun_pelaksanaan || '-') + '</td>'
-                                + '<td data-label="Status"><span class="badge bg-' + badgeClass + '" + (code === 'terlambat' ? ' data-status="terlambat"' : '') + '>' + escapeHtml(label) + '</span>'
+                                + '<td data-label="Status"><span class="badge bg-' + badgeClass + '"' + (code === 'terlambat' ? ' data-status="terlambat"' : '') + '>' + escapeHtml(label) + '</span>'
                                 + (code === 'terlambat' ? ' <i class="bi bi-clock-history text-danger ms-1" title="Laporan terlambat" aria-label="Laporan terlambat"></i>' : '')
                                 + '</td>'
                                 + '<td data-label="Batas Laporan">' + deadline + '</td>'

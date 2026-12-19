@@ -66,10 +66,14 @@ class ProgressReportRecapController extends Controller
 
         return response()->json([
             'data' => $paginator->items(),
+            'from' => $paginator->firstItem(),
+            'to' => $paginator->lastItem(),
             'total' => $paginator->total(),
             'per_page' => $paginator->perPage(),
             'last_page' => $paginator->lastPage(),
             'current_page' => $paginator->currentPage(),
+            'prev_page_url' => $paginator->previousPageUrl(),
+            'next_page_url' => $paginator->nextPageUrl(),
             'meta' => [
                 'current_page' => $paginator->currentPage(),
                 'per_page' => $paginator->perPage(),
