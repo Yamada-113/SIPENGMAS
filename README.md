@@ -44,6 +44,24 @@ Migration yang ditambahkan di Sprint 3:
 | Pengumuman | Membuat tabel `announcements` |
 | Pengiriman proposal | Menambah kolom `submitted_at` pada tabel `proposal` |
 
+Migration yang ditambahkan di Sprint 4:
+| Fitur | Perubahan skema |
+| --- | --- |
+| Kategori proposal dan kontrak | Menambah kolom `kategori` pada tabel `proposal` dan membuat tabel `contracts` |
+| Indeks kategori dan status | Menambah indeks pada tabel `proposal` dan `proposal_lampiran` |
+| I-02 Penanda tangan Wakil Dekan | Menambah kolom `jalur` pada tabel `users` |
+| Laporan kemajuan | Membuat tabel `progress_reports` |
+| Dokumentasi kegiatan | Membuat tabel `activity_documents` |
+| Video kegiatan | Menambah kolom `video_url` pada tabel `proposal` |
+| Media massa | Membuat tabel `media_links` |
+| Evaluasi | Membuat tabel `evaluation_checklists` |
+| Surat tugas | Membuat tabel `assignment_letters` |
+| Luaran | Membuat tabel `outputs` |
+| Kegiatan selesai | Menambah kolom `activity_completed_at` pada tabel `proposal` |
+| Tenggat laporan | Membuat tabel `deadlines` |
+| Berkas proposal | Menambah kolom metadata berkas pada tabel `proposal` |
+| Periode pengumuman | Menambah kolom `kategori`, `tanggal_buka`, dan `tanggal_tutup` pada tabel `announcements` |
+
 Untuk mengulang dari awal (data lokal akan terhapus): `php artisan migrate:fresh`
 
 ## Skema Tabel Baru (Sprint 3)
@@ -108,6 +126,138 @@ Pengumuman yang dipublikasikan ke pengguna.
 | jalur_pengesahan | string(50), nullable | Jalur pengesahan sesuai jalur kegiatan |
 | dialihkan_pada | timestamp, nullable | Waktu pengesahan dialihkan ke Wakil Dekan |
 
+## Skema Tabel Baru (Sprint 4)
+
+### Tabel `contracts`
+Dokumen kontrak per proposal.
+
+| Kolom | Tipe | Keterangan |
+| --- | --- | --- |
+| id | bigint | Primary key |
+| proposal_id | bigint | FK ke `proposal.id`, unik (satu kontrak per proposal), cascade on delete |
+| contract_number | string(255) | Nomor kontrak |
+| contract_date | date | Tanggal kontrak |
+| file_path | string | Lokasi berkas kontrak |
+| original_name | string | Nama berkas asli |
+| file_size | bigint | Ukuran berkas dalam byte |
+| mime_type | string(100) | Tipe berkas |
+| uploaded_by | bigint | FK ke `users.id`, cascade on delete |
+| created_at, updated_at | timestamp | Waktu dibuat dan diubah |
+
+### Tabel `progress_reports`
+Berkas laporan kemajuan per proposal.
+
+| Kolom | Tipe | Keterangan |
+| --- | --- | --- |
+| id | bigint | Primary key |
+| proposal_id | bigint | FK ke `proposal.id`, cascade on delete |
+| uploaded_by | bigint | FK ke `users.id`, cascade on delete |
+| original_name | string | Nama berkas asli |
+| file_path | string | Lokasi berkas |
+| file_size | bigint | Ukuran berkas dalam byte |
+| mime_type | string(100) | Tipe berkas |
+| created_at, updated_at | timestamp | Waktu dibuat dan diubah |
+
+### Tabel `activity_documents`
+Berkas dokumentasi kegiatan per proposal.
+
+| Kolom | Tipe | Keterangan |
+| --- | --- | --- |
+| id | bigint | Primary key |
+| proposal_id | bigint | FK ke `proposal.id`, cascade on delete |
+| uploaded_by | bigint | FK ke `users.id`, cascade on delete |
+| original_name | string | Nama berkas asli |
+| file_path | string | Lokasi berkas |
+| file_size | bigint | Ukuran berkas dalam byte |
+| mime_type | string(100) | Tipe berkas |
+| created_at, updated_at | timestamp | Waktu dibuat dan diubah |
+
+### Tabel `assignment_letters`
+Berkas surat tugas per proposal.
+
+| Kolom | Tipe | Keterangan |
+| --- | --- | --- |
+| id | bigint | Primary key |
+| proposal_id | bigint | FK ke `proposal.id`, unik (satu surat tugas per proposal), cascade on delete |
+| uploaded_by | bigint | FK ke `users.id`, cascade on delete |
+| original_name | string | Nama berkas asli |
+| file_path | string | Lokasi berkas |
+| file_size | bigint | Ukuran berkas dalam byte |
+| mime_type | string(100) | Tipe berkas |
+| created_at, updated_at | timestamp | Waktu dibuat dan diubah |
+
+### Tabel `media_links`
+Tautan publikasi media massa per proposal.
+
+| Kolom | Tipe | Keterangan |
+| --- | --- | --- |
+| id | bigint | Primary key |
+| proposal_id | bigint | FK ke `proposal.id`, cascade on delete |
+| url | string(2048) | Tautan publikasi |
+| created_at, updated_at | timestamp | Waktu dibuat dan diubah |
+
+### Tabel `evaluation_checklists`
+Hasil evaluasi proposal oleh evaluator.
+
+| Kolom | Tipe | Keterangan |
+| --- | --- | --- |
+| id | bigint | Primary key |
+| proposal_id | bigint | FK ke `proposal.id`, cascade on delete |
+| evaluator_id | bigint | FK ke `users.id`, restrict on delete |
+| checklist_items | json | Daftar butir evaluasi beserta hasilnya |
+| catatan | text, nullable | Catatan evaluator |
+| created_at, updated_at | timestamp | Waktu dibuat dan diubah |
+
+Pasangan `proposal_id` dan `evaluator_id` unik: satu evaluator hanya punya satu evaluasi per proposal.
+
+### Tabel `outputs`
+Luaran proposal (jurnal, naskah, dan paten).
+
+| Kolom | Tipe | Keterangan |
+| --- | --- | --- |
+| id | bigint | Primary key |
+| proposal_id | bigint | FK ke `proposal.id`, cascade on delete |
+| uploaded_by | bigint | FK ke `users.id`, cascade on delete |
+| type | string(50) | Jenis luaran, default `jurnal` |
+| title | string | Judul luaran |
+| journal_name | string, nullable | Nama jurnal (untuk paten berisi nomor pendaftaran) |
+| status | string(50) | Status luaran |
+| url_or_doi | string(2048), nullable | Tautan atau DOI luaran |
+| created_at, updated_at | timestamp | Waktu dibuat dan diubah |
+
+### Tabel `deadlines`
+Tenggat laporan yang diatur Admin.
+
+| Kolom | Tipe | Keterangan |
+| --- | --- | --- |
+| id | bigint | Primary key |
+| type | string(50) | Jenis tenggat (laporan kemajuan atau laporan akhir), unik |
+| due_date | date | Tanggal tenggat |
+| set_by | bigint, nullable | FK ke `users.id`, pihak yang mengatur, null on delete |
+| created_at, updated_at | timestamp | Waktu dibuat dan diubah |
+
+### Kolom tambahan pada tabel `proposal`
+| Kolom | Tipe | Keterangan |
+| --- | --- | --- |
+| kategori | enum | Kategori proposal (Penelitian / Pengabdian), default `Pengabdian` |
+| video_url | string(2048), nullable | Tautan video kegiatan |
+| activity_completed_at | timestamp, nullable | Waktu kegiatan ditandai selesai |
+| file_proposal_original_name | string, nullable | Nama asli berkas proposal |
+| file_proposal_size | bigint, nullable | Ukuran berkas proposal dalam byte |
+| file_proposal_mime_type | string(100), nullable | Tipe berkas proposal |
+
+### Kolom tambahan pada tabel `users`
+| Kolom | Tipe | Keterangan |
+| --- | --- | --- |
+| jalur | string(20), nullable | Jalur akun. Akun Wakil Dekan Penelitian otomatis diisi `Penelitian` |
+
+### Kolom tambahan pada tabel `announcements`
+| Kolom | Tipe | Keterangan |
+| --- | --- | --- |
+| kategori | string | Kategori pengumuman (Penelitian / Pengabdian), default `Pengabdian`, berindeks |
+| tanggal_buka | date, nullable | Tanggal pengumuman dibuka |
+| tanggal_tutup | date, nullable | Tanggal pengumuman ditutup |
+
 ## Aturan Validasi
 - `verification_checklists.proposal_id` unik: satu proposal hanya punya satu hasil verifikasi.
 - `verification_checklists.hasil` maksimal 20 karakter.
@@ -117,6 +267,22 @@ Pengumuman yang dipublikasikan ke pengguna.
 - `proposal_penanggung_jawab_histories.new_user_name` dan `assigned_by_name` wajib diisi.
 - `proposal.status_keputusan` maksimal 20 karakter. Semua kolom keputusan dan routing pengesahan boleh kosong sampai proposal diputuskan.
 - Hanya proposal berstatus Didanai yang dialihkan ke antrean pengesahan Wakil Dekan. Proposal Tidak Didanai tidak masuk antrean.
+- `contracts.proposal_id` unik: satu proposal hanya punya satu kontrak. Kontrak hanya dapat diunggah pada proposal berstatus Didanai.
+- `contracts.contract_number` wajib diisi dan maksimal 255 karakter. `contracts.contract_date` wajib diisi berupa tanggal.
+- Berkas kontrak wajib PDF valid dan maksimal 10 MB.
+- Berkas `progress_reports` wajib PDF valid dan maksimal 10 MB.
+- `assignment_letters.proposal_id` unik: satu proposal hanya punya satu surat tugas. Berkasnya wajib PDF dan maksimal 5 MB.
+- Berkas `activity_documents` minimal satu, berformat jpg, jpeg, png, atau pdf, dan maksimal 5 MB per berkas.
+- `proposal.video_url` boleh kosong, maksimal 2048 karakter, dan harus berupa URL https.
+- `media_links.url` wajib diisi, berupa URL https yang valid, maksimal 2048 karakter, dan tidak boleh duplikat. Satu kali simpan minimal 1 dan maksimal 5 tautan. Hanya untuk proposal Pengabdian yang sudah Didanai.
+- `outputs` jenis jurnal: minimal 1 dan maksimal 5 data. `title`, `journal_name`, `status`, dan `url_or_doi` wajib diisi. `title` dan `journal_name` maksimal 255 karakter, `status` maksimal 100 karakter, `url_or_doi` maksimal 2048 karakter dan harus berupa URL valid atau format DOI. Hanya untuk proposal yang sudah memiliki laporan kemajuan.
+- `outputs` jenis naskah: minimal 1 dan maksimal 5 data. `title` wajib diisi (maksimal 255 karakter), `status` wajib diisi (maksimal 100 karakter).
+- `outputs` jenis paten: minimal 1 dan maksimal 5 data. `title` wajib diisi (maksimal 255 karakter). Nomor pendaftaran wajib diisi, maksimal 100 karakter, hanya huruf, angka, strip (-), garis miring (/), titik (.), dan spasi. `status` wajib diisi (maksimal 100 karakter).
+- `evaluation_checklists.checklist_items` wajib diisi dan setiap butir bernilai `sesuai` atau `tidak_sesuai`. `catatan` boleh kosong dan maksimal 5000 karakter.
+- `deadlines.type` unik. Tenggat laporan kemajuan wajib diisi dan tidak boleh sebelum hari ini. Tenggat laporan akhir wajib diisi dan tidak boleh lebih awal dari tenggat laporan kemajuan.
+- `announcements.kategori` wajib bernilai Penelitian atau Pengabdian. `tanggal_buka` dan `tanggal_tutup` wajib berformat Y-m-d, dan `tanggal_tutup` tidak boleh sebelum `tanggal_buka`. Lampiran wajib PDF dan maksimal 5 MB.
+- `proposal.kategori` hanya bernilai Penelitian atau Pengabdian.
+- `users.jalur` boleh kosong dan maksimal 20 karakter.
 
 ## Akun uji
 | Role | Email | Password |
