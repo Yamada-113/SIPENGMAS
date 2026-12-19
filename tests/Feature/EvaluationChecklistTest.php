@@ -31,8 +31,8 @@ class EvaluationChecklistTest extends TestCase
             ->assertJsonPath('data.evaluator.id', $penanggungJawab->id)
             ->assertJsonPath('data.ringkasan.sesuai', 4)
             ->assertJsonPath('data.ringkasan.tidak_sesuai', 1)
-            ->assertJsonPath('data.ringkasan.persentase', 80)
-            ->assertJsonPath('data.ringkasan.terisi', 5);
+            ->assertJsonPath('data.ringkasan.terisi', 5)
+            ->assertJsonPath('data.ringkasan.persentase', 80);
 
         $this->assertDatabaseHas('evaluation_checklists', [
             'proposal_id' => $proposal->id,

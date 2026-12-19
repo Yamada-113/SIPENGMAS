@@ -429,11 +429,15 @@
                 </div>
 
                 <div class="d-flex justify-content-end mt-1 mb-5">
-                    <a href="{{ $detailProposal->status_progress >= 4 ? route('dosen.proposal.export_pdf', $detailProposal->id) : '#' }}"
-                        class="btn btn-success btn-lg px-3 w-100 fw-bold shadow-sm"
-                        onclick="{{ $detailProposal->status_progress < 4 ? 'event.preventDefault(); showValidationAlert();' : '' }}">
-                        <i class="bi bi-file-earmark-pdf-fill me-2"></i>Download Lembar Pengesahan
-                    </a>
+                    @php $isReady = (int) $detailProposal->status_progress === 4 && $detailProposal->status_keputusan === 'Didanai'; @endphp
+                    @can('downloadPengesahan', $detailProposal)
+                        @if ($isReady)
+                            <a href="{{ route('dosen.proposal.export_pdf', $detailProposal->id) }}"
+                                class="btn btn-success btn-lg px-3 w-100 fw-bold shadow-sm">
+                                <i class="bi bi-file-earmark-pdf-fill me-2"></i>Download Lembar Pengesahan
+                            </a>
+                        @endif
+                    @endcan
                 </div>
             </div>
         </div>

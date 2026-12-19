@@ -124,6 +124,18 @@ class ActivityVideoTest extends TestCase
             ->assertJsonPath('video_url', $videoUrl);
     }
 
+    public function test_saved_video_link_is_returned_in_proposal_detail(): void
+    {
+        [$owner, $proposal] = $this->createProposal();
+        $videoUrl = 'https://drive.google.com/file/d/abc123/view';
+        $proposal->update(['video_url' => $videoUrl]);
+
+        $this->actingAs($owner)
+            ->getJson(route('api.proposal.detail.show', $proposal))
+            ->assertOk()
+            ->assertJsonPath('proposal.video_url', $videoUrl);
+    }
+
     public function test_non_owner_cannot_update_the_video_link(): void
     {
         [, $proposal] = $this->createProposal();

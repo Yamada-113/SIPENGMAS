@@ -473,6 +473,10 @@
                         </small>
                     </div>
                     <div class="d-flex align-items-center gap-2">
+                        <a href="{{ route('pemantauan_laporan_kegiatan.index') }}"
+                            class="btn btn-sm btn-outline-primary text-nowrap">
+                            <i class="bi bi-journal-check me-1"></i>Pemantauan Laporan
+                        </a>
                         <label for="pj-per-page" class="small text-muted mb-0">Tampilkan:</label>
                         <select id="pj-per-page" class="form-select form-select-sm" style="width: auto;">
                             <option value="10">10</option>

@@ -20,10 +20,17 @@
                 @foreach ($dokumentasi as $doc)
                     <li class="list-group-item d-flex align-items-center gap-2">
                         <i class="bi {{ $doc->mime_type === 'application/pdf' ? 'bi-file-earmark-pdf text-danger' : 'bi-file-earmark-image text-primary' }} fs-5"></i>
-                        <div class="text-break">
+                        <div class="text-break flex-grow-1 min-w-0">
                             <div class="small fw-semibold">{{ $doc->original_name }}</div>
                             <small class="text-muted">{{ number_format($doc->file_size / 1048576, 2, ',', '.') }} MB</small>
                         </div>
+                        @can('downloadActivityDocument', $detailProposal)
+                            <a class="btn btn-sm btn-outline-primary flex-shrink-0"
+                                href="{{ route('dosen.proposal.activity_documents.download', [$detailProposal, $doc]) }}"
+                                aria-label="Unduh {{ $doc->original_name }}">
+                                <i class="bi bi-download"></i>
+                            </a>
+                        @endcan
                     </li>
                 @endforeach
             </ul>
@@ -60,6 +67,24 @@
                 </div>
             @endif
         @endcan
+
+        @if ($didanai && $detailProposal->activity_completed_at)
+            <div class="alert alert-success small mt-3 mb-0">
+                Kegiatan selesai pada {{ $detailProposal->activity_completed_at->translatedFormat('d M Y, H:i') }}.
+            </div>
+        @elseif ($didanai)
+            @can('completeActivity', $detailProposal)
+                <form action="{{ route('dosen.proposal.activity.complete', $detailProposal) }}" method="POST" class="mt-3">
+                    @csrf
+                    @error('activity_completion')
+                        <div class="alert alert-danger small">{{ $message }}</div>
+                    @enderror
+                    <button type="submit" class="btn btn-success fw-bold w-100">
+                        <i class="bi bi-check-circle me-1"></i>Tandai Kegiatan Selesai
+                    </button>
+                </form>
+            @endcan
+        @endif
     </div>
 </div>
 

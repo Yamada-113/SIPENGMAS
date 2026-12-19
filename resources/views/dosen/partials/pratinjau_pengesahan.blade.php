@@ -1,8 +1,11 @@
 @php
     $jalur = $detailProposal->kategori === 'Penelitian' ? 'Penelitian' : 'Pengabdian';
-    $sudahBisaUnduh = $detailProposal->status_progress >= 4;
+    $isFunded = (int) $detailProposal->status_progress === 4
+        && $detailProposal->status_keputusan === 'Didanai';
+    $canDownloadPengesahan = Auth::user()->can('downloadPengesahan', $detailProposal);
 @endphp
 
+@if ($isFunded && $canDownloadPengesahan)
 <div class="card shadow-sm border-0 mb-3">
     <div class="card-header bg-white border-bottom py-3">
         <h6 class="fw-bold text-primary mb-0">
@@ -29,15 +32,16 @@
 </div>
 
 <div class="mb-5">
-    @if ($penandaTangan && $sudahBisaUnduh)
+    @if ($penandaTangan)
         <a href="{{ route('dosen.proposal.export_pdf', $detailProposal->id) }}"
             class="btn btn-success btn-lg px-3 w-100 fw-bold shadow-sm">
             <i class="bi bi-file-earmark-pdf-fill me-2"></i>Download Lembar Pengesahan
         </a>
     @else
         <button type="button" class="btn btn-secondary btn-lg px-3 w-100 fw-bold shadow-sm"
-            @if ($penandaTangan) onclick="showDownloadAlert()" @else disabled @endif>
+            disabled>
             <i class="bi bi-file-earmark-pdf-fill me-2"></i>Download Lembar Pengesahan
         </button>
     @endif
 </div>
+@endif

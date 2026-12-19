@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Deadline extends Model
 {
     public const TYPE_PROGRESS_REPORT = 'laporan_kemajuan';
+
     public const TYPE_FINAL_REPORT = 'laporan_akhir';
 
     protected $fillable = [

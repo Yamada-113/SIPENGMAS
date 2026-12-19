@@ -10,7 +10,9 @@ use Illuminate\Support\Carbon;
 class ProgressReportStatus
 {
     public const SUDAH = 'sudah';
+
     public const BELUM = 'belum';
+
     public const TERLAMBAT = 'terlambat';
 
     /**
@@ -35,45 +37,25 @@ class ProgressReportStatus
             return Carbon::parse($adminDeadline->deadline_date)->startOfDay();
         }
 
-        $source = $proposal->contract?->contract_date ?? $proposal->keputusan_pada;
+        $sourceDate = $proposal->contract?->contract_date ?? $proposal->keputusan_pada;
 
-        if ($source === null) {
+        if ($sourceDate === null) {
             return null;
         }
 
-        return Carbon::parse($source)->startOfDay()->addDays(self::dueDays());
+        return Carbon::parse($sourceDate)->addDays(self::dueDays())->startOfDay();
     }
 
-    /**
-     * Sudah = ada laporan; Terlambat = belum ada dan sudah lewat batas; Belum = selainnya.
-     */
-    public static function for(
-        Proposal $proposal,
-        ?CarbonInterface $now = null,
-        ?Deadline $adminDeadline = null
-    ): string {
-        $reportCount = (int) ($proposal->progress_reports_count ?? $proposal->progressReports()->count());
-
-        if ($reportCount > 0) {
+    public static function resolve(bool $hasReport, ?CarbonInterface $deadline, CarbonInterface $now): string
+    {
+        if ($hasReport) {
             return self::SUDAH;
         }
 
-        $deadline = self::deadlineFor($proposal, $adminDeadline);
-        $today = ($now ?? now())->toDateString();
-
-        if ($deadline !== null && $today > $deadline->toDateString()) {
+        if ($deadline !== null && $now->gt($deadline)) {
             return self::TERLAMBAT;
         }
 
         return self::BELUM;
-    }
-
-    public static function label(string $status): string
-    {
-        return match ($status) {
-            self::SUDAH => 'Sudah',
-            self::TERLAMBAT => 'Terlambat',
-            default => 'Belum',
-        };
     }
 }

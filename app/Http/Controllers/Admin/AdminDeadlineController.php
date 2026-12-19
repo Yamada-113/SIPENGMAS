@@ -6,11 +6,52 @@ use App\Http\Controllers\Controller;
 use App\Models\Deadline;
 use Closure;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 
 class AdminDeadlineController extends Controller
 {
+    public function index(): View
+    {
+        $deadlines = Deadline::query()->get()->keyBy('type');
+
+        return view('admin.deadlines.index', compact('deadlines'));
+    }
+
+    public function update(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'progress_deadline' => ['required', 'date', 'after_or_equal:today'],
+            'final_deadline' => ['required', 'date', 'after_or_equal:progress_deadline'],
+        ], [
+            'progress_deadline.required' => 'Tenggat laporan kemajuan wajib diisi.',
+            'progress_deadline.date' => 'Tenggat laporan kemajuan harus berupa tanggal yang valid.',
+            'progress_deadline.after_or_equal' => 'Tenggat laporan kemajuan tidak boleh sebelum hari ini.',
+            'final_deadline.required' => 'Tenggat laporan akhir wajib diisi.',
+            'final_deadline.date' => 'Tenggat laporan akhir harus berupa tanggal yang valid.',
+            'final_deadline.after_or_equal' => 'Tenggat laporan akhir tidak boleh lebih awal dari tenggat laporan kemajuan.',
+        ]);
+
+        DB::transaction(function () use ($validated, $request): void {
+            Deadline::query()->updateOrCreate(
+                ['type' => Deadline::TYPE_PROGRESS_REPORT],
+                ['deadline_date' => $validated['progress_deadline'], 'set_by' => $request->user()->id]
+            );
+
+            Deadline::query()->updateOrCreate(
+                ['type' => Deadline::TYPE_FINAL_REPORT],
+                ['deadline_date' => $validated['final_deadline'], 'set_by' => $request->user()->id]
+            );
+        });
+
+        return redirect()
+            ->route('admin.deadlines.index')
+            ->with('success', 'Tenggat laporan berhasil disimpan.');
+    }
+
     public function updateProgressReport(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -41,16 +82,15 @@ class AdminDeadlineController extends Controller
                 'after_or_equal:today',
                 function (string $attribute, mixed $value, Closure $fail) use ($progressDeadline): void {
                     if ($progressDeadline === null) {
-                        $fail('Atur tenggat laporan kemajuan terlebih dahulu sebelum menetapkan tenggat laporan akhir.');
-
+                        $fail('Atur tenggat laporan kemajuan terlebih dahulu sebelum mengatur tenggat laporan akhir.');
                         return;
                     }
 
-                    $tanggal = Carbon::parse($value)->startOfDay();
+                    $finalDate = Carbon::parse((string) $value)->startOfDay();
+                    $progressDate = Carbon::parse($progressDeadline->deadline_date)->startOfDay();
 
-                    if ($tanggal->lt($progressDeadline->deadline_date->startOfDay())) {
-                        $fail('Tanggal tenggat laporan akhir tidak boleh lebih awal dari tenggat laporan kemajuan ('
-                            .$progressDeadline->deadline_date->toDateString().').');
+                    if ($finalDate->lt($progressDate)) {
+                        $fail('Tanggal tenggat laporan akhir tidak boleh lebih awal dari tenggat laporan kemajuan.');
                     }
                 },
             ],
@@ -69,15 +109,14 @@ class AdminDeadlineController extends Controller
         return $this->savedResponse($deadline, 'Tenggat laporan akhir berhasil disimpan.');
     }
 
-    private function saveDeadline(string $type, string $date, int $userId): Deadline
+    private function saveDeadline(string $type, string $deadlineDate, int $userId): Deadline
     {
-        return Deadline::query()->updateOrCreate(
-            ['type' => $type],
-            [
-                'deadline_date' => $date,
-                'set_by' => $userId,
-            ]
-        );
+        $deadline = Deadline::query()->firstOrNew(['type' => $type]);
+        $deadline->deadline_date = $deadlineDate;
+        $deadline->set_by = $userId;
+        $deadline->save();
+
+        return $deadline;
     }
 
     private function savedResponse(Deadline $deadline, string $message): JsonResponse
@@ -88,7 +127,6 @@ class AdminDeadlineController extends Controller
             'data' => [
                 'type' => $deadline->type,
                 'tanggal_tenggat' => $deadline->deadline_date->toDateString(),
-                'diperbarui_pada' => $deadline->updated_at,
             ],
         ]);
     }

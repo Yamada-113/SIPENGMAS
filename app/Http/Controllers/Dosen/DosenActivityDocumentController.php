@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Dosen;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityDocument;
 use App\Models\Proposal;
 use App\Support\PdfSignature;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class DosenActivityDocumentController extends Controller
@@ -54,10 +56,13 @@ class DosenActivityDocumentController extends Controller
 
         try {
             $documents = DB::transaction(function () use ($request, $proposal, $validated, &$storedPaths) {
+                $lockedProposal = Proposal::query()->lockForUpdate()->findOrFail($proposal->id);
+                abort_unless($request->user()->can('uploadActivityDocument', $lockedProposal), 403);
+                $this->ensureProposalCanReceiveActivityDocument($lockedProposal);
                 $documents = [];
 
                 foreach ($validated['files'] as $file) {
-                    $storedPath = $file->store("activity-documents/{$proposal->id}", 'local');
+                    $storedPath = $file->store("activity-documents/{$lockedProposal->id}", 'local');
                     if ($storedPath === false) {
                         throw ValidationException::withMessages([
                             'files' => 'Dokumentasi kegiatan gagal disimpan.',
@@ -66,7 +71,7 @@ class DosenActivityDocumentController extends Controller
 
                     $storedPaths[] = $storedPath;
 
-                    $documents[] = $proposal->activityDocuments()->create([
+                    $documents[] = $lockedProposal->activityDocuments()->create([
                         'uploaded_by' => $request->user()->id,
                         'original_name' => $this->sanitizeOriginalName($file->getClientOriginalName()),
                         'file_path' => $storedPath,
@@ -97,20 +102,75 @@ class DosenActivityDocumentController extends Controller
         return back()->with('success', 'Dokumentasi kegiatan berhasil diunggah.');
     }
 
+    public function download(
+        Request $request,
+        Proposal $proposal,
+        ActivityDocument $document
+    ): StreamedResponse {
+        abort_unless($request->user()->can('downloadActivityDocument', $proposal), 403);
+        abort_unless($document->proposal_id === $proposal->id, 403);
+
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($document->file_path), 404);
+
+        $filename = basename(str_replace('\\', '/', $document->original_name));
+        $filename = preg_replace('/[\x00-\x1F\x7F]/', '', $filename) ?: 'dokumentasi-kegiatan';
+
+        return $disk->response($document->file_path, $filename, [
+            'Content-Type' => $document->mime_type,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ], 'attachment');
+    }
+
+    public function complete(Request $request, Proposal $proposal)
+    {
+        abort_unless($request->user()->can('completeActivity', $proposal), 403);
+
+        DB::transaction(function () use ($request, $proposal): void {
+            $lockedProposal = Proposal::query()->lockForUpdate()->findOrFail($proposal->id);
+            abort_unless($request->user()->can('completeActivity', $lockedProposal), 403);
+            $this->ensureProposalCanReceiveActivityDocument($lockedProposal, 'activity_completion');
+
+            if (! $lockedProposal->hasActivityDocumentation()) {
+                throw ValidationException::withMessages([
+                    'activity_completion' => 'Unggah minimal satu berkas dokumentasi sebelum menandai kegiatan selesai.',
+                ]);
+            }
+
+            $lockedProposal->update([
+                'activity_completed_at' => $lockedProposal->activity_completed_at ?? now(),
+            ]);
+        });
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'activity_completed_at' => $proposal->fresh()->activity_completed_at,
+            ]);
+        }
+
+        return back()->with('success', 'Kegiatan berhasil ditandai selesai.');
+    }
+
     /**
      * Hanya proposal Pengabdian yang sudah Didanai yang boleh menerima dokumentasi.
      */
-    private function ensureProposalCanReceiveActivityDocument(Proposal $proposal): void
+    private function ensureProposalCanReceiveActivityDocument(Proposal $proposal, string $field = 'files'): void
     {
         if ($proposal->kategori !== 'Pengabdian') {
             throw ValidationException::withMessages([
-                'files' => 'Dokumentasi kegiatan hanya dapat diunggah untuk proposal Pengabdian.',
+                $field => $field === 'files'
+                    ? 'Dokumentasi kegiatan hanya dapat diunggah untuk proposal Pengabdian.'
+                    : 'Kegiatan yang dapat ditandai selesai hanya proposal Pengabdian.',
             ]);
         }
 
         if ($proposal->status_keputusan !== 'Didanai') {
             throw ValidationException::withMessages([
-                'files' => 'Dokumentasi kegiatan hanya dapat diunggah untuk proposal yang sudah Didanai.',
+                $field => $field === 'files'
+                    ? 'Dokumentasi kegiatan hanya dapat diunggah untuk proposal yang sudah Didanai.'
+                    : 'Kegiatan hanya dapat ditandai selesai setelah proposal Didanai.',
             ]);
         }
     }

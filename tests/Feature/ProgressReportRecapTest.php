@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Contract;
+use App\Models\Deadline;
 use App\Models\ProgressReport;
 use App\Models\Proposal;
 use App\Models\ProposalCoreIdentitas;
@@ -65,6 +66,21 @@ class ProgressReportRecapTest extends TestCase
         [$owner, $proposal] = $this->createProposal('Judul Kegiatan Rekap', 'Dosen Pengusul', [
             'penanggung_jawab_id' => $penanggungJawab->id,
         ]);
+        $proposal->outputs()->create([
+            'uploaded_by' => $owner->id,
+            'type' => 'jurnal',
+            'title' => 'Artikel Jurnal',
+            'journal_name' => 'Jurnal Uji',
+            'status' => 'Published',
+            'url_or_doi' => 'https://doi.org/10.1234/recap',
+        ]);
+        $proposal->outputs()->create([
+            'uploaded_by' => $owner->id,
+            'type' => 'paten',
+            'title' => 'Paten Uji',
+            'journal_name' => 'IDP000123456',
+            'status' => 'Terdaftar',
+        ]);
 
         $this->actingAs($admin)
             ->getJson(route('api.rekap_laporan_kegiatan.index'))
@@ -77,7 +93,13 @@ class ProgressReportRecapTest extends TestCase
             ->assertJsonPath('data.0.penanggung_jawab', 'PJ Kegiatan')
             ->assertJsonPath('data.0.status_laporan.kode', 'belum')
             ->assertJsonPath('data.0.jumlah_laporan', 0)
-            ->assertJsonPath('data.0.laporan_terakhir', null);
+            ->assertJsonPath('data.0.laporan_terakhir', null)
+            ->assertJsonPath('data.0.status_luaran.jurnal.jumlah', 1)
+            ->assertJsonPath('data.0.status_luaran.jurnal.terkumpul', true)
+            ->assertJsonPath('data.0.status_luaran.manuskrip.jumlah', 0)
+            ->assertJsonPath('data.0.status_luaran.manuskrip.terkumpul', false)
+            ->assertJsonPath('data.0.status_luaran.paten.jumlah', 1)
+            ->assertJsonPath('data.0.status_luaran.paten.terkumpul', true);
     }
 
     public function test_penanggung_jawab_can_see_the_recap(): void
@@ -99,6 +121,28 @@ class ProgressReportRecapTest extends TestCase
         $this->actingAs($pengusul)
             ->getJson(route('api.rekap_laporan_kegiatan.index'))
             ->assertForbidden();
+
+        $this->actingAs($pengusul)
+            ->get(route('pemantauan_laporan_kegiatan.index'))
+            ->assertForbidden();
+    }
+
+    public function test_admin_and_penanggung_jawab_can_open_the_monitoring_page(): void
+    {
+        $admin = $this->createUser('Admin', 'Admin SIPENGMAS');
+        $this->actingAs($admin)
+            ->get(route('pemantauan_laporan_kegiatan.index'))
+            ->assertOk()
+            ->assertSee('Pemantauan Pengumpulan Laporan Kegiatan')
+            ->assertSee('progress-status-filter', false)
+            ->assertSee('Luaran Jurnal')
+            ->assertSee('Luaran Manuskrip')
+            ->assertSee('Luaran Paten');
+
+        $penanggungJawab = $this->createUser('Dosen Penanggung Jawab', 'PJ Kegiatan');
+        $this->actingAs($penanggungJawab)
+            ->get(route('pemantauan_laporan_kegiatan.index'))
+            ->assertOk();
     }
 
     public function test_other_roles_cannot_access_the_recap(): void
@@ -220,6 +264,25 @@ class ProgressReportRecapTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.batas_laporan', '2026-06-20')
             ->assertJsonPath('data.0.status_laporan.kode', 'belum');
+    }
+
+    public function test_admin_configured_deadline_overrides_the_calculated_deadline(): void
+    {
+        Carbon::setTestNow('2026-06-15 08:00:00');
+        $admin = $this->createUser('Admin', 'Admin SIPENGMAS');
+        [$owner, $proposal] = $this->createProposal('Kegiatan Tenggat Admin', 'Dosen Pengusul');
+        $this->addContract($proposal, $owner, '2026-06-01');
+        Deadline::create([
+            'type' => Deadline::TYPE_PROGRESS_REPORT,
+            'deadline_date' => '2026-06-10',
+            'set_by' => $admin->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->getJson(route('api.rekap_laporan_kegiatan.index'))
+            ->assertOk()
+            ->assertJsonPath('data.0.batas_laporan', '2026-06-10')
+            ->assertJsonPath('data.0.status_laporan.kode', 'terlambat');
     }
 
     public function test_deadline_falls_back_to_decision_date_without_a_contract(): void

@@ -74,6 +74,20 @@
                             </div>
 
                             <div class="col-lg-3 col-md-6">
+                                <a href="{{ route('admin.deadlines.index') }}" class="text-decoration-none action-card-link">
+                                    <div class="card shadow-sm action-card h-100"
+                                        style="border-radius: 0.5rem; border: none;">
+                                        <div class="card-body text-center p-4 position-relative">
+                                            <i class="bi bi-calendar-event action-icon mx-auto mb-2"
+                                                style="font-size: 2rem; color: #378a75;"></i>
+                                            <h6 class="card-title mb-0 mt-2 action-title" style="color: #378a75;">
+                                                Pengaturan Tenggat Laporan</h6>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+
+                            <div class="col-lg-3 col-md-6">
                                 <a href="{{ route('admin.announcements.index') }}" class="text-decoration-none action-card-link">
                                     <div class="card shadow-sm action-card h-100"
                                         style="border-radius: 0.5rem; border: none;">
@@ -82,6 +96,20 @@
                                                 style="font-size: 2rem; color: #378a75;"></i>
                                             <h6 class="card-title mb-0 mt-2 action-title" style="color: #378a75;">
                                                 Call for Proposal</h6>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+
+                            <div class="col-lg-3 col-md-6">
+                                <a href="{{ route('pemantauan_laporan_kegiatan.index') }}" class="text-decoration-none action-card-link">
+                                    <div class="card shadow-sm action-card h-100"
+                                        style="border-radius: 0.5rem; border: none;">
+                                        <div class="card-body text-center p-4 position-relative">
+                                            <i class="bi bi-journal-check action-icon mx-auto mb-2"
+                                                style="font-size: 2rem; color: #378a75;"></i>
+                                            <h6 class="card-title mb-0 mt-2 action-title" style="color: #378a75;">
+                                                Pemantauan Laporan Kegiatan</h6>
                                         </div>
                                     </div>
                                 </a>

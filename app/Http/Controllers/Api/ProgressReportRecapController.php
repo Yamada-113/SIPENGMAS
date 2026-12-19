@@ -26,65 +26,137 @@ class ProgressReportRecapController extends Controller
         $now = now();
         $adminDeadline = Deadline::progressReport();
 
-        $rows = Proposal::query()
+        $proposals = Proposal::query()
             ->with([
-                'user:id,name',
-                'identitas:proposal_id,judul',
+                'identitas',
+                'user',
+                'penanggungJawab',
+                'progressReports' => fn ($query) => $query->select('id', 'proposal_id', 'created_at'),
                 'contract:id,proposal_id,contract_date',
-                'penanggungJawab:id,name',
+                'outputs:id,proposal_id,type',
             ])
             ->withCount('progressReports')
-            ->withMax('progressReports', 'created_at')
+            ->whereHas('identitas')
             ->where('status_keputusan', 'Didanai')
             ->when(isset($validated['tahun']), fn ($query) => $query->where('tahun_pelaksanaan', $validated['tahun']))
             ->when(isset($validated['kategori']), fn ($query) => $query->where('kategori', $validated['kategori']))
-            ->when(filled($validated['search'] ?? null), function ($query) use ($validated) {
-                $search = $validated['search'];
+            ->when(isset($validated['search']), function ($query) use ($validated): void {
+                $term = '%'.$validated['search'].'%';
 
-                $query->where(function ($query) use ($search) {
-                    $query->whereHas('identitas', fn ($sub) => $sub->where('judul', 'like', "%{$search}%"))
-                        ->orWhereHas('user', fn ($sub) => $sub->where('name', 'like', "%{$search}%"));
+                $query->where(function ($inner) use ($term): void {
+                    $inner->whereHas('identitas', fn ($identitas) => $identitas->where('judul', 'like', $term))
+                        ->orWhereHas('user', fn ($user) => $user->where('name', 'like', $term));
                 });
             })
-            ->orderByDesc('tahun_pelaksanaan')
-            ->orderBy('id')
+            ->latest()
             ->get()
-            ->map(function (Proposal $proposal) use ($now, $adminDeadline): array {
-                $status = ProgressReportStatus::for($proposal, $now, $adminDeadline);
-                $deadline = ProgressReportStatus::deadlineFor($proposal, $adminDeadline);
+            ->map(fn (Proposal $proposal): array => $this->rowFor($proposal, $now, $adminDeadline))
+            ->when(isset($validated['status']), fn ($rows) => $rows->where('status_laporan.kode', $validated['status'])->values())
+            ->values();
 
-                return [
-                    'id' => $proposal->id,
-                    'judul' => $proposal->identitas?->judul,
-                    'pengusul' => $proposal->user?->name,
-                    'kategori' => $proposal->kategori,
-                    'tahun_pelaksanaan' => $proposal->tahun_pelaksanaan,
-                    'penanggung_jawab' => $proposal->penanggungJawab?->name,
-                    'status_laporan' => [
-                        'kode' => $status,
-                        'label' => ProgressReportStatus::label($status),
-                    ],
-                    'jumlah_laporan' => (int) $proposal->progress_reports_count,
-                    'laporan_terakhir' => $proposal->progress_reports_max_created_at,
-                    'batas_laporan' => $deadline?->toDateString(),
-                ];
-            })
-            ->when(isset($validated['status']), fn ($rows) => $rows->where('status_laporan.kode', $validated['status'])->values());
-
-        $perPage = $validated['per_page'] ?? 20;
+        $perPage = (int) ($validated['per_page'] ?? 20);
         $page = Paginator::resolveCurrentPage();
-
         $paginator = new LengthAwarePaginator(
-            $rows->forPage($page, $perPage)->values(),
-            $rows->count(),
+            $proposals->forPage($page, $perPage)->values(),
+            $proposals->count(),
             $perPage,
             $page,
-            [
-                'path' => Paginator::resolveCurrentPath(),
-                'query' => $request->query(),
-            ]
+            ['path' => Paginator::resolveCurrentPath()]
         );
 
-        return response()->json($paginator);
+        return response()->json([
+            'data' => $paginator->items(),
+            'total' => $paginator->total(),
+            'per_page' => $paginator->perPage(),
+            'last_page' => $paginator->lastPage(),
+            'current_page' => $paginator->currentPage(),
+            'meta' => [
+                'current_page' => $paginator->currentPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'last_page' => $paginator->lastPage(),
+                'due_days' => ProgressReportStatus::dueDays(),
+            ],
+            'filters' => [
+                'status' => $validated['status'] ?? null,
+                'tahun' => $validated['tahun'] ?? null,
+                'kategori' => $validated['kategori'] ?? null,
+                'search' => $validated['search'] ?? null,
+            ],
+        ]);
+    }
+
+    private function rowFor(Proposal $proposal, \DateTimeInterface $now, ?Deadline $adminDeadline): array
+    {
+        $hasReport = $proposal->progress_reports_count > 0
+            || $proposal->relationLoaded('progressReports') && $proposal->progressReports->isNotEmpty();
+        $deadline = ProgressReportStatus::deadlineFor($proposal, $adminDeadline);
+        $latestReportAt = $proposal->progressReports
+            ->sortByDesc('created_at')
+            ->first()
+            ?->created_at;
+        $status = $this->statusFor($hasReport, $deadline, $now);
+
+        return [
+            'id' => $proposal->id,
+            'judul' => $proposal->identitas?->judul,
+            'pengusul' => $proposal->user?->name,
+            'kategori' => $proposal->kategori,
+            'tahun_pelaksanaan' => $proposal->tahun_pelaksanaan,
+            'penanggung_jawab' => $proposal->penanggungJawab?->name,
+            'status_laporan' => $status,
+            'jumlah_laporan' => (int) $proposal->progress_reports_count,
+            'batas_laporan' => $deadline?->toDateString(),
+            'laporan_terakhir' => $latestReportAt?->toIso8601String(),
+            'status_luaran' => $this->outputStatus($proposal),
+        ];
+    }
+
+    /**
+     * Status pelaporan: sudah bila ada laporan, terlambat bila batas lewat,
+     * selain itu belum.
+     */
+    private function statusFor(bool $hasReport, ?\Illuminate\Support\Carbon $deadline, \DateTimeInterface $now): array
+    {
+        $status = ProgressReportStatus::resolve($hasReport, $deadline, $now);
+
+        return match ($status) {
+            ProgressReportStatus::SUDAH => [
+                'kode' => ProgressReportStatus::SUDAH,
+                'label' => 'Sudah',
+                'badge_class' => 'success',
+            ],
+            ProgressReportStatus::TERLAMBAT => [
+                'kode' => ProgressReportStatus::TERLAMBAT,
+                'label' => 'Terlambat',
+                'badge_class' => 'danger',
+            ],
+            default => [
+                'kode' => ProgressReportStatus::BELUM,
+                'label' => 'Belum',
+                'badge_class' => 'warning',
+            ],
+        };
+    }
+
+    private function outputStatus(Proposal $proposal): array
+    {
+        $grouped = $proposal->outputs->groupBy('type');
+
+        return [
+            'jurnal' => $this->outputTypeStatus($grouped->get('jurnal', collect())),
+            'manuskrip' => $this->outputTypeStatus($grouped->get('manuskrip', collect())),
+            'paten' => $this->outputTypeStatus($grouped->get('paten', collect())),
+        ];
+    }
+
+    private function outputTypeStatus($outputs): array
+    {
+        $count = $outputs->count();
+
+        return [
+            'jumlah' => $count,
+            'terkumpul' => $count > 0,
+        ];
     }
 }

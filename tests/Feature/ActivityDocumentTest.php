@@ -188,6 +188,84 @@ class ActivityDocumentTest extends TestCase
         $this->assertFalse($proposal->hasActivityDocumentation());
     }
 
+    public function test_owner_active_penanggung_jawab_and_admin_can_download_activity_documents(): void
+    {
+        Storage::fake('local');
+        [$owner, $proposal] = $this->createProposal();
+        $penanggungJawab = $this->createUser('Dosen Penanggung Jawab');
+        $proposal->update(['penanggung_jawab_id' => $penanggungJawab->id]);
+        $admin = $this->createUser('Admin');
+
+        $this->actingAs($owner)
+            ->post(route('dosen.proposal.activity_documents.store', $proposal), [
+                'files' => [$this->pdfFile('laporan-kegiatan.pdf')],
+            ])
+            ->assertRedirect();
+        $document = $proposal->activityDocuments()->firstOrFail();
+
+        foreach ([$owner, $penanggungJawab, $admin] as $user) {
+            $response = $this->actingAs($user)
+                ->get(route('dosen.proposal.activity_documents.download', [$proposal, $document]))
+                ->assertOk()
+                ->assertHeader('Content-Type', 'application/pdf')
+                ->assertHeader('Content-Disposition');
+
+            $this->assertStringContainsString('private', $response->headers->get('Cache-Control'));
+            $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        }
+    }
+
+    public function test_unrelated_user_cannot_download_activity_document(): void
+    {
+        Storage::fake('local');
+        [$owner, $proposal] = $this->createProposal();
+        $document = $proposal->activityDocuments()->create([
+            'uploaded_by' => $owner->id,
+            'original_name' => 'foto.jpg',
+            'file_path' => "activity-documents/{$proposal->id}/foto.jpg",
+            'file_size' => 100,
+            'mime_type' => 'image/jpeg',
+        ]);
+        Storage::disk('local')->put($document->file_path, 'image-data');
+        $otherUser = $this->createUser('Dosen Pengusul');
+
+        $this->actingAs($otherUser)
+            ->get(route('dosen.proposal.activity_documents.download', [$proposal, $document]))
+            ->assertForbidden();
+    }
+
+    public function test_activity_cannot_be_marked_complete_without_documentation(): void
+    {
+        [$owner, $proposal] = $this->createProposal();
+
+        $this->actingAs($owner)
+            ->post(route('dosen.proposal.activity.complete', $proposal))
+            ->assertSessionHasErrors([
+                'activity_completion' => 'Unggah minimal satu berkas dokumentasi sebelum menandai kegiatan selesai.',
+            ]);
+
+        $this->assertNull($proposal->fresh()->activity_completed_at);
+    }
+
+    public function test_owner_can_mark_activity_complete_after_uploading_documentation(): void
+    {
+        Storage::fake('local');
+        [$owner, $proposal] = $this->createProposal();
+
+        $this->actingAs($owner)
+            ->post(route('dosen.proposal.activity_documents.store', $proposal), [
+                'files' => [$this->pdfFile('laporan-kegiatan.pdf')],
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($owner)
+            ->post(route('dosen.proposal.activity.complete', $proposal))
+            ->assertRedirect()
+            ->assertSessionHas('success', 'Kegiatan berhasil ditandai selesai.');
+
+        $this->assertNotNull($proposal->fresh()->activity_completed_at);
+    }
+
     private function createProposal(array $attributes = []): array
     {
         $owner = $this->createUser('Dosen Pengusul');
