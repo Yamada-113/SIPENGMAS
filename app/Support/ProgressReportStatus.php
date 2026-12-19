@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Deadline;
 use App\Models\Proposal;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -21,10 +22,19 @@ class ProgressReportStatus
     }
 
     /**
-     * Batas waktu laporan: tanggal kontrak + N hari, fallback tanggal keputusan.
+     * Batas waktu laporan: tenggat Admin (jika diberikan) lebih dulu, lalu
+     * tanggal kontrak + N hari, fallback tanggal keputusan.
+     *
+     * Pemanggil yang memproses banyak proposal sebaiknya mengambil
+     * Deadline::progressReport() sekali dan mengopernya agar tidak query
+     * berulang untuk tenggat yang sama.
      */
-    public static function deadlineFor(Proposal $proposal): ?Carbon
+    public static function deadlineFor(Proposal $proposal, ?Deadline $adminDeadline = null): ?Carbon
     {
+        if ($adminDeadline !== null) {
+            return Carbon::parse($adminDeadline->deadline_date)->startOfDay();
+        }
+
         $source = $proposal->contract?->contract_date ?? $proposal->keputusan_pada;
 
         if ($source === null) {
@@ -37,15 +47,18 @@ class ProgressReportStatus
     /**
      * Sudah = ada laporan; Terlambat = belum ada dan sudah lewat batas; Belum = selainnya.
      */
-    public static function for(Proposal $proposal, ?CarbonInterface $now = null): string
-    {
+    public static function for(
+        Proposal $proposal,
+        ?CarbonInterface $now = null,
+        ?Deadline $adminDeadline = null
+    ): string {
         $reportCount = (int) ($proposal->progress_reports_count ?? $proposal->progressReports()->count());
 
         if ($reportCount > 0) {
             return self::SUDAH;
         }
 
-        $deadline = self::deadlineFor($proposal);
+        $deadline = self::deadlineFor($proposal, $adminDeadline);
         $today = ($now ?? now())->toDateString();
 
         if ($deadline !== null && $today > $deadline->toDateString()) {

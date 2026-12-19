@@ -56,6 +56,7 @@ class AdminCustomizationController extends Controller
     public function storeSkema(Request $request)
     {
         $request->merge(['nama' => trim((string) $request->input('nama'))]);
+        $this->normalizePaguMaksimum($request);
         $validated = $request->validateWithBag('storeSkema', [
             'skala_id' => [
                 'required',
@@ -118,6 +119,7 @@ class AdminCustomizationController extends Controller
     public function updateSkema(Request $request, $id)
     {
         $request->merge(['nama' => trim((string) $request->input('nama'))]);
+        $this->normalizePaguMaksimum($request);
         $validated = $request->validateWithBag('updateSkema', [
             'label_dropdown' => ['required', 'string', 'max:255'],
             'nama' => [
@@ -152,6 +154,22 @@ class AdminCustomizationController extends Controller
         Skema::destroy($id);
 
         return back()->with('success', 'Skema berhasil dihapus');
+    }
+
+    /**
+     * Mengubah pagu yang diketik dengan titik ribuan (mis. 10.000.000)
+     * menjadi angka murni sebelum divalidasi. Format lain dibiarkan agar
+     * tetap ditolak oleh aturan validasi integer.
+     */
+    private function normalizePaguMaksimum(Request $request): void
+    {
+        $pagu = trim((string) $request->input('pagu_maksimum'));
+
+        if (preg_match('/^\d{1,3}(\.\d{3})+$/', $pagu)) {
+            $pagu = str_replace('.', '', $pagu);
+        }
+
+        $request->merge(['pagu_maksimum' => $pagu]);
     }
 
     public function prodi()

@@ -30,6 +30,7 @@ use App\Http\Controllers\Admin\AdminDetailProposalController;
 use App\Http\Controllers\Admin\AdminCustomizationController;
 use App\Http\Controllers\Admin\AdminAnnouncementController;
 use App\Http\Controllers\Admin\AdminContractController;
+use App\Http\Controllers\Admin\AdminDeadlineController;
 
 // --- DOSEN ---
 use App\Http\Controllers\Dosen\DosenDashboardController;
@@ -132,6 +133,8 @@ Route::middleware('auth')->group(function () {
         ->name('api.proposal.detail.show');
     Route::get('/api/proposal/{proposal}/contract', [ProposalDetailController::class, 'contract'])
         ->name('api.proposal.contract.show');
+    Route::get('/api/proposal/{proposal}/evidence', [ProposalDetailController::class, 'evidence'])
+        ->name('api.proposal.evidence.show');
     Route::get('/api/penanggung-jawab/proposal/{proposal}/evaluation', [EvaluationChecklistController::class, 'show'])
         ->middleware('role:Dosen Penanggung Jawab')
         ->name('api.penanggung_jawab.evaluation.show');
@@ -195,6 +198,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/rekapitulasi/{proposal}/kontrak', [AdminContractController::class, 'download'])
             ->middleware('role:Admin')
             ->name('rekapitulasi.kontrak.download');
+        Route::put('/deadlines/progress-report', [AdminDeadlineController::class, 'updateProgressReport'])
+            ->middleware('role:Admin')
+            ->name('deadlines.progress_report.update');
+        Route::put('/deadlines/final-report', [AdminDeadlineController::class, 'updateFinalReport'])
+            ->middleware('role:Admin')
+            ->name('deadlines.final_report.update');
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])
             ->middleware('role:Admin')
             ->name('dashboard');

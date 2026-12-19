@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Deadline;
 use App\Models\Proposal;
+use App\Support\EvaluationSummary;
+use App\Support\ProgressReportStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -28,9 +31,14 @@ class ProposalDetailController extends Controller
             'lampiran',
         ]);
 
-        return response()->json([
+        $data = [
             'proposal' => $this->proposalData($proposal),
             'status' => $this->statusData($proposal),
+            'batas_laporan_kemajuan' => ProgressReportStatus::deadlineFor(
+                $proposal,
+                Deadline::progressReport()
+            )?->toDateString(),
+            'batas_laporan_akhir' => Deadline::finalReport()?->deadline_date?->toDateString(),
             'pengusul' => $this->pengusulData($proposal),
             'anggota' => $this->anggotaData($proposal),
             'penanggung_jawab' => $this->penanggungJawabData($proposal),
@@ -39,7 +47,13 @@ class ProposalDetailController extends Controller
             'berkas' => $this->berkasData($proposal),
             'kontrak' => $this->kontrakData($proposal),
             'media_links' => $this->mediaLinksData($proposal),
-        ]);
+        ];
+
+        if ($request->user()->can('viewEvaluation', $proposal)) {
+            $data['evaluasi'] = $this->evaluationData($proposal);
+        }
+
+        return response()->json($data);
     }
 
     public function contract(Request $request, Proposal $proposal): JsonResponse
@@ -71,6 +85,30 @@ class ProposalDetailController extends Controller
                     'role' => $contract->uploader->role,
                 ] : null,
             ],
+        ]);
+    }
+
+    public function evidence(Request $request, Proposal $proposal): JsonResponse
+    {
+        abort_unless($request->user()->can('viewEvidence', $proposal), 403);
+
+        $proposal->load([
+            'identitas',
+            'assignmentLetter.uploader',
+            'activityDocuments.uploader',
+            'mediaLinks',
+        ]);
+
+        return response()->json([
+            'proposal' => [
+                'id' => $proposal->id,
+                'judul' => $proposal->identitas?->judul,
+                'kategori' => $proposal->kategori,
+            ],
+            'surat_tugas' => $this->assignmentLetterData($request, $proposal),
+            'dokumentasi' => $this->activityDocumentsData($proposal),
+            'video_url' => $proposal->video_url,
+            'media_links' => $this->mediaLinksData($proposal),
         ]);
     }
 
@@ -109,6 +147,35 @@ class ProposalDetailController extends Controller
                 'catatan_revisi' => $proposal->verificationChecklist?->catatan_revisi,
                 'diperiksa_pada' => $proposal->verificationChecklist?->updated_at,
             ],
+        ];
+    }
+
+    /**
+     * Ringkasan evaluasi dari penanggung jawab yang sedang aktif. Method ini
+     * hanya dipanggil untuk pengguna yang lolos policy viewEvaluation.
+     */
+    private function evaluationData(Proposal $proposal): array
+    {
+        $evaluation = $proposal->penanggung_jawab_id
+            ? $proposal->evaluationChecklists()
+                ->with('evaluator')
+                ->where('evaluator_id', $proposal->penanggung_jawab_id)
+                ->first()
+            : null;
+
+        $ringkasan = EvaluationSummary::summarize($evaluation?->checklist_items);
+
+        return [
+            'sudah_dievaluasi' => $evaluation !== null,
+            'keterangan' => $evaluation ? 'Sudah dievaluasi' : 'Belum dievaluasi',
+            'persentase' => $ringkasan['persentase'],
+            'ringkasan' => $ringkasan,
+            'evaluator' => $evaluation?->evaluator ? [
+                'id' => $evaluation->evaluator->id,
+                'nama' => $evaluation->evaluator->name,
+            ] : null,
+            'catatan' => $evaluation?->catatan,
+            'dievaluasi_pada' => $evaluation?->updated_at,
         ];
     }
 
@@ -231,6 +298,50 @@ class ProposalDetailController extends Controller
             ->map(fn ($link): array => [
                 'id' => $link->id,
                 'url' => $link->url,
+            ])
+            ->values()
+            ->all();
+    }
+
+    private function assignmentLetterData(Request $request, Proposal $proposal): ?array
+    {
+        $letter = $proposal->assignmentLetter;
+        if (! $letter) {
+            return null;
+        }
+
+        $canDownload = $request->user()->can('downloadAssignmentLetter', $proposal);
+
+        return [
+            'id' => $letter->id,
+            'nama_berkas' => $letter->original_name,
+            'ukuran_byte' => $letter->file_size,
+            'mime' => $letter->mime_type,
+            'tanggal_unggah' => $letter->created_at,
+            'url_unduh' => $canDownload ? route('dosen.proposal.assignment_letter.download', $proposal) : null,
+            'pengunggah' => $letter->uploader ? [
+                'id' => $letter->uploader->id,
+                'nama' => $letter->uploader->name,
+                'role' => $letter->uploader->role,
+            ] : null,
+        ];
+    }
+
+    private function activityDocumentsData(Proposal $proposal): array
+    {
+        return $proposal->activityDocuments
+            ->sortBy('id')
+            ->map(fn ($document): array => [
+                'id' => $document->id,
+                'nama_berkas' => $document->original_name,
+                'ukuran_byte' => $document->file_size,
+                'mime' => $document->mime_type,
+                'tanggal_unggah' => $document->created_at,
+                'pengunggah' => $document->uploader ? [
+                    'id' => $document->uploader->id,
+                    'nama' => $document->uploader->name,
+                    'role' => $document->uploader->role,
+                ] : null,
             ])
             ->values()
             ->all();

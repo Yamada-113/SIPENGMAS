@@ -31,6 +31,7 @@ class EvaluationChecklistTest extends TestCase
             ->assertJsonPath('data.evaluator.id', $penanggungJawab->id)
             ->assertJsonPath('data.ringkasan.sesuai', 4)
             ->assertJsonPath('data.ringkasan.tidak_sesuai', 1)
+            ->assertJsonPath('data.ringkasan.persentase', 80)
             ->assertJsonPath('data.ringkasan.terisi', 5);
 
         $this->assertDatabaseHas('evaluation_checklists', [
@@ -218,7 +219,8 @@ class EvaluationChecklistTest extends TestCase
             ->assertJsonCount(5, 'checklist')
             ->assertJsonPath('checklist.0.key', 'kesesuaian_pelaksanaan')
             ->assertJsonPath('checklist.0.nilai', null)
-            ->assertJsonPath('ringkasan.terisi', 0);
+            ->assertJsonPath('ringkasan.terisi', 0)
+            ->assertJsonPath('ringkasan.persentase', 0);
 
         $this->actingAs($penanggungJawab)
             ->putJson(route('api.penanggung_jawab.evaluation.update', $proposal), [
@@ -232,7 +234,8 @@ class EvaluationChecklistTest extends TestCase
             ->assertOk()
             ->assertJsonPath('checklist.0.nilai', 'sesuai')
             ->assertJsonPath('catatan', 'Sudah sesuai.')
-            ->assertJsonPath('ringkasan.terisi', 5);
+            ->assertJsonPath('ringkasan.terisi', 5)
+            ->assertJsonPath('ringkasan.persentase', 100);
     }
 
     public function test_penanggung_jawab_not_assigned_to_the_proposal_cannot_view_evaluation(): void
@@ -267,6 +270,131 @@ class EvaluationChecklistTest extends TestCase
             ->assertJsonPath('catatan', null);
 
         $this->assertDatabaseCount('evaluation_checklists', 1);
+    }
+
+    public function test_percentage_is_zero_when_all_items_do_not_comply(): void
+    {
+        [$penanggungJawab, $proposal] = $this->createEvaluatedProposal();
+
+        $this->actingAs($penanggungJawab)
+            ->putJson(route('api.penanggung_jawab.evaluation.update', $proposal), [
+                'checklist_items' => $this->validItems([
+                    'kesesuaian_pelaksanaan' => 'tidak_sesuai',
+                    'kelengkapan_luaran' => 'tidak_sesuai',
+                    'kesesuaian_anggaran' => 'tidak_sesuai',
+                    'kelengkapan_dokumentasi' => 'tidak_sesuai',
+                    'manfaat_sasaran' => 'tidak_sesuai',
+                ]),
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.ringkasan.sesuai', 0)
+            ->assertJsonPath('data.ringkasan.tidak_sesuai', 5)
+            ->assertJsonPath('data.ringkasan.persentase', 0);
+    }
+
+    public function test_percentage_is_recalculated_when_checklist_changes(): void
+    {
+        [$penanggungJawab, $proposal] = $this->createEvaluatedProposal();
+
+        $this->actingAs($penanggungJawab)
+            ->putJson(route('api.penanggung_jawab.evaluation.update', $proposal), [
+                'checklist_items' => $this->validItems([
+                    'kelengkapan_luaran' => 'tidak_sesuai',
+                ]),
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.ringkasan.persentase', 80);
+
+        $this->actingAs($penanggungJawab)
+            ->getJson(route('api.penanggung_jawab.evaluation.show', $proposal))
+            ->assertOk()
+            ->assertJsonPath('ringkasan.persentase', 80);
+
+        $this->actingAs($penanggungJawab)
+            ->putJson(route('api.penanggung_jawab.evaluation.update', $proposal), [
+                'checklist_items' => $this->validItems(),
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.ringkasan.persentase', 100);
+
+        $this->actingAs($penanggungJawab)
+            ->getJson(route('api.penanggung_jawab.evaluation.show', $proposal))
+            ->assertOk()
+            ->assertJsonPath('ringkasan.persentase', 100);
+    }
+
+    public function test_percentage_ignores_evaluation_from_previous_penanggung_jawab(): void
+    {
+        [$previousPenanggungJawab, $proposal] = $this->createEvaluatedProposal();
+
+        EvaluationChecklist::create([
+            'proposal_id' => $proposal->id,
+            'evaluator_id' => $previousPenanggungJawab->id,
+            'checklist_items' => $this->validItems(),
+            'catatan' => 'Evaluasi PJ sebelumnya.',
+        ]);
+
+        $newPenanggungJawab = $this->createUser('Dosen Penanggung Jawab', 'PJ Baru');
+        $proposal->update(['penanggung_jawab_id' => $newPenanggungJawab->id]);
+
+        $this->actingAs($newPenanggungJawab)
+            ->getJson(route('api.penanggung_jawab.evaluation.show', $proposal))
+            ->assertOk()
+            ->assertJsonPath('ringkasan.persentase', 0);
+
+        $this->actingAs($newPenanggungJawab)
+            ->putJson(route('api.penanggung_jawab.evaluation.update', $proposal), [
+                'checklist_items' => $this->validItems([
+                    'kelengkapan_luaran' => 'tidak_sesuai',
+                    'kesesuaian_anggaran' => 'tidak_sesuai',
+                ]),
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.ringkasan.persentase', 60);
+    }
+
+    public function test_percentage_uses_configured_total_for_partial_saved_items(): void
+    {
+        [$penanggungJawab, $proposal] = $this->createEvaluatedProposal();
+
+        EvaluationChecklist::create([
+            'proposal_id' => $proposal->id,
+            'evaluator_id' => $penanggungJawab->id,
+            'checklist_items' => [
+                'kesesuaian_pelaksanaan' => 'sesuai',
+            ],
+        ]);
+
+        $this->actingAs($penanggungJawab)
+            ->getJson(route('api.penanggung_jawab.evaluation.show', $proposal))
+            ->assertOk()
+            ->assertJsonPath('ringkasan.total', 5)
+            ->assertJsonPath('ringkasan.terisi', 1)
+            ->assertJsonPath('ringkasan.sesuai', 1)
+            ->assertJsonPath('ringkasan.persentase', 20);
+    }
+
+    public function test_percentage_is_rounded_to_nearest_integer(): void
+    {
+        config(['sipengmas.evaluation_checklist_items' => [
+            'butir_a' => 'Butir A',
+            'butir_b' => 'Butir B',
+            'butir_c' => 'Butir C',
+        ]]);
+
+        [$penanggungJawab, $proposal] = $this->createEvaluatedProposal();
+
+        $this->actingAs($penanggungJawab)
+            ->putJson(route('api.penanggung_jawab.evaluation.update', $proposal), [
+                'checklist_items' => [
+                    'butir_a' => 'sesuai',
+                    'butir_b' => 'sesuai',
+                    'butir_c' => 'tidak_sesuai',
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.ringkasan.total', 3)
+            ->assertJsonPath('data.ringkasan.persentase', 67);
     }
 
     private function createEvaluatedProposal(): array

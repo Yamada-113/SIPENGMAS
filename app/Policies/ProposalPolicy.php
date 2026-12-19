@@ -36,6 +36,24 @@ class ProposalPolicy
     }
 
     /**
+     * Detail bukti kegiatan memakai aturan akses yang sama dengan detail proposal.
+     */
+    public function viewEvidence(User $user, Proposal $proposal): bool
+    {
+        return $this->viewDetail($user, $proposal);
+    }
+
+    /**
+     * Hasil evaluasi hanya untuk pemilik, penanggung jawab aktif, dan Admin.
+     */
+    public function viewEvaluation(User $user, Proposal $proposal): bool
+    {
+        return $proposal->user_id === $user->id
+            || $proposal->penanggung_jawab_id === $user->id
+            || $user->role === 'Admin';
+    }
+
+    /**
      * Pemilik proposal, penanggung jawab aktif, Admin, dan Wakil Dekan
      * yang boleh mengunduh lembar pengesahan.
      */

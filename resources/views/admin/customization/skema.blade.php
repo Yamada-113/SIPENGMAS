@@ -98,8 +98,9 @@
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label fw-bold small text-secondary text-uppercase">Pagu Maksimum (Rupiah)</label>
-                                    <input type="number" name="pagu_maksimum" class="form-control"
-                                        min="1" step="1" value="{{ old('pagu_maksimum', 10000000, 'storeSkema') }}" required>
+                                    <input type="text" name="pagu_maksimum" class="form-control rupiah-input"
+                                        inputmode="numeric" autocomplete="off"
+                                        value="{{ old('pagu_maksimum', 10000000, 'storeSkema') }}" required>
                                     @error('pagu_maksimum', 'storeSkema')
                                         <div class="text-danger small mt-1">{{ $message }}</div>
                                     @enderror
@@ -240,8 +241,9 @@
                                                                         </div>
                                                                         <div class="mb-3">
                                                                             <label class="form-label small fw-bold text-muted">Pagu Maksimum (Rupiah)</label>
-                                                                            <input type="number" name="pagu_maksimum"
-                                                                                class="form-control" min="1" step="1"
+                                                                            <input type="text" name="pagu_maksimum"
+                                                                                class="form-control rupiah-input"
+                                                                                inputmode="numeric" autocomplete="off"
                                                                                 value="{{ old('pagu_maksimum', $item->pagu_maksimum, 'updateSkema') }}" required>
                                                                             @error('pagu_maksimum', 'updateSkema')
                                                                                 <div class="text-danger small mt-1">{{ $message }}</div>
@@ -467,6 +469,16 @@
     @push('scripts')
         <script>
             document.addEventListener('DOMContentLoaded', function () {
+                const formatRupiahInput = (input) => {
+                    const digits = input.value.replace(/\D/g, '');
+                    input.value = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+                };
+
+                document.querySelectorAll('.rupiah-input').forEach((input) => {
+                    formatRupiahInput(input);
+                    input.addEventListener('input', () => formatRupiahInput(input));
+                });
+
                 @if ($errors->getBag('updateSkema')->any())
                     const skemaId = @json(old('editing_skema_id'));
                     const skemaModal = document.getElementById(`editSkemaModal${skemaId}`);

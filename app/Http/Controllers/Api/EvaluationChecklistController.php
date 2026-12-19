@@ -6,20 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\EvaluationChecklist;
 use App\Models\Proposal;
 use App\Models\User;
+use App\Support\EvaluationSummary;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class EvaluationChecklistController extends Controller
 {
-    /**
-     * Daftar butir evaluasi yang dapat diisi penanggung jawab.
-     */
-    private function checklistItems(): array
-    {
-        return (array) config('sipengmas.evaluation_checklist_items', []);
-    }
-
     public function show(Request $request, Proposal $proposal): JsonResponse
     {
         abort_unless($request->user()->can('submitEvaluation', $proposal), 403);
@@ -34,7 +27,7 @@ class EvaluationChecklistController extends Controller
     {
         abort_unless($request->user()->can('submitEvaluation', $proposal), 403);
 
-        $items = $this->checklistItems();
+        $items = EvaluationSummary::items();
         $messages = [
             'checklist_items.required' => 'Checklist evaluasi wajib dilengkapi.',
             'checklist_items.array' => 'Format checklist evaluasi tidak valid.',
@@ -89,7 +82,7 @@ class EvaluationChecklistController extends Controller
     private function payload(Proposal $proposal, ?EvaluationChecklist $evaluation, User $evaluator): array
     {
         $saved = $evaluation?->checklist_items ?? [];
-        $checklist = collect($this->checklistItems())
+        $checklist = collect(EvaluationSummary::items())
             ->map(fn (string $label, string $key): array => [
                 'key' => $key,
                 'label' => $label,
@@ -109,12 +102,7 @@ class EvaluationChecklistController extends Controller
             ],
             'checklist' => $checklist->all(),
             'catatan' => $evaluation?->catatan,
-            'ringkasan' => [
-                'total' => $checklist->count(),
-                'terisi' => $checklist->whereNotNull('nilai')->count(),
-                'sesuai' => $checklist->where('nilai', 'sesuai')->count(),
-                'tidak_sesuai' => $checklist->where('nilai', 'tidak_sesuai')->count(),
-            ],
+            'ringkasan' => EvaluationSummary::summarize($saved),
             'dievaluasi_pada' => $evaluation?->updated_at,
         ];
     }

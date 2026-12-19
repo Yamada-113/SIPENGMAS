@@ -297,7 +297,7 @@ class ProposalSubmissionTest extends TestCase
                 ->postJson(route('dosen.tesproposal.store'), $payload)
                 ->assertOk()
                 ->assertJsonPath('success', true)
-                ->assertJsonPath('redirect', route('dosen.dashboard'));
+                ->assertJsonPath('redirect', route('dosen.pengabdian'));
         } finally {
             Container::setInstance($originalContainer);
         }
@@ -711,6 +711,7 @@ class ProposalSubmissionTest extends TestCase
             'tahun_pelaksanaan' => 2026,
             'skala_pelaksanaan' => 'Prodi',
             'skema_id' => $skema->id,
+            'kategori' => 'Pengabdian',
             'file_proposal' => UploadedFile::fake()->createWithContent('proposal.pdf', "%PDF-1.4\nFake document"),
             'judul' => 'Judul proposal',
             'abstrak' => 'Abstrak proposal.',

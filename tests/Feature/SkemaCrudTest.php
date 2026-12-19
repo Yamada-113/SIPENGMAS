@@ -141,12 +141,49 @@ class SkemaCrudTest extends TestCase
             ->get(route('admin.customization.skema'))
             ->assertOk()
             ->assertSee('Pagu Maksimum (Rupiah)')
-            ->assertSee('type="number"', false)
-            ->assertSee('name="pagu_maksimum"', false)
-            ->assertSee('min="1"', false)
-            ->assertSee('step="1"', false);
+            ->assertSee('type="text"', false)
+            ->assertSee('inputmode="numeric"', false)
+            ->assertSee('rupiah-input', false)
+            ->assertSee('name="pagu_maksimum"', false);
 
         $this->assertSame(2, substr_count($response->getContent(), 'name="pagu_maksimum"'));
+    }
+
+    public function test_admin_can_save_budget_typed_with_thousand_separators(): void
+    {
+        $admin = $this->admin();
+        $skala = Skala::create(['nama' => 'Prodi', 'is_active' => true]);
+        $skema = Skema::create([
+            'skala_id' => $skala->id,
+            'label_dropdown' => 'Fakultas A',
+            'nama' => 'Skema pagu bertitik',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->put(route('admin.customization.skema.update', $skema->id), [
+                'label_dropdown' => 'Fakultas A',
+                'nama' => 'Skema pagu bertitik',
+                'pagu_maksimum' => '25.000.000',
+                'is_active' => 1,
+            ])
+            ->assertSessionHas('success');
+
+        $this->assertSame(25000000, $skema->refresh()->pagu_maksimum);
+
+        $this->actingAs($admin)
+            ->post(route('admin.customization.skema.store'), [
+                'skala_id' => $skala->id,
+                'label_dropdown' => 'Fakultas B',
+                'nama' => 'Skema pagu bertitik baru',
+                'pagu_maksimum' => '30.000.000',
+            ])
+            ->assertSessionHas('success');
+
+        $this->assertSame(
+            30000000,
+            Skema::where('nama', 'Skema pagu bertitik baru')->firstOrFail()->pagu_maksimum
+        );
     }
 
     public function test_admin_cannot_set_a_non_positive_or_non_integer_skema_budget_limit(): void

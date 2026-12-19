@@ -785,7 +785,16 @@
                 if (draft.mahasiswaRows && mahasiswaRows) mahasiswaRows.innerHTML = draft.mahasiswaRows;
             };
 
-            restoreProposalDraft();
+            const hasValidationContext = @json($errors->any() || old() !== []);
+            if (hasValidationContext) {
+                restoreProposalDraft();
+            } else {
+                try {
+                    sessionStorage.removeItem(draftKey);
+                } catch (error) {
+                    // Draft lama tidak dipakai saat membuka pengajuan baru.
+                }
+            }
 
             proposalForm?.addEventListener('input', saveProposalDraft);
             proposalForm?.addEventListener('change', saveProposalDraft);

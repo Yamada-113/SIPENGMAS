@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Deadline;
 use App\Models\Proposal;
 use App\Support\ProgressReportStatus;
 use Illuminate\Http\JsonResponse;
@@ -23,6 +24,7 @@ class ProgressReportRecapController extends Controller
         ]);
 
         $now = now();
+        $adminDeadline = Deadline::progressReport();
 
         $rows = Proposal::query()
             ->with([
@@ -47,9 +49,9 @@ class ProgressReportRecapController extends Controller
             ->orderByDesc('tahun_pelaksanaan')
             ->orderBy('id')
             ->get()
-            ->map(function (Proposal $proposal) use ($now): array {
-                $status = ProgressReportStatus::for($proposal, $now);
-                $deadline = ProgressReportStatus::deadlineFor($proposal);
+            ->map(function (Proposal $proposal) use ($now, $adminDeadline): array {
+                $status = ProgressReportStatus::for($proposal, $now, $adminDeadline);
+                $deadline = ProgressReportStatus::deadlineFor($proposal, $adminDeadline);
 
                 return [
                     'id' => $proposal->id,
