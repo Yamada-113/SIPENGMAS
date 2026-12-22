@@ -32,24 +32,12 @@ class OutputRecapTest extends TestCase
             ->assertJsonPath('recap.2.total', 1);
     }
 
-    public function test_active_penanggung_jawab_can_view_output_recap(): void
+    public function test_other_dosen_cannot_view_output_recap(): void
     {
-        [$owner, $proposal] = $this->createProposalWithOutputs();
-        $penanggungJawab = $this->createUser('Dosen Penanggung Jawab');
-        $proposal->update(['penanggung_jawab_id' => $penanggungJawab->id]);
+        [, $proposal] = $this->createProposalWithOutputs();
+        $otherDosen = $this->createUser('Dosen');
 
-        $this->actingAs($penanggungJawab)
-            ->getJson(route('admin.rekapitulasi.output_recap', $proposal))
-            ->assertOk()
-            ->assertJsonPath('recap.0.is_collected', true);
-    }
-
-    public function test_penanggung_jawab_not_assigned_cannot_view_output_recap(): void
-    {
-        [$owner, $proposal] = $this->createProposalWithOutputs();
-        $otherPj = $this->createUser('Dosen Penanggung Jawab');
-
-        $this->actingAs($otherPj)
+        $this->actingAs($otherDosen)
             ->getJson(route('admin.rekapitulasi.output_recap', $proposal))
             ->assertForbidden();
     }

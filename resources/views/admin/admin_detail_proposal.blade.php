@@ -10,7 +10,7 @@
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
             <div>
                 <h4 class="fw-bold mb-1">Detail Rekapitulasi Proposal</h4>
-                <p class="text-muted mb-0">Tinjau proposal dan kelola penetapan penanggung jawab.</p>
+                <p class="text-muted mb-0">Tinjau proposal dan dokumen yang terlampir.</p>
             </div>
         </div>
 
@@ -321,49 +321,6 @@
                     </div>
                 </div>
 
-                <section class="card shadow-sm border-0 mb-4">
-                    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center gap-2">
-                        <h6 class="fw-bold text-primary mb-0">
-                            <i class="bi bi-person-check me-2"></i>Penanggung Jawab Aktif
-                        </h6>
-                        <button type="button" class="btn btn-sm btn-outline-primary"
-                            data-bs-toggle="modal" data-bs-target="#penanggungJawabModal">
-                            <i class="bi bi-pencil-square me-1"></i>
-                            {{ $detailProposal->penanggungJawab ? 'Ubah' : 'Tetapkan' }}
-                        </button>
-                    </div>
-                    <div class="card-body">
-                        @if ($detailProposal->penanggungJawab)
-                            <div class="fw-semibold text-dark">{{ $detailProposal->penanggungJawab->name }}</div>
-                            <div class="small text-muted">
-                                {{ $detailProposal->penanggungJawab->nidn ?: 'NIDN tidak tersedia' }}
-                            </div>
-                        @else
-                            <p class="text-muted mb-0">Belum ada penanggung jawab yang ditetapkan.</p>
-                        @endif
-
-                        <hr>
-                        <h6 class="small fw-bold text-muted mb-2">Riwayat Penetapan</h6>
-                        @forelse ($detailProposal->penanggungJawabHistories as $history)
-                            <div class="{{ $loop->last ? '' : 'border-bottom pb-2 mb-2' }}">
-                                <div class="small">
-                                    <span class="text-muted">
-                                        {{ $history->previous_user_name ?: 'Belum ada' }}
-                                    </span>
-                                    <i class="bi bi-arrow-right mx-1"></i>
-                                    <span class="fw-semibold">{{ $history->new_user_name }}</span>
-                                </div>
-                                <div class="small text-muted">
-                                    {{ $history->created_at?->format('d/m/Y H:i') }}
-                                    &middot; oleh {{ $history->assigned_by_name }}
-                                </div>
-                            </div>
-                        @empty
-                            <p class="small text-muted mb-0">Belum ada riwayat perubahan.</p>
-                        @endforelse
-                    </div>
-                </section>
-
                 @include('shared.proposal_documents', [
                     'detailProposal' => $detailProposal,
                     'lampiran' => $lampiran,
@@ -442,59 +399,6 @@
             </div>
         </div>
     </div>
-
-    <div class="modal fade" id="penanggungJawabModal" tabindex="-1"
-        aria-labelledby="penanggungJawabModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <form action="{{ route('admin.rekapitulasi.penanggung_jawab', $detailProposal) }}" method="POST">
-                    @csrf
-                    @method('PATCH')
-                    <div class="modal-header">
-                        <h5 class="modal-title fw-bold" id="penanggungJawabModalLabel">
-                            Penetapan Penanggung Jawab
-                        </h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
-                    </div>
-                    <div class="modal-body">
-                        <p class="text-muted small">
-                            Pilih satu dosen penanggung jawab aktif untuk proposal ini. Penetapan baru akan tercatat
-                            pada riwayat perubahan.
-                        </p>
-                        @error('penanggung_jawab_ids')
-                            <div class="alert alert-danger py-2" role="alert">{{ $message }}</div>
-                        @enderror
-                        <label for="penanggung_jawab_id" class="form-label fw-semibold">Penanggung Jawab</label>
-                        <select id="penanggung_jawab_id" name="penanggung_jawab_id"
-                            class="form-select @error('penanggung_jawab_id') is-invalid @enderror" required>
-                            <option value="">Pilih satu penanggung jawab</option>
-                            @foreach ($penanggungJawabUsers as $user)
-                                <option value="{{ $user->id }}" @selected(old('penanggung_jawab_id', $detailProposal->penanggung_jawab_id) == $user->id)>
-                                    {{ $user->name }}{{ $user->nidn ? ' - '.$user->nidn : '' }}
-                                </option>
-                            @endforeach
-                        </select>
-                        @error('penanggung_jawab_id')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                        @if ($penanggungJawabUsers->isEmpty())
-                            <div class="alert alert-warning small mt-3 mb-0" role="status">
-                                Belum ada akun dengan role Dosen Penanggung Jawab.
-                            </div>
-                        @endif
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
-                        <button type="submit" class="btn btn-primary"
-                            @disabled($penanggungJawabUsers->isEmpty())>
-                            Simpan Penanggung Jawab
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
     @include('shared.modal_luaran', ['lampiran' => $lampiran])
 
 @endsection
@@ -510,13 +414,5 @@
             });
         }
 
-        @if ($errors->has('penanggung_jawab_id') || $errors->has('penanggung_jawab_ids'))
-            document.addEventListener('DOMContentLoaded', function() {
-                const modal = document.getElementById('penanggungJawabModal');
-                if (modal) {
-                    bootstrap.Modal.getOrCreateInstance(modal).show();
-                }
-            });
-        @endif
     </script>
 @endpush

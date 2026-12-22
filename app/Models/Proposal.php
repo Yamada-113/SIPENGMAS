@@ -17,7 +17,6 @@ class Proposal extends Model
 
     protected $fillable = [
         'user_id',
-        'penanggung_jawab_id',
         'tahun_pelaksanaan',
         'skala_pelaksanaan',
         'skema',
@@ -116,16 +115,6 @@ class Proposal extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
-    public function penanggungJawab(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'penanggung_jawab_id');
-    }
-
-    public function penanggungJawabHistories(): HasMany
-    {
-        return $this->hasMany(ProposalPenanggungJawabHistory::class, 'proposal_id');
-    }
-
     public function identitas(): HasOne
     {
         return $this->hasOne(ProposalCoreIdentitas::class, 'proposal_id');
@@ -172,14 +161,6 @@ class Proposal extends Model
     public function verificationChecklist(): HasOne
     {
         return $this->hasOne(VerificationChecklist::class, 'proposal_id');
-    }
-
-    /**
-     * Hasil evaluasi kegiatan oleh penanggung jawab.
-     */
-    public function evaluationChecklists(): HasMany
-    {
-        return $this->hasMany(EvaluationChecklist::class, 'proposal_id');
     }
 
     // =========================================================================

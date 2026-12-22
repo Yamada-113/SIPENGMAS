@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Contract;
 use App\Models\Deadline;
-use App\Models\EvaluationChecklist;
 use App\Models\Proposal;
 use App\Models\ProposalCoreAtribut;
 use App\Models\ProposalCoreBiaya;
@@ -32,7 +31,6 @@ class ProposalDetailTest extends TestCase
             ->assertJsonPath('pengusul.nama', 'Ketua Pengusul')
             ->assertJsonPath('anggota.dosen.0.nidn', '112233')
             ->assertJsonPath('anggota.mahasiswa.0.npm', 'MHS001')
-            ->assertJsonPath('penanggung_jawab.nama', 'PJ Kegiatan')
             ->assertJsonPath('biaya.total_dana', 5000000)
             ->assertJsonPath('berkas.proposal.nama', 'proposal.pdf')
             ->assertJsonPath('berkas.lampiran.0.judul', 'Perjanjian Mitra')
@@ -117,27 +115,6 @@ class ProposalDetailTest extends TestCase
             ->assertOk();
     }
 
-    public function test_active_penanggung_jawab_can_view_the_detail(): void
-    {
-        Storage::fake('local');
-        [, $proposal, $penanggungJawab] = $this->createCompleteProposal();
-
-        $this->actingAs($penanggungJawab)
-            ->getJson(route('api.proposal.detail.show', $proposal))
-            ->assertOk();
-    }
-
-    public function test_penanggung_jawab_not_assigned_to_the_proposal_cannot_view_the_detail(): void
-    {
-        Storage::fake('local');
-        [, $proposal] = $this->createCompleteProposal();
-        $otherPenanggungJawab = $this->createUser('Dosen Penanggung Jawab', 'PJ Lain');
-
-        $this->actingAs($otherPenanggungJawab)
-            ->getJson(route('api.proposal.detail.show', $proposal))
-            ->assertForbidden();
-    }
-
     public function test_admin_can_view_the_detail(): void
     {
         Storage::fake('local');
@@ -197,11 +174,11 @@ class ProposalDetailTest extends TestCase
     public function test_authorized_users_can_download_the_contract_file(): void
     {
         Storage::fake('local');
-        [$owner, $proposal, $penanggungJawab] = $this->createCompleteProposal();
+        [$owner, $proposal] = $this->createCompleteProposal();
         $admin = $this->createUser('Admin', 'Admin SIPENGMAS');
         $member = $this->createUser('Dosen', 'Anggota Disetujui', ['nidn' => '112233']);
 
-        foreach ([$owner, $penanggungJawab, $admin, $member] as $user) {
+        foreach ([$owner, $admin, $member] as $user) {
             $this->actingAs($user)
                 ->get(route('proposal.contract.show', $proposal))
                 ->assertOk()
@@ -216,17 +193,6 @@ class ProposalDetailTest extends TestCase
         $otherUser = $this->createUser('Dosen Pengusul', 'Pengusul Lain');
 
         $this->actingAs($otherUser)
-            ->get(route('proposal.contract.show', $proposal))
-            ->assertForbidden();
-    }
-
-    public function test_penanggung_jawab_not_assigned_to_the_proposal_cannot_download_the_contract(): void
-    {
-        Storage::fake('local');
-        [, $proposal] = $this->createCompleteProposal();
-        $otherPenanggungJawab = $this->createUser('Dosen Penanggung Jawab', 'PJ Lain');
-
-        $this->actingAs($otherPenanggungJawab)
             ->get(route('proposal.contract.show', $proposal))
             ->assertForbidden();
     }
@@ -316,82 +282,6 @@ class ProposalDetailTest extends TestCase
             ->assertSee('10 Aug 2026');
     }
 
-    public function test_authorized_proposal_detail_shows_evaluation_percentage_and_empty_state(): void
-    {
-        Storage::fake('local');
-        [$owner, $proposal, $penanggungJawab] = $this->createCompleteProposal();
-
-        $this->actingAs($owner)
-            ->get(route('dosen.detail_proposal', $proposal))
-            ->assertOk()
-            ->assertSee('Belum dievaluasi')
-            ->assertSee('0%', false);
-
-        $items = array_fill_keys(array_keys(config('sipengmas.evaluation_checklist_items')), 'sesuai');
-        $firstKey = array_key_first($items);
-        $items[$firstKey] = 'tidak_sesuai';
-        EvaluationChecklist::create([
-            'proposal_id' => $proposal->id,
-            'evaluator_id' => $penanggungJawab->id,
-            'checklist_items' => $items,
-            'catatan' => 'Perlu diperbaiki.',
-        ]);
-
-        $expectedPercentage = (int) round((count($items) - 1) / count($items) * 100);
-        $this->actingAs($owner)
-            ->get(route('dosen.detail_proposal', $proposal))
-            ->assertOk()
-            ->assertSee("{$expectedPercentage}%")
-            ->assertSee('Perlu tindak lanjut: 1 butir')
-            ->assertSee('Perlu diperbaiki.');
-    }
-
-    public function test_ordinary_member_does_not_see_evaluation_results(): void
-    {
-        Storage::fake('local');
-        [, $proposal, $penanggungJawab] = $this->createCompleteProposal();
-        $member = $this->createUser('Dosen', 'Anggota Disetujui', ['nidn' => '112233']);
-        EvaluationChecklist::create([
-            'proposal_id' => $proposal->id,
-            'evaluator_id' => $penanggungJawab->id,
-            'checklist_items' => array_fill_keys(
-                array_keys(config('sipengmas.evaluation_checklist_items')),
-                'sesuai'
-            ),
-            'catatan' => 'Catatan rahasia evaluasi.',
-        ]);
-
-        $this->actingAs($member)
-            ->get(route('dosen.detail_proposal', $proposal))
-            ->assertOk()
-            ->assertDontSee('Hasil Evaluasi')
-            ->assertDontSee('Catatan rahasia evaluasi.');
-    }
-
-    public function test_active_penanggung_jawab_and_admin_can_see_evaluation_results(): void
-    {
-        Storage::fake('local');
-        [, $proposal, $penanggungJawab] = $this->createCompleteProposal();
-        EvaluationChecklist::create([
-            'proposal_id' => $proposal->id,
-            'evaluator_id' => $penanggungJawab->id,
-            'checklist_items' => array_fill_keys(
-                array_keys(config('sipengmas.evaluation_checklist_items')),
-                'sesuai'
-            ),
-            'catatan' => 'Evaluasi dapat dilihat pihak berhak.',
-        ]);
-        $admin = $this->createUser('Admin', 'Admin SIPENGMAS');
-
-        foreach ([$penanggungJawab, $admin] as $user) {
-            $this->actingAs($user)
-                ->get(route('dosen.detail_proposal', $proposal))
-                ->assertOk()
-                ->assertSee('Hasil Evaluasi')
-                ->assertSee('Evaluasi dapat dilihat pihak berhak.');
-        }
-    }
-
     public function test_unrelated_user_is_forbidden_from_the_proposal_detail_page(): void
     {
         Storage::fake('local');
@@ -432,11 +322,11 @@ class ProposalDetailTest extends TestCase
     public function test_authorized_users_can_view_contract_detail(): void
     {
         Storage::fake('local');
-        [, $proposal, $penanggungJawab] = $this->createCompleteProposal();
+        [, $proposal] = $this->createCompleteProposal();
         $admin = $this->createUser('Admin', 'Admin SIPENGMAS');
         $member = $this->createUser('Dosen', 'Anggota Disetujui', ['nidn' => '112233']);
 
-        foreach ([$penanggungJawab, $admin, $member] as $user) {
+        foreach ([$admin, $member] as $user) {
             $this->actingAs($user)
                 ->getJson(route('api.proposal.contract.show', $proposal))
                 ->assertOk();
@@ -450,7 +340,6 @@ class ProposalDetailTest extends TestCase
 
         $users = [
             $this->createUser('Dosen', 'Anggota Pending', ['nidn' => '445566']),
-            $this->createUser('Dosen Penanggung Jawab', 'PJ Lain'),
             $this->createUser('Dosen Pengusul', 'Pengusul Lain'),
         ];
 
@@ -519,9 +408,6 @@ class ProposalDetailTest extends TestCase
             'prodi' => 'Teknik Informatika',
             'fakultas' => 'Teknologi Informasi',
         ]);
-        $penanggungJawab = $this->createUser('Dosen Penanggung Jawab', 'PJ Kegiatan', [
-            'nidn' => '776655',
-        ]);
 
         $proposalPath = 'proposal_files/proposal.pdf';
         $contractPath = 'contracts/1/kontrak.pdf';
@@ -532,7 +418,6 @@ class ProposalDetailTest extends TestCase
 
         $proposal = Proposal::create([
             'user_id' => $owner->id,
-            'penanggung_jawab_id' => $penanggungJawab->id,
             'tahun_pelaksanaan' => 2026,
             'skala_pelaksanaan' => 'Prodi',
             'skema' => 1,
@@ -614,7 +499,7 @@ class ProposalDetailTest extends TestCase
             'uploaded_by' => $owner->id,
         ]);
 
-        return [$owner, $proposal->fresh(), $penanggungJawab];
+        return [$owner, $proposal->fresh()];
     }
 
     private function createUser(string $role, string $name, array $attributes = []): User

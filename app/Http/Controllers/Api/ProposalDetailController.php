@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Deadline;
 use App\Models\Proposal;
-use App\Support\EvaluationSummary;
 use App\Support\ProgressReportStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,7 +23,6 @@ class ProposalDetailController extends Controller
             'user',
             'anggotaDosen',
             'anggotaMahasiswa',
-            'penanggungJawab',
             'verificationChecklist',
             'contract',
             'activityDocuments',
@@ -42,17 +40,12 @@ class ProposalDetailController extends Controller
             'batas_laporan_akhir' => Deadline::finalReport()?->deadline_date?->toDateString(),
             'pengusul' => $this->pengusulData($proposal),
             'anggota' => $this->anggotaData($proposal),
-            'penanggung_jawab' => $this->penanggungJawabData($proposal),
             'atribut' => $this->atributData($proposal),
             'biaya' => $this->biayaData($proposal),
             'berkas' => $this->berkasData($proposal),
             'kontrak' => $this->kontrakData($proposal),
             'media_links' => $this->mediaLinksData($proposal),
         ];
-
-        if ($request->user()->can('viewEvaluation', $proposal)) {
-            $data['evaluasi'] = $this->evaluationData($proposal);
-        }
 
         return response()->json($data);
     }
@@ -153,35 +146,6 @@ class ProposalDetailController extends Controller
         ];
     }
 
-    /**
-     * Ringkasan evaluasi dari penanggung jawab yang sedang aktif. Method ini
-     * hanya dipanggil untuk pengguna yang lolos policy viewEvaluation.
-     */
-    private function evaluationData(Proposal $proposal): array
-    {
-        $evaluation = $proposal->penanggung_jawab_id
-            ? $proposal->evaluationChecklists()
-                ->with('evaluator')
-                ->where('evaluator_id', $proposal->penanggung_jawab_id)
-                ->first()
-            : null;
-
-        $ringkasan = EvaluationSummary::summarize($evaluation?->checklist_items);
-
-        return [
-            'sudah_dievaluasi' => $evaluation !== null,
-            'keterangan' => $evaluation ? 'Sudah dievaluasi' : 'Belum dievaluasi',
-            'persentase' => $ringkasan['persentase'],
-            'ringkasan' => $ringkasan,
-            'evaluator' => $evaluation?->evaluator ? [
-                'id' => $evaluation->evaluator->id,
-                'nama' => $evaluation->evaluator->name,
-            ] : null,
-            'catatan' => $evaluation?->catatan,
-            'dievaluasi_pada' => $evaluation?->updated_at,
-        ];
-    }
-
     private function pengusulData(Proposal $proposal): ?array
     {
         if (! $proposal->user) {
@@ -214,19 +178,6 @@ class ProposalDetailController extends Controller
                 'prodi' => $anggota->prodi,
                 'peran' => $anggota->peran,
             ])->values()->all(),
-        ];
-    }
-
-    private function penanggungJawabData(Proposal $proposal): ?array
-    {
-        if (! $proposal->penanggungJawab) {
-            return null;
-        }
-
-        return [
-            'id' => $proposal->penanggungJawab->id,
-            'nama' => $proposal->penanggungJawab->name,
-            'nidn' => $proposal->penanggungJawab->nidn,
         ];
     }
 

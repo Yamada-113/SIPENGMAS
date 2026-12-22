@@ -59,30 +59,6 @@ class DosenDetailProposalController extends Controller
         $jalur = $detailProposal->kategori === 'Penelitian' ? 'Penelitian' : 'Pengabdian';
         $penandaTangan = User::wakilDekanAktif($jalur);
 
-        $canViewEvaluationResults = Auth::user()->can('viewEvaluationResults', $detailProposal);
-        $evaluasi = $canViewEvaluationResults
-            ? $detailProposal->evaluationChecklists()
-                ->where('evaluator_id', $detailProposal->penanggung_jawab_id)
-                ->first()
-            : null;
-        $totalButirEvaluasi = count((array) config('sipengmas.evaluation_checklist_items', []));
-        $butirSesuai = collect($evaluasi?->checklist_items ?? [])
-            ->filter(fn ($nilai) => $nilai === 'sesuai')
-            ->count();
-        $butirTidakSesuai = collect($evaluasi?->checklist_items ?? [])
-            ->filter(fn ($nilai) => $nilai === 'tidak_sesuai')
-            ->count();
-        $ringkasanEvaluasi = $canViewEvaluationResults ? [
-            'sudah_dievaluasi' => $evaluasi !== null,
-            'sesuai' => $butirSesuai,
-            'tidak_sesuai' => $butirTidakSesuai,
-            'total' => $totalButirEvaluasi,
-            'persentase' => $totalButirEvaluasi > 0
-                ? (int) round($butirSesuai / $totalButirEvaluasi * 100)
-                : 0,
-            'catatan' => $evaluasi?->catatan,
-        ] : null;
-
         $deadlines = Deadline::query()
             ->whereIn('type', [Deadline::TYPE_PROGRESS_REPORT, Deadline::TYPE_FINAL_REPORT])
             ->get()
@@ -97,7 +73,6 @@ class DosenDetailProposalController extends Controller
             'statusUndanganSaya',
             'idUndanganSaya',
             'penandaTangan',
-            'ringkasanEvaluasi',
             'progressReportDeadline',
             'finalReportDeadline'
         ));

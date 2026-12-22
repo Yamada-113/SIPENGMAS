@@ -162,20 +162,6 @@ class AssignmentLetterTest extends TestCase
             ->assertHeader('content-type', 'application/pdf');
     }
 
-    public function test_active_penanggung_jawab_can_download_the_assignment_letter(): void
-    {
-        Storage::fake('local');
-        [$owner, $proposal] = $this->createProposal();
-        $this->uploadLetter($owner, $proposal);
-
-        $penanggungJawab = $this->createUser('Dosen Penanggung Jawab');
-        $proposal->update(['penanggung_jawab_id' => $penanggungJawab->id]);
-
-        $this->actingAs($penanggungJawab)
-            ->get(route('dosen.proposal.assignment_letter.download', $proposal))
-            ->assertOk();
-    }
-
     public function test_admin_can_download_the_assignment_letter(): void
     {
         Storage::fake('local');

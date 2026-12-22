@@ -26,22 +26,6 @@ class PengesahanPdfTest extends TestCase
             ->assertDownload();
     }
 
-    public function test_active_penanggung_jawab_can_download_the_signature_sheet(): void
-    {
-        $owner = $this->createUser('Dosen Pengusul');
-        $penanggungJawab = $this->createUser('Dosen Penanggung Jawab');
-        $this->createUser('Wakil Dekan Penelitian');
-        $proposal = $this->createProposal($owner, [
-            'penanggung_jawab_id' => $penanggungJawab->id,
-        ]);
-
-        $this->actingAs($penanggungJawab)
-            ->get(route('dosen.proposal.export_pdf', $proposal))
-            ->assertOk()
-            ->assertHeader('content-type', 'application/pdf')
-            ->assertDownload();
-    }
-
     public function test_admin_and_wakil_dekan_can_download_the_signature_sheet(): void
     {
         $owner = $this->createUser('Dosen Pengusul');

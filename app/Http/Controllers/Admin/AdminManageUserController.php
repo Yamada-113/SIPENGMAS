@@ -6,9 +6,25 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class AdminManageUserController extends Controller
 {
+    private const ALLOWED_ROLES = [
+        'Dosen',
+        'Dosen Pengusul',
+        'Wakil Dekan 3',
+        'Wakil Dekan Penelitian',
+        'Dekan',
+        'Kepala Pusat 1',
+        'Kepala Pusat 2',
+        'Kepala Pusat 3',
+        'Kepala Pusat 4',
+        'Kepala Pusat 5',
+        'Wakil Rektor 3',
+        'Admin',
+    ];
+
     public function index(Request $request)
     {
         $query = User::oldest();
@@ -35,7 +51,7 @@ class AdminManageUserController extends Controller
             'name' => 'required|string|max:255',
             'username' => 'required|string|unique:users,username',
             'password' => 'required|string|min:3',
-            'role' => 'required',
+            'role' => ['required', Rule::in(self::ALLOWED_ROLES)],
         ]);
         User::create([
             'nidn' => $request->nidn,
@@ -57,7 +73,7 @@ class AdminManageUserController extends Controller
             'name' => 'required|string|max:255',
             'username' => 'required|string|unique:users,username,' . $user->id,
             'password' => 'nullable|string|min:3',
-            'role' => 'required',
+            'role' => ['required', Rule::in(self::ALLOWED_ROLES)],
         ]);
         $data = [
             'nidn' => $request->nidn,

@@ -50,9 +50,7 @@ use App\Http\Controllers\Dosen\DosenMediaLinkController;
 use App\Http\Controllers\Dosen\DosenCekAnggotaProposal;
 use App\Http\Controllers\Dosen\DosenKonfirmasiAnggotaController;
 use App\Http\Controllers\Dosen\DosenListStatistikController;
-use App\Http\Controllers\Dosen\DosenDaftarSeluruhProposalController;
 use App\Http\Controllers\Api\AnnouncementController;
-use App\Http\Controllers\Api\EvaluationChecklistController;
 use App\Http\Controllers\Api\FundedProposalController;
 use App\Http\Controllers\Api\ProgressReportRecapController;
 use App\Http\Controllers\Api\ProposalDetailController;
@@ -123,16 +121,13 @@ Route::middleware('auth')->group(function () {
         ->name('api.jenis_kegiatan');
     Route::get('/api/skemas/aktif', [ApiSkemaController::class, 'active'])
         ->name('api.skemas.active');
-    Route::get('/api/penanggung-jawab/proposals', [DosenDaftarSeluruhProposalController::class, 'index'])
-        ->middleware('role:Dosen Penanggung Jawab')
-        ->name('api.penanggung_jawab.proposals.index');
     Route::get('/api/rekap-laporan-kegiatan', [ProgressReportRecapController::class, 'index'])
-        ->middleware('role:Admin,Dosen Penanggung Jawab')
+        ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan Penelitian')
         ->name('api.rekap_laporan_kegiatan.index');
     Route::get('/pemantauan-laporan-kegiatan', function () {
         return view('shared.progress_report_recap');
     })
-        ->middleware('role:Admin,Dosen Penanggung Jawab')
+        ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan Penelitian')
         ->name('pemantauan_laporan_kegiatan.index');
     Route::get('/api/proposal/{proposal}/detail', [ProposalDetailController::class, 'show'])
         ->name('api.proposal.detail.show');
@@ -140,12 +135,6 @@ Route::middleware('auth')->group(function () {
         ->name('api.proposal.contract.show');
     Route::get('/api/proposal/{proposal}/evidence', [ProposalDetailController::class, 'evidence'])
         ->name('api.proposal.evidence.show');
-    Route::get('/api/penanggung-jawab/proposal/{proposal}/evaluation', [EvaluationChecklistController::class, 'show'])
-        ->middleware('role:Dosen Penanggung Jawab')
-        ->name('api.penanggung_jawab.evaluation.show');
-    Route::put('/api/penanggung-jawab/proposal/{proposal}/evaluation', [EvaluationChecklistController::class, 'update'])
-        ->middleware('role:Dosen Penanggung Jawab')
-        ->name('api.penanggung_jawab.evaluation.update');
     Route::get('/api/announcements', [AnnouncementController::class, 'index'])
         ->name('api.announcements.index');
     Route::get('/api/penerima-hibah', [FundedProposalController::class, 'index'])
@@ -276,9 +265,6 @@ Route::middleware('auth')->group(function () {
             Route::patch('/rekapitulasi/{id}/keputusan', 'updateKeputusan')
                 ->middleware('role:Admin')
                 ->name('rekapitulasi.keputusan');
-            Route::patch('/rekapitulasi/{proposal}/penanggung-jawab', 'assignPenanggungJawab')
-                ->middleware('role:Admin')
-                ->name('rekapitulasi.penanggung_jawab');
             Route::get('/rekapitulasi/export-excel', 'exportExcel')->name('rekap.export');
         });
 
@@ -294,19 +280,19 @@ Route::middleware('auth')->group(function () {
     // =====================================================================
     Route::prefix('dosen')->name('dosen.')->group(function () {
         Route::get('/dashboard', [DosenDashboardController::class, 'index'])
-            ->middleware('role:Dosen,Dosen Pengusul,Dosen Penanggung Jawab')
+            ->middleware('role:Dosen,Dosen Pengusul')
             ->name('dashboard');
         Route::get('/penelitian', [DosenDashboardController::class, 'index'])
-            ->middleware('role:Dosen,Dosen Pengusul,Dosen Penanggung Jawab')
+            ->middleware('role:Dosen,Dosen Pengusul')
             ->name('penelitian');
         Route::get('/pengabdian', [DosenDashboardController::class, 'index'])
-            ->middleware('role:Dosen,Dosen Pengusul,Dosen Penanggung Jawab')
+            ->middleware('role:Dosen,Dosen Pengusul')
             ->name('pengabdian');
         Route::get('/call-penelitian', [DosenDashboardController::class, 'callPenelitian'])
-            ->middleware('role:Dosen,Dosen Pengusul,Dosen Penanggung Jawab')
+            ->middleware('role:Dosen,Dosen Pengusul')
             ->name('call_penelitian');
         Route::get('/call-pengabdian', [DosenDashboardController::class, 'callPengabdian'])
-            ->middleware('role:Dosen,Dosen Pengusul,Dosen Penanggung Jawab')
+            ->middleware('role:Dosen,Dosen Pengusul')
             ->name('call_pengabdian');
 
         // Pengajuan

@@ -146,19 +146,36 @@
             <div class="col-lg-4">
 
                 {{-- [PENTING] PANEL VALIDASI --}}
-                {{-- Hanya muncul jika status == 1 (Menunggu Validasi Wadek 3) --}}
-                @if ($detailProposal->status_progress == 1)
+                {{-- Hanya muncul untuk Wakil Dekan 3 saat status == 1 (Menunggu Validasi Wadek 3) --}}
+                @if ($detailProposal->status_progress == 1 && $canValidate)
                     <div class="card shadow border-0 mb-4 bg-primary bg-opacity-10 border-primary">
                         <div class="card-body">
                             <h6 class="fw-bold text-primary mb-3"><i class="bi bi-shield-check me-2"></i>Keputusan Validasi
                             </h6>
-                            <p class="small text-muted mb-3">Proposal ini menunggu persetujuan Anda sebagai Wakil Dekan III.
-                            </p>
+                            <p class="small text-muted mb-3">Selesaikan pemeriksaan administrasi terlebih dahulu, lalu
+                                berikan keputusan validasi untuk proposal ini.</p>
+
+                            @if ($checklistLulus)
+                                <div class="alert alert-success py-2 small mb-3" role="status">
+                                    <i class="bi bi-check-circle-fill me-1"></i>Pemeriksaan administrasi <strong>Lulus</strong>.
+                                    Proposal siap divalidasi.
+                                </div>
+                            @else
+                                <div class="alert alert-warning py-2 small mb-3" role="status">
+                                    Pemeriksaan administrasi belum lulus. Isi
+                                    <a href="{{ route('wakil_dekan3.administrative_verification.page', $detailProposal) }}"
+                                        class="alert-link fw-semibold">Checklist Pemeriksaan Administrasi</a>
+                                    terlebih dahulu sebelum menyetujui proposal.
+                                </div>
+                            @endif
 
                             <div class="d-grid gap-2">
                                 {{-- Tombol Terima: Trigger Modal Setuju (ID: #modalSetuju{ID}) --}}
                                 <button class="btn btn-success fw-bold text-white shadow-sm" data-bs-toggle="modal"
-                                    data-bs-target="#modalSetuju{{ $detailProposal->id }}">
+                                    data-bs-target="#modalSetuju{{ $detailProposal->id }}"
+                                    @unless ($checklistLulus)
+                                        disabled title="Selesaikan pemeriksaan administrasi terlebih dahulu"
+                                    @endunless>
                                     <i class="bi bi-check-circle-fill me-2"></i> Validasi / Setujui
                                 </button>
 
@@ -299,10 +316,10 @@
 
     {{-- 
         MODAL ACTION (TERIMA/TOLAK/INGATKAN DEKAN) 
-        Hanya dipanggil jika status proposal = 1 (Menunggu Validasi Wadek)
+        Hanya dipanggil untuk Wakil Dekan 3 jika status proposal = 1 (Menunggu Validasi Wadek)
         Kirim variabel 'prop' (bukan proposal) agar konsisten dengan modal di halaman list.
     --}}
-    @if ($detailProposal->status_progress == 1)
+    @if ($detailProposal->status_progress == 1 && $canValidate)
         @include('wakil_dekan3.partials.modal_action', [
             'prop' => $detailProposal,
             'dekanHasSignature' => $dekanHasSignature,

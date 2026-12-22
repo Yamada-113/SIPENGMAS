@@ -188,12 +188,10 @@ class ActivityDocumentTest extends TestCase
         $this->assertFalse($proposal->hasActivityDocumentation());
     }
 
-    public function test_owner_active_penanggung_jawab_and_admin_can_download_activity_documents(): void
+    public function test_owner_and_admin_can_download_activity_documents(): void
     {
         Storage::fake('local');
         [$owner, $proposal] = $this->createProposal();
-        $penanggungJawab = $this->createUser('Dosen Penanggung Jawab');
-        $proposal->update(['penanggung_jawab_id' => $penanggungJawab->id]);
         $admin = $this->createUser('Admin');
 
         $this->actingAs($owner)
@@ -203,7 +201,7 @@ class ActivityDocumentTest extends TestCase
             ->assertRedirect();
         $document = $proposal->activityDocuments()->firstOrFail();
 
-        foreach ([$owner, $penanggungJawab, $admin] as $user) {
+        foreach ([$owner, $admin] as $user) {
             $response = $this->actingAs($user)
                 ->get(route('dosen.proposal.activity_documents.download', [$proposal, $document]))
                 ->assertOk()

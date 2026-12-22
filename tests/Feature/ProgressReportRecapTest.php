@@ -62,10 +62,7 @@ class ProgressReportRecapTest extends TestCase
         Carbon::setTestNow('2026-06-15 08:00:00');
 
         $admin = $this->createUser('Admin', 'Admin SIPENGMAS');
-        $penanggungJawab = $this->createUser('Dosen Penanggung Jawab', 'PJ Kegiatan');
-        [$owner, $proposal] = $this->createProposal('Judul Kegiatan Rekap', 'Dosen Pengusul', [
-            'penanggung_jawab_id' => $penanggungJawab->id,
-        ]);
+        [$owner, $proposal] = $this->createProposal('Judul Kegiatan Rekap', 'Dosen Pengusul');
         $proposal->outputs()->create([
             'uploaded_by' => $owner->id,
             'type' => 'jurnal',
@@ -90,7 +87,6 @@ class ProgressReportRecapTest extends TestCase
             ->assertJsonPath('data.0.pengusul', 'Dosen Pengusul')
             ->assertJsonPath('data.0.kategori', 'Pengabdian')
             ->assertJsonPath('data.0.tahun_pelaksanaan', 2026)
-            ->assertJsonPath('data.0.penanggung_jawab', 'PJ Kegiatan')
             ->assertJsonPath('data.0.status_laporan.kode', 'belum')
             ->assertJsonPath('data.0.jumlah_laporan', 0)
             ->assertJsonPath('data.0.laporan_terakhir', null)
@@ -102,15 +98,18 @@ class ProgressReportRecapTest extends TestCase
             ->assertJsonPath('data.0.status_luaran.paten.terkumpul', true);
     }
 
-    public function test_penanggung_jawab_can_see_the_recap(): void
+    public function test_wakil_dekan_roles_can_see_the_recap(): void
     {
-        $penanggungJawab = $this->createUser('Dosen Penanggung Jawab', 'PJ Kegiatan');
         $this->createProposal('Kegiatan Pantauan', 'Dosen Pengusul');
 
-        $this->actingAs($penanggungJawab)
-            ->getJson(route('api.rekap_laporan_kegiatan.index'))
-            ->assertOk()
-            ->assertJsonCount(1, 'data');
+        foreach (['Wakil Dekan 3', 'Wakil Dekan Penelitian'] as $role) {
+            $wakilDekan = $this->createUser($role, $role);
+
+            $this->actingAs($wakilDekan)
+                ->getJson(route('api.rekap_laporan_kegiatan.index'))
+                ->assertOk()
+                ->assertJsonCount(1, 'data');
+        }
     }
 
     public function test_regular_pengusul_is_forbidden_from_the_recap(): void
@@ -127,7 +126,7 @@ class ProgressReportRecapTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_admin_and_penanggung_jawab_can_open_the_monitoring_page(): void
+    public function test_admin_and_wakil_dekan_roles_can_open_the_monitoring_page(): void
     {
         $admin = $this->createUser('Admin', 'Admin SIPENGMAS');
         $this->actingAs($admin)
@@ -139,10 +138,13 @@ class ProgressReportRecapTest extends TestCase
             ->assertSee('Luaran Manuskrip')
             ->assertSee('Luaran Paten');
 
-        $penanggungJawab = $this->createUser('Dosen Penanggung Jawab', 'PJ Kegiatan');
-        $this->actingAs($penanggungJawab)
-            ->get(route('pemantauan_laporan_kegiatan.index'))
-            ->assertOk();
+        foreach (['Wakil Dekan 3', 'Wakil Dekan Penelitian'] as $role) {
+            $wakilDekan = $this->createUser($role, $role);
+            $this->actingAs($wakilDekan)
+                ->get(route('pemantauan_laporan_kegiatan.index'))
+                ->assertOk()
+                ->assertSee('Pemantauan Pengumpulan Laporan Kegiatan');
+        }
     }
 
     public function test_other_roles_cannot_access_the_recap(): void

@@ -46,6 +46,41 @@ class AdministrativeVerificationTest extends TestCase
             ->assertSee(route('wakil_dekan3.administrative_verification.page', $proposal));
     }
 
+    public function test_wakil_dekan_3_detail_page_guards_validation_until_checklist_passes(): void
+    {
+        $this->withoutVite();
+        $proposal = $this->createProposal();
+
+        $this->actingAs($this->createUser('Wakil Dekan 3'))
+            ->get(route('wakil_dekan3.validasi.detail', $proposal))
+            ->assertOk()
+            ->assertSee('Pemeriksaan administrasi belum lulus.')
+            ->assertSee(route('wakil_dekan3.administrative_verification.page', $proposal))
+            ->assertSee('disabled title="Selesaikan pemeriksaan administrasi terlebih dahulu"', false);
+
+        $this->actingAs($this->createUser('Wakil Dekan 3'))
+            ->patchJson(route('wakil_dekan3.administrative_verification.store', $proposal), $this->completeChecklist())
+            ->assertOk();
+
+        $this->get(route('wakil_dekan3.validasi.detail', $proposal))
+            ->assertOk()
+            ->assertSee('Pemeriksaan administrasi <strong>Lulus</strong>.', false)
+            ->assertDontSee('disabled title="Selesaikan pemeriksaan administrasi terlebih dahulu"', false);
+    }
+
+    public function test_wakil_dekan_penelitian_does_not_see_decision_panel_on_detail_page(): void
+    {
+        $this->withoutVite();
+        $proposal = $this->createProposal();
+        $proposal->update(['kategori' => 'Penelitian']);
+
+        $this->actingAs($this->createUser('Wakil Dekan Penelitian'))
+            ->get(route('wakil_dekan3.validasi.detail', $proposal))
+            ->assertOk()
+            ->assertDontSee('Keputusan Validasi')
+            ->assertDontSee('Validasi / Setujui');
+    }
+
     public function test_proposer_cannot_read_or_save_the_administrative_checklist(): void
     {
         $owner = $this->createUser('Dosen Pengusul');

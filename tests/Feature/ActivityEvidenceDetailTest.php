@@ -33,17 +33,15 @@ class ActivityEvidenceDetailTest extends TestCase
             ->assertJsonPath('media_links.1.url', 'https://news.detik.com/berita-2');
     }
 
-    public function test_admin_and_active_penanggung_jawab_can_view_evidence_detail(): void
+    public function test_admin_can_view_evidence_detail(): void
     {
         Storage::fake('local');
-        [, $proposal, $penanggungJawab] = $this->createProposalWithEvidence();
+        [, $proposal] = $this->createProposalWithEvidence();
         $admin = $this->createUser('Admin', 'Admin');
 
-        foreach ([$admin, $penanggungJawab] as $user) {
-            $this->actingAs($user)
-                ->getJson(route('api.proposal.evidence.show', $proposal))
-                ->assertOk();
-        }
+        $this->actingAs($admin)
+            ->getJson(route('api.proposal.evidence.show', $proposal))
+            ->assertOk();
     }
 
     public function test_approved_member_can_view_evidence_detail_but_assignment_letter_download_is_null(): void
@@ -110,7 +108,7 @@ class ActivityEvidenceDetailTest extends TestCase
 
     private function createProposalWithEvidence(): array
     {
-        [$owner, $proposal, $penanggungJawab] = $this->createProposal();
+        [$owner, $proposal] = $this->createProposal();
 
         Storage::disk('local')->put("assignment-letters/{$proposal->id}/surat.pdf", "%PDF-1.4 surat");
         $proposal->assignmentLetter()->create([
@@ -153,17 +151,15 @@ class ActivityEvidenceDetailTest extends TestCase
             'is_approved_dosen' => 1,
         ]);
 
-        return [$owner, $proposal->fresh(), $penanggungJawab];
+        return [$owner, $proposal->fresh()];
     }
 
     private function createProposal(): array
     {
         $owner = $this->createUser('Dosen Pengusul', 'Ketua');
-        $penanggungJawab = $this->createUser('Dosen Penanggung Jawab', 'PJ');
 
         $proposal = Proposal::create([
             'user_id' => $owner->id,
-            'penanggung_jawab_id' => $penanggungJawab->id,
             'tahun_pelaksanaan' => 2026,
             'skala_pelaksanaan' => 'Prodi',
             'skema' => 1,
@@ -180,7 +176,7 @@ class ActivityEvidenceDetailTest extends TestCase
             'bidang_fokus' => 'Umum',
         ]);
 
-        return [$owner, $proposal, $penanggungJawab];
+        return [$owner, $proposal];
     }
 
     private function createUser(string $role, string $name, array $attributes = []): User

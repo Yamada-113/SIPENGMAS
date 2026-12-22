@@ -29,7 +29,9 @@ class SignatureQueuePageTest extends TestCase
         $this->get(route('wakil_dekan3.dashboard'))
             ->assertOk()
             ->assertSee('Antrean Pengesahan')
-            ->assertSee(route('wakil_dekan3.signature_queue'));
+            ->assertSee(route('wakil_dekan3.signature_queue'))
+            ->assertSee('Pemantauan Laporan Kegiatan')
+            ->assertSee(route('pemantauan_laporan_kegiatan.index'));
     }
 
     public function test_non_wakil_dekan_cannot_open_the_signature_queue_page(): void
@@ -52,6 +54,11 @@ class SignatureQueuePageTest extends TestCase
             ->assertSee('Wakil Dekan Penelitian')
             ->assertSee('Antrean Pengesahan')
             ->assertSee('Proposal jalur Penelitian yang sudah Didanai dan menunggu pengesahan.');
+
+        $this->get(route('wakil_dekan3.dashboard'))
+            ->assertOk()
+            ->assertSee('Pemantauan Laporan Kegiatan')
+            ->assertSee(route('pemantauan_laporan_kegiatan.index'));
     }
 
     public function test_guest_must_sign_in_to_open_the_signature_queue_page(): void

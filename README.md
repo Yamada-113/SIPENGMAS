@@ -38,7 +38,7 @@ Migration yang ditambahkan di Sprint 1:
 Migration yang ditambahkan di Sprint 3:
 | Fitur | Perubahan skema |
 | --- | --- |
-| A-06 Akses penanggung jawab | Menambah kolom `penanggung_jawab_id` pada tabel `proposal` dan membuat tabel `proposal_penanggung_jawab_histories` |
+| A-06 Akses penanggung jawab | Menambah kolom `penanggung_jawab_id` pada tabel `proposal` dan membuat tabel `proposal_penanggung_jawab_histories` (keduanya dihapus pada pembaruan pasca Sprint 4) |
 | I-01 Pengesahan dialihkan ke Wakil Dekan | Menambah kolom keputusan pada tabel `proposal` dan kolom routing pada tabel `proposal_core_pengesahan` |
 | Verifikasi administrasi | Membuat tabel `verification_checklists` |
 | Pengumuman | Membuat tabel `announcements` |
@@ -54,13 +54,20 @@ Migration yang ditambahkan di Sprint 4:
 | Dokumentasi kegiatan | Membuat tabel `activity_documents` |
 | Video kegiatan | Menambah kolom `video_url` pada tabel `proposal` |
 | Media massa | Membuat tabel `media_links` |
-| Evaluasi | Membuat tabel `evaluation_checklists` |
+| Evaluasi | Membuat tabel `evaluation_checklists` (dihapus pada pembaruan pasca Sprint 4) |
 | Surat tugas | Membuat tabel `assignment_letters` |
 | Luaran | Membuat tabel `outputs` |
 | Kegiatan selesai | Menambah kolom `activity_completed_at` pada tabel `proposal` |
 | Tenggat laporan | Membuat tabel `deadlines` |
 | Berkas proposal | Menambah kolom metadata berkas pada tabel `proposal` |
 | Periode pengumuman | Menambah kolom `kategori`, `tanggal_buka`, dan `tanggal_tutup` pada tabel `announcements` |
+
+Migration pembaruan pasca Sprint 4:
+| Fitur | Perubahan skema |
+| --- | --- |
+| Penghapusan fitur Penanggung Jawab | Menghapus tabel `evaluation_checklists` dan `proposal_penanggung_jawab_histories`, serta kolom `proposal.penanggung_jawab_id` |
+
+Akses halaman `/pemantauan-laporan-kegiatan` dan API `/api/rekap-laporan-kegiatan` diberikan kepada `Admin`, `Wakil Dekan 3`, dan `Wakil Dekan Penelitian`.
 
 Untuk mengulang dari awal (data lokal akan terhapus): `php artisan migrate:fresh`
 
@@ -79,8 +86,8 @@ Hasil verifikasi administrasi per proposal.
 | verified_by | bigint | FK ke `users.id`, restrict on delete |
 | created_at, updated_at | timestamp | Waktu dibuat dan diubah |
 
-### Tabel `proposal_penanggung_jawab_histories`
-Riwayat penunjukan dan pergantian penanggung jawab proposal.
+### Tabel `proposal_penanggung_jawab_histories` (dihapus)
+Riwayat penunjukan dan pergantian penanggung jawab proposal; tabel ini dihapus pada pembaruan pasca Sprint 4.
 
 | Kolom | Tipe | Keterangan |
 | --- | --- | --- |
@@ -112,7 +119,7 @@ Pengumuman yang dipublikasikan ke pengguna.
 | Kolom | Tipe | Keterangan |
 | --- | --- | --- |
 | submitted_at | timestamp, nullable | Waktu proposal disubmit |
-| penanggung_jawab_id | bigint | Penanggung jawab proposal saat ini |
+| penanggung_jawab_id | bigint | Penanggung jawab proposal saat ini (dihapus pada pembaruan pasca Sprint 4) |
 | status_keputusan | string(20), nullable | Status keputusan proposal (Didanai / Tidak Didanai) |
 | catatan_keputusan | text, nullable | Catatan keputusan |
 | keputusan_oleh | bigint, nullable | FK ke `users.id`, pihak yang memutuskan, null on delete |
@@ -196,8 +203,8 @@ Tautan publikasi media massa per proposal.
 | url | string(2048) | Tautan publikasi |
 | created_at, updated_at | timestamp | Waktu dibuat dan diubah |
 
-### Tabel `evaluation_checklists`
-Hasil evaluasi proposal oleh evaluator.
+### Tabel `evaluation_checklists` (dihapus)
+Hasil evaluasi proposal oleh evaluator; tabel ini dihapus pada pembaruan pasca Sprint 4.
 
 | Kolom | Tipe | Keterangan |
 | --- | --- | --- |
@@ -232,7 +239,7 @@ Tenggat laporan yang diatur Admin.
 | --- | --- | --- |
 | id | bigint | Primary key |
 | type | string(50) | Jenis tenggat (laporan kemajuan atau laporan akhir), unik |
-| due_date | date | Tanggal tenggat |
+| deadline_date | date | Tanggal tenggat |
 | set_by | bigint, nullable | FK ke `users.id`, pihak yang mengatur, null on delete |
 | created_at, updated_at | timestamp | Waktu dibuat dan diubah |
 
@@ -264,7 +271,6 @@ Tenggat laporan yang diatur Admin.
 - `verification_checklists.catatan_revisi` boleh kosong.
 - `verification_checklists.verified_by` wajib diisi dan akun verifikator tidak bisa dihapus selama masih tercatat di checklist.
 - `announcements.title`, `content`, dan `attachment_path` wajib diisi. Pengumuman baru berstatus draft (`is_published = false`).
-- `proposal_penanggung_jawab_histories.new_user_name` dan `assigned_by_name` wajib diisi.
 - `proposal.status_keputusan` maksimal 20 karakter. Semua kolom keputusan dan routing pengesahan boleh kosong sampai proposal diputuskan.
 - Hanya proposal berstatus Didanai yang dialihkan ke antrean pengesahan Wakil Dekan. Proposal Tidak Didanai tidak masuk antrean.
 - `contracts.proposal_id` unik: satu proposal hanya punya satu kontrak. Kontrak hanya dapat diunggah pada proposal berstatus Didanai.
@@ -278,7 +284,6 @@ Tenggat laporan yang diatur Admin.
 - `outputs` jenis jurnal: minimal 1 dan maksimal 5 data. `title`, `journal_name`, `status`, dan `url_or_doi` wajib diisi. `title` dan `journal_name` maksimal 255 karakter, `status` maksimal 100 karakter, `url_or_doi` maksimal 2048 karakter dan harus berupa URL valid atau format DOI. Hanya untuk proposal yang sudah memiliki laporan kemajuan.
 - `outputs` jenis naskah: minimal 1 dan maksimal 5 data. `title` wajib diisi (maksimal 255 karakter), `status` wajib diisi (maksimal 100 karakter).
 - `outputs` jenis paten: minimal 1 dan maksimal 5 data. `title` wajib diisi (maksimal 255 karakter). Nomor pendaftaran wajib diisi, maksimal 100 karakter, hanya huruf, angka, strip (-), garis miring (/), titik (.), dan spasi. `status` wajib diisi (maksimal 100 karakter).
-- `evaluation_checklists.checklist_items` wajib diisi dan setiap butir bernilai `sesuai` atau `tidak_sesuai`. `catatan` boleh kosong dan maksimal 5000 karakter.
 - `deadlines.type` unik. Tenggat laporan kemajuan wajib diisi dan tidak boleh sebelum hari ini. Tenggat laporan akhir wajib diisi dan tidak boleh lebih awal dari tenggat laporan kemajuan.
 - `announcements.kategori` wajib bernilai Penelitian atau Pengabdian. `tanggal_buka` dan `tanggal_tutup` wajib berformat Y-m-d, dan `tanggal_tutup` tidak boleh sebelum `tanggal_buka`. Lampiran wajib PDF dan maksimal 5 MB.
 - `proposal.kategori` hanya bernilai Penelitian atau Pengabdian.
@@ -289,7 +294,6 @@ Tenggat laporan yang diatur Admin.
 | --- | --- | --- |
 | Admin | admin | admin |
 | Pengusul | - | - |
-| Penanggung jawab | - | - |
 
 Akun ini hanya untuk lingkungan uji.
 

@@ -244,49 +244,6 @@
                         </table>
                     </div>
                 </div>
-                {{-- Hasil evaluasi dibatasi pada pemilik, penanggung jawab aktif, dan Admin. --}}
-                @isset($ringkasanEvaluasi)
-                    <div class="card shadow-sm border-0 mb-4">
-                        <div class="card-header bg-white border-bottom py-3">
-                            <h6 class="fw-bold text-primary mb-0"><i class="bi bi-list-check me-2"></i>Hasil Evaluasi</h6>
-                        </div>
-                        <div class="card-body">
-                            @if ($ringkasanEvaluasi['sudah_dievaluasi'])
-                                <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
-                                    <span class="fw-bold">{{ $ringkasanEvaluasi['sesuai'] }} dari {{ $ringkasanEvaluasi['total'] }} butir terpenuhi</span>
-                                    <span class="fw-bold text-primary">{{ $ringkasanEvaluasi['persentase'] }}%</span>
-                                </div>
-                                <div class="progress mb-3" role="progressbar"
-                                    aria-label="Persentase pemenuhan checklist evaluasi"
-                                    aria-valuenow="{{ $ringkasanEvaluasi['persentase'] }}" aria-valuemin="0" aria-valuemax="100">
-                                    <div class="progress-bar bg-success"
-                                        style="width: {{ $ringkasanEvaluasi['persentase'] }}%">
-                                        {{ $ringkasanEvaluasi['persentase'] }}%
-                                    </div>
-                                </div>
-                                @if ($ringkasanEvaluasi['sesuai'] < $ringkasanEvaluasi['total'])
-                                    <div class="mb-3">
-                                        <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">
-                                            Perlu tindak lanjut: {{ $ringkasanEvaluasi['tidak_sesuai'] }} butir
-                                        </span>
-                                    </div>
-                                @endif
-                                <div class="border rounded bg-light p-2 small">
-                                    <div class="fw-semibold">Ringkasan hasil evaluasi</div>
-                                    {{ $ringkasanEvaluasi['catatan'] ?: 'Tidak ada catatan evaluator.' }}
-                                </div>
-                            @else
-                                <div class="text-muted fw-semibold">Belum dievaluasi</div>
-                                <div class="progress mt-2" role="progressbar"
-                                    aria-label="Persentase pemenuhan checklist evaluasi"
-                                    aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
-                                    <div class="progress-bar" style="width: 0%">0%</div>
-                                </div>
-                            @endif
-                        </div>
-                    </div>
-                @endisset
-
                 {{-- 3. LAPORAN KEMAJUAN KEGIATAN --}}
                 @if ($canManageProgressReports)
                     <div class="card shadow-sm border-0 mb-4">

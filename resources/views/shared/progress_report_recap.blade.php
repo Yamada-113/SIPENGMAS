@@ -65,7 +65,6 @@
                             <th scope="col">No.</th>
                             <th scope="col">Judul Kegiatan</th>
                             <th scope="col">Pengusul</th>
-                            <th scope="col">Penanggung Jawab</th>
                             <th scope="col">Kategori</th>
                             <th scope="col">Tahun</th>
                             <th scope="col">Status Pengumpulan</th>
@@ -77,7 +76,7 @@
                     </thead>
                     <tbody id="progress-recap-body" aria-live="polite">
                         <tr>
-                            <td colspan="11" class="text-center text-muted py-5">Memuat data kegiatan...</td>
+                            <td colspan="10" class="text-center text-muted py-5">Memuat data kegiatan...</td>
                         </tr>
                     </tbody>
                 </table>
@@ -196,7 +195,7 @@
                 if (categoryFilter.value) params.set('kategori', categoryFilter.value);
                 if (search.value.trim()) params.set('search', search.value.trim());
 
-                body.innerHTML = '<tr><td colspan="11" class="text-center text-muted py-5">Memuat data kegiatan...</td></tr>';
+                body.innerHTML = '<tr><td colspan="10" class="text-center text-muted py-5">Memuat data kegiatan...</td></tr>';
                 alertBox.classList.add('d-none');
 
                 try {
@@ -209,7 +208,7 @@
                     lastPage = payload.last_page || 1;
 
                     if (rows.length === 0) {
-                        body.innerHTML = '<tr><td colspan="11" class="text-center text-muted py-5">Tidak ada kegiatan yang sesuai filter.</td></tr>';
+                        body.innerHTML = '<tr><td colspan="10" class="text-center text-muted py-5">Tidak ada kegiatan yang sesuai filter.</td></tr>';
                     } else {
                         const outputCell = function (output) {
                             const count = Number(output?.jumlah || 0);
@@ -228,7 +227,6 @@
                                 + '<td data-label="No.">' + ((payload.from || 1) + index) + '</td>'
                                 + '<td data-label="Judul"><span class="fw-semibold">' + escapeHtml(row.judul || '-') + '</span></td>'
                                 + '<td data-label="Pengusul">' + escapeHtml(row.pengusul || '-') + '</td>'
-                                + '<td data-label="Penanggung Jawab">' + escapeHtml(row.penanggung_jawab || '-') + '</td>'
                                 + '<td data-label="Kategori">' + escapeHtml(row.kategori || '-') + '</td>'
                                 + '<td data-label="Tahun">' + escapeHtml(row.tahun_pelaksanaan || '-') + '</td>'
                                 + '<td data-label="Status"><span class="badge bg-' + badgeClass + '"' + (code === 'terlambat' ? ' data-status="terlambat"' : '') + '>' + escapeHtml(label) + '</span>'
@@ -248,7 +246,7 @@
                     prev.disabled = !payload.prev_page_url;
                     next.disabled = !payload.next_page_url;
                 } catch (error) {
-                    body.innerHTML = '<tr><td colspan="11" class="text-center text-muted py-5">Data tidak dapat dimuat.</td></tr>';
+                    body.innerHTML = '<tr><td colspan="10" class="text-center text-muted py-5">Data tidak dapat dimuat.</td></tr>';
                     alertBox.textContent = error.message;
                     alertBox.classList.remove('d-none');
                 }

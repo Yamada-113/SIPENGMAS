@@ -5,20 +5,15 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Proposal;
-use App\Models\ProposalPenanggungJawabHistory;
 use App\Models\ProposalLampiran;
-use App\Models\User;
 use App\Exports\RekapProposalExport;
 use App\Services\NotificationFlowService;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class AdminRekapitulasiProposalController extends Controller
 {
-    private const PENANGGUNG_JAWAB_ROLE = 'Dosen Penanggung Jawab';
-
     public function index(Request $request)
     {
         $startYear = 2019;
@@ -153,51 +148,6 @@ class AdminRekapitulasiProposalController extends Controller
         });
 
         return redirect()->back()->with('success', 'Keputusan akhir proposal berhasil disimpan.');
-    }
-
-    public function assignPenanggungJawab(Request $request, Proposal $proposal)
-    {
-        $validated = $request->validate([
-            'penanggung_jawab_id' => [
-                'required',
-                'integer',
-                Rule::exists('users', 'id')->where('role', self::PENANGGUNG_JAWAB_ROLE),
-            ],
-            'penanggung_jawab_ids' => ['prohibited'],
-        ]);
-
-        DB::transaction(function () use ($request, $proposal, $validated): void {
-            $lockedProposal = Proposal::query()->lockForUpdate()->findOrFail($proposal->id);
-            $assignee = User::query()
-                ->whereKey($validated['penanggung_jawab_id'])
-                ->where('role', self::PENANGGUNG_JAWAB_ROLE)
-                ->lockForUpdate()
-                ->first();
-
-            if (! $assignee) {
-                throw ValidationException::withMessages([
-                    'penanggung_jawab_id' => 'Akun harus memiliki role Dosen Penanggung Jawab.',
-                ]);
-            }
-
-            $previousAssignee = $lockedProposal->penanggungJawab()->lockForUpdate()->first();
-            if ($previousAssignee?->id === $assignee->id) {
-                return;
-            }
-
-            $lockedProposal->update(['penanggung_jawab_id' => $assignee->id]);
-            ProposalPenanggungJawabHistory::create([
-                'proposal_id' => $lockedProposal->id,
-                'previous_user_id' => $previousAssignee?->id,
-                'previous_user_name' => $previousAssignee?->name,
-                'new_user_id' => $assignee->id,
-                'new_user_name' => $assignee->name,
-                'assigned_by' => $request->user()->id,
-                'assigned_by_name' => $request->user()->name,
-            ]);
-        });
-
-        return redirect()->back()->with('success', 'Penanggung jawab proposal berhasil ditetapkan.');
     }
 
     public function exportExcel(Request $request)

@@ -30,7 +30,6 @@ class ProgressReportRecapController extends Controller
             ->with([
                 'identitas',
                 'user',
-                'penanggungJawab',
                 'progressReports' => fn ($query) => $query->select('id', 'proposal_id', 'created_at'),
                 'contract:id,proposal_id,contract_date',
                 'outputs:id,proposal_id,type',
@@ -107,7 +106,6 @@ class ProgressReportRecapController extends Controller
             'pengusul' => $proposal->user?->name,
             'kategori' => $proposal->kategori,
             'tahun_pelaksanaan' => $proposal->tahun_pelaksanaan,
-            'penanggung_jawab' => $proposal->penanggungJawab?->name,
             'status_laporan' => $status,
             'jumlah_laporan' => (int) $proposal->progress_reports_count,
             'batas_laporan' => $deadline?->toDateString(),

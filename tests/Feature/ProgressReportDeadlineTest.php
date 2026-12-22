@@ -113,7 +113,7 @@ class ProgressReportDeadlineTest extends TestCase
 
         $users = [
             $this->createUser('Dosen Pengusul', 'Pengusul'),
-            $this->createUser('Dosen Penanggung Jawab', 'PJ Kegiatan'),
+            $this->createUser('Dosen', 'Dosen'),
             $this->createUser('Dekan', 'Dekan Fakultas'),
         ];
 

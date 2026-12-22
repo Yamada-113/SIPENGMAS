@@ -14,14 +14,13 @@ class ProposalFileAccessTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_owner_penanggung_jawab_and_admin_can_download_proposal_file(): void
+    public function test_owner_and_admin_can_download_proposal_file(): void
     {
         Storage::fake('local');
         [$owner, $proposal] = $this->createProposal();
-        $penanggungJawab = $this->createUser('Dosen Penanggung Jawab');
         $admin = $this->createUser('Admin');
 
-        foreach ([$owner, $penanggungJawab, $admin] as $user) {
+        foreach ([$owner, $admin] as $user) {
             $response = $this->actingAs($user)
                 ->get(route('proposal.file.show', $proposal))
                 ->assertOk()
@@ -33,11 +32,20 @@ class ProposalFileAccessTest extends TestCase
         }
     }
 
-    public function test_authorized_user_can_download_a_supporting_attachment(): void
+    public function test_approved_member_can_download_a_supporting_attachment(): void
     {
         Storage::fake('local');
-        $penanggungJawab = $this->createUser('Dosen Penanggung Jawab');
+        $member = $this->createUser('Dosen');
         [, $proposal] = $this->createProposal();
+        $proposal->anggotaDosen()->create([
+            'nidn' => '112233',
+            'nama' => 'Anggota Disetujui',
+            'fakultas' => 'Teknologi Informasi',
+            'prodi' => 'Teknik Informatika',
+            'peran' => 'Anggota',
+            'is_approved_dosen' => 1,
+        ]);
+        $member->update(['nidn' => '112233']);
         $path = 'lampiran/perjanjian.pdf';
         Storage::disk('local')->put($path, "%PDF-1.4\nAgreement");
         $document = $proposal->lampiran()->create([
@@ -46,7 +54,7 @@ class ProposalFileAccessTest extends TestCase
             'file_path' => $path,
         ]);
 
-        $this->actingAs($penanggungJawab)
+        $this->actingAs($member)
             ->get(route('proposal.attachment.show', [$proposal, $document]))
             ->assertOk()
             ->assertHeader('Content-Disposition');
@@ -121,7 +129,6 @@ class ProposalFileAccessTest extends TestCase
         $roles = [
             'Dosen',
             'Dosen Pengusul',
-            'Dosen Penanggung Jawab',
             'Dekan',
             'Wakil Dekan 3',
             'Kepala Pusat 1',
