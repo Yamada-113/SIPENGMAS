@@ -48,4 +48,37 @@
             </div>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const progressDeadline = document.getElementById('progress_deadline');
+            const finalDeadline = document.getElementById('final_deadline');
+
+            if (!progressDeadline || !finalDeadline) {
+                return;
+            }
+
+            const syncFinalDeadline = function () {
+                if (!progressDeadline.value) {
+                    finalDeadline.setCustomValidity('');
+                    return;
+                }
+
+                finalDeadline.min = progressDeadline.value;
+
+                if (finalDeadline.value && finalDeadline.value < progressDeadline.value) {
+                    finalDeadline.setCustomValidity(
+                        'Tenggat laporan akhir tidak boleh lebih awal dari tenggat laporan kemajuan.'
+                    );
+                } else {
+                    finalDeadline.setCustomValidity('');
+                }
+            };
+
+            progressDeadline.addEventListener('change', syncFinalDeadline);
+            finalDeadline.addEventListener('input', syncFinalDeadline);
+            finalDeadline.addEventListener('change', syncFinalDeadline);
+            syncFinalDeadline();
+        });
+    </script>
 @endsection
