@@ -146,8 +146,8 @@
             <div class="col-lg-4">
 
                 {{-- [PENTING] PANEL VALIDASI --}}
-                {{-- Hanya muncul untuk Wakil Dekan 3 saat status == 1 (Menunggu Validasi Wadek 3) --}}
-                @if ($detailProposal->status_progress == 1 && $canValidate)
+                {{-- Hanya muncul jika status == 1 (Menunggu Validasi Wadek 3) --}}
+                @if ($detailProposal->status_progress == 1)
                     <div class="card shadow border-0 mb-4 bg-primary bg-opacity-10 border-primary">
                         <div class="card-body">
                             <h6 class="fw-bold text-primary mb-3"><i class="bi bi-shield-check me-2"></i>Keputusan Validasi
@@ -316,10 +316,10 @@
 
     {{-- 
         MODAL ACTION (TERIMA/TOLAK/INGATKAN DEKAN) 
-        Hanya dipanggil untuk Wakil Dekan 3 jika status proposal = 1 (Menunggu Validasi Wadek)
+        Hanya dipanggil jika status proposal = 1 (Menunggu Validasi Wadek)
         Kirim variabel 'prop' (bukan proposal) agar konsisten dengan modal di halaman list.
     --}}
-    @if ($detailProposal->status_progress == 1 && $canValidate)
+    @if ($detailProposal->status_progress == 1)
         @include('wakil_dekan3.partials.modal_action', [
             'prop' => $detailProposal,
             'dekanHasSignature' => $dekanHasSignature,

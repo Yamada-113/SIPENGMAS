@@ -102,7 +102,7 @@ class ProgressReportRecapTest extends TestCase
     {
         $this->createProposal('Kegiatan Pantauan', 'Dosen Pengusul');
 
-        foreach (['Wakil Dekan 3', 'Wakil Dekan Penelitian'] as $role) {
+        foreach (['Wakil Dekan 3'] as $role) {
             $wakilDekan = $this->createUser($role, $role);
 
             $this->actingAs($wakilDekan)
@@ -138,7 +138,7 @@ class ProgressReportRecapTest extends TestCase
             ->assertSee('Luaran Manuskrip')
             ->assertSee('Luaran Paten');
 
-        foreach (['Wakil Dekan 3', 'Wakil Dekan Penelitian'] as $role) {
+        foreach (['Wakil Dekan 3'] as $role) {
             $wakilDekan = $this->createUser($role, $role);
             $this->actingAs($wakilDekan)
                 ->get(route('pemantauan_laporan_kegiatan.index'))

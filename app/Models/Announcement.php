@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Announcement extends Model
 {
@@ -27,5 +28,10 @@ class Announcement extends Model
             'tanggal_buka' => 'date:Y-m-d',
             'tanggal_tutup' => 'date:Y-m-d',
         ];
+    }
+
+    public function proposalDeadline(): HasOne
+    {
+        return $this->hasOne(Deadline::class)->where('type', Deadline::TYPE_PROPOSAL);
     }
 }

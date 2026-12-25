@@ -14,7 +14,6 @@ class AdminManageUserController extends Controller
         'Dosen',
         'Dosen Pengusul',
         'Wakil Dekan 3',
-        'Wakil Dekan Penelitian',
         'Dekan',
         'Kepala Pusat 1',
         'Kepala Pusat 2',
@@ -60,7 +59,6 @@ class AdminManageUserController extends Controller
             'prodi' => $request->prodi,
             'username' => $request->username,
             'role' => $request->role,
-            'jalur' => $request->role === 'Wakil Dekan Penelitian' ? 'Penelitian' : null,
             'password' => Hash::make($request->password),
         ]);
         return redirect()->back()->with('success', 'Akun berhasil ditambahkan!');
@@ -82,7 +80,6 @@ class AdminManageUserController extends Controller
             'prodi' => $request->prodi,
             'username' => $request->username,
             'role' => $request->role,
-            'jalur' => $request->role === 'Wakil Dekan Penelitian' ? 'Penelitian' : null,
         ];
         if ($request->filled('password')) {
             $data['password'] = Hash::make($request->password);

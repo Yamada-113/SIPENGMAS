@@ -16,7 +16,10 @@ class AdminDeadlineController extends Controller
 {
     public function index(): View
     {
-        $deadlines = Deadline::query()->get()->keyBy('type');
+        $deadlines = Deadline::query()
+            ->whereIn('type', [Deadline::TYPE_PROGRESS_REPORT, Deadline::TYPE_FINAL_REPORT])
+            ->get()
+            ->keyBy('type');
 
         return view('admin.deadlines.index', compact('deadlines'));
     }
@@ -111,7 +114,10 @@ class AdminDeadlineController extends Controller
 
     private function saveDeadline(string $type, string $deadlineDate, int $userId): Deadline
     {
-        $deadline = Deadline::query()->firstOrNew(['type' => $type]);
+        $deadline = Deadline::query()->firstOrNew([
+            'type' => $type,
+            'announcement_id' => null,
+        ]);
         $deadline->deadline_date = $deadlineDate;
         $deadline->set_by = $userId;
         $deadline->save();

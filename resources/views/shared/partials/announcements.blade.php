@@ -91,6 +91,13 @@
                     deadline.textContent = `Batas waktu pendaftaran: ${formatDate(announcement.tanggal_tutup)}`;
                     details.append(title, content, deadline);
 
+                    if (announcement.tenggat_pengajuan) {
+                        const proposalDeadline = document.createElement('p');
+                        proposalDeadline.className = 'mb-0 mt-1 small fw-semibold text-success';
+                        proposalDeadline.textContent = `Tenggat pengajuan proposal: ${formatDate(announcement.tenggat_pengajuan)}`;
+                        details.append(proposalDeadline);
+                    }
+
                     const download = document.createElement('a');
                     download.href = announcement.attachment_url;
                     download.className = 'btn btn-sm btn-outline-danger text-nowrap';

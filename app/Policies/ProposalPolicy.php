@@ -47,7 +47,7 @@ class ProposalPolicy
     {
         return $proposal->user_id === $user->id
             || $user->role === 'Admin'
-            || in_array($user->role, ['Wakil Dekan 3', 'Wakil Dekan Penelitian'], true);
+            || $user->role === 'Wakil Dekan 3';
     }
 
     /**

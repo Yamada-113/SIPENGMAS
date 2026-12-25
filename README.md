@@ -66,8 +66,11 @@ Migration pembaruan pasca Sprint 4:
 | Fitur | Perubahan skema |
 | --- | --- |
 | Penghapusan fitur Penanggung Jawab | Menghapus tabel `evaluation_checklists` dan `proposal_penanggung_jawab_histories`, serta kolom `proposal.penanggung_jawab_id` |
+| Penggabungan jalur Penelitian & Pengabdian | Mengubah akun `Wakil Dekan Penelitian` dan `proposal_core_pengesahan.pengesah_role` menjadi `Wakil Dekan 3` |
+| G-01 Tenggat pengajuan proposal per call | Menambah kolom `announcement_id` pada tabel `deadlines` dan mengubah kunci unik menjadi `('type', 'announcement_id')` |
 
-Akses halaman `/pemantauan-laporan-kegiatan` dan API `/api/rekap-laporan-kegiatan` diberikan kepada `Admin`, `Wakil Dekan 3`, dan `Wakil Dekan Penelitian`.
+Akses halaman `/pemantauan-laporan-kegiatan` dan API `/api/rekap-laporan-kegiatan` diberikan kepada `Admin` dan `Wakil Dekan 3`.
+Total anggaran proposal Didanai / disetujui-selesai tampil pada `/admin/statistik/proposal_didanai` (Admin) dan `/wakil_dekan3/statistik/proposal_disetujui` (Wakil Dekan 3).
 
 Untuk mengulang dari awal (data lokal akan terhapus): `php artisan migrate:fresh`
 
@@ -233,12 +236,13 @@ Luaran proposal (jurnal, naskah, dan paten).
 | created_at, updated_at | timestamp | Waktu dibuat dan diubah |
 
 ### Tabel `deadlines`
-Tenggat laporan yang diatur Admin.
+Tenggat laporan dan tenggat pengajuan proposal yang diatur Admin.
 
 | Kolom | Tipe | Keterangan |
 | --- | --- | --- |
 | id | bigint | Primary key |
-| type | string(50) | Jenis tenggat (laporan kemajuan atau laporan akhir), unik |
+| type | string(50) | Jenis tenggat (`laporan_kemajuan`, `laporan_akhir`, atau `proposal`), unik bersama `announcement_id` |
+| announcement_id | bigint, nullable | FK ke `announcements.id`, call yang memiliki tenggat pengajuan proposal, null on delete |
 | deadline_date | date | Tanggal tenggat |
 | set_by | bigint, nullable | FK ke `users.id`, pihak yang mengatur, null on delete |
 | created_at, updated_at | timestamp | Waktu dibuat dan diubah |
@@ -256,7 +260,7 @@ Tenggat laporan yang diatur Admin.
 ### Kolom tambahan pada tabel `users`
 | Kolom | Tipe | Keterangan |
 | --- | --- | --- |
-| jalur | string(20), nullable | Jalur akun. Akun Wakil Dekan Penelitian otomatis diisi `Penelitian` |
+| jalur | string(20), nullable | Jalur akun (tidak lagi dipakai untuk memisahkan role; bersejarah dari skema sebelumnya) |
 
 ### Kolom tambahan pada tabel `announcements`
 | Kolom | Tipe | Keterangan |
@@ -284,7 +288,8 @@ Tenggat laporan yang diatur Admin.
 - `outputs` jenis jurnal: minimal 1 dan maksimal 5 data. `title`, `journal_name`, `status`, dan `url_or_doi` wajib diisi. `title` dan `journal_name` maksimal 255 karakter, `status` maksimal 100 karakter, `url_or_doi` maksimal 2048 karakter dan harus berupa URL valid atau format DOI. Hanya untuk proposal yang sudah memiliki laporan kemajuan.
 - `outputs` jenis naskah: minimal 1 dan maksimal 5 data. `title` wajib diisi (maksimal 255 karakter), `status` wajib diisi (maksimal 100 karakter).
 - `outputs` jenis paten: minimal 1 dan maksimal 5 data. `title` wajib diisi (maksimal 255 karakter). Nomor pendaftaran wajib diisi, maksimal 100 karakter, hanya huruf, angka, strip (-), garis miring (/), titik (.), dan spasi. `status` wajib diisi (maksimal 100 karakter).
-- `deadlines.type` unik. Tenggat laporan kemajuan wajib diisi dan tidak boleh sebelum hari ini. Tenggat laporan akhir wajib diisi dan tidak boleh lebih awal dari tenggat laporan kemajuan.
+- `deadlines(type, announcement_id)` unik. Tenggat laporan kemajuan wajib diisi dan tidak boleh sebelum hari ini. Tenggat laporan akhir wajib diisi dan tidak boleh lebih awal dari tenggat laporan kemajuan.
+- Tenggat pengajuan proposal (`deadlines.type = 'proposal'`) diatur per call melalui `PUT /admin/deadlines/proposal/{announcement}` khusus Admin. `deadline_date` wajib berformat `Y-m-d`, tidak boleh sebelum hari ini, dan tidak boleh lebih awal dari `announcements.tanggal_buka`. Non-admin ditolak 403.
 - `announcements.kategori` wajib bernilai Penelitian atau Pengabdian. `tanggal_buka` dan `tanggal_tutup` wajib berformat Y-m-d, dan `tanggal_tutup` tidak boleh sebelum `tanggal_buka`. Lampiran wajib PDF dan maksimal 5 MB.
 - `proposal.kategori` hanya bernilai Penelitian atau Pengabdian.
 - `users.jalur` boleh kosong dan maksimal 20 karakter.

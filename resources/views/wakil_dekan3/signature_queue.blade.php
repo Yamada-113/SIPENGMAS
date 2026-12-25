@@ -8,11 +8,7 @@
             <span class="badge rounded-pill text-bg-success mb-2">{{ auth()->user()?->role ?? 'Wakil Dekan 3' }}</span>
             <h1 class="h3 fw-bold mb-2">Antrean Pengesahan</h1>
             <p class="text-muted mb-0">
-                @if (auth()->user()?->role === 'Wakil Dekan Penelitian')
-                    Proposal jalur Penelitian yang sudah Didanai dan menunggu pengesahan.
-                @else
-                    Proposal yang sudah Didanai dan menunggu pengesahan sesuai jalur kegiatan.
-                @endif
+                Proposal yang sudah Didanai dan menunggu pengesahan sesuai jalur kegiatan.
             </p>
         </div>
 

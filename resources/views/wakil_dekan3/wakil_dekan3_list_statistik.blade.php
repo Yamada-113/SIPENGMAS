@@ -7,7 +7,7 @@
         {{-- 1. TOOLBAR --}}
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
             <div class="d-flex gap-2 ms-auto">
-                @include('shared.toolbar_filter')
+                @include('shared.toolbar_filter', ['allowAllYears' => true])
             </div>
         </div>
 
@@ -21,6 +21,15 @@
                     Daftar luaran dari proposal yang telah disetujui.
                 @endif
             </p>
+            @if ($kategori === 'proposal_disetujui')
+                <div class="d-flex align-items-center flex-wrap gap-2 mt-2">
+                    <span class="small text-muted">Total Anggaran</span>
+                    <span class="fw-bold fs-5 text-success font-monospace" aria-label="Total anggaran proposal didanai">
+                        Rp {{ number_format($totalAnggaran ?? 0, 0, ',', '.') }}
+                    </span>
+                    <span class="small text-muted">({{ $items->total() }} proposal didanai)</span>
+                </div>
+            @endif
         </div>
 
         {{-- 3. TABEL DATA --}}
@@ -142,7 +151,9 @@
                                     <td colspan="7" class="text-center py-5">
                                         <div class="d-flex flex-column align-items-center justify-content-center">
                                             <i class="bi bi-folder-x display-4 text-muted mb-3 opacity-50"></i>
-                                            <h6 class="text-muted fw-bold">Tidak ditemukan data</h6>
+                                            <h6 class="text-muted fw-bold">
+                                                {{ $kategori === 'proposal_disetujui' ? 'Belum ada proposal didanai' : 'Tidak ditemukan data' }}
+                                            </h6>
                                         </div>
                                     </td>
                                 </tr>

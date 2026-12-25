@@ -1,13 +1,8 @@
 @extends('layouts.app')
 
-@section('title', auth()->user()->role === 'Wakil Dekan Penelitian' ? 'Dasbor Wakil Dekan Penelitian' : 'Dasbor Wakil Dekan III')
+@section('title', 'Dasbor Wakil Dekan III')
 
 @section('content')
-    @php
-        $isPenelitian = auth()->user()->role === 'Wakil Dekan Penelitian';
-        $roleLabel = $isPenelitian ? 'Wakil Dekan Penelitian' : 'Wakil Dekan III';
-    @endphp
-
     {{-- SHARED ALERT SCRIPT --}}
     @include('shared.alert_script')
 
@@ -18,18 +13,15 @@
                 <div class="card text-white shadow-sm" style="background-color: #8BC3B4; border: none;">
                     {{-- Bagian Teks --}}
                     <div class="card-body p-4">
-                        <h5 class="card-title fw-bold">Dasbor {{ $roleLabel }}</h5>
+                        <h5 class="card-title fw-bold">Dasbor Wakil Dekan III</h5>
                         <p class="card-text mb-0">
-                            {{ $isPenelitian
-                                ? 'Selamat datang. Sahkan proposal jalur Penelitian melalui antrean pengesahan.'
-                                : 'Selamat datang. Pantau kinerja fakultas dan validasi usulan kegiatan pengabdian.' }}
+                            Selamat datang. Pantau kinerja fakultas, validasi usulan, dan sahkan proposal Penelitian maupun Pengabdian.
                         </p>
                     </div>
 
                     {{-- Bagian Kartu (Rata Tengah) --}}
                     <div class="p-4 pt-0">
                         <div class="row justify-content-center g-3">
-                            @unless ($isPenelitian)
                                 <div class="col-lg-4 col-md-5 col-sm-6">
                                     <a href="{{ route('wakil_dekan3.validasi') }}"
                                         class="text-decoration-none action-card-link">
@@ -60,7 +52,6 @@
                                         </div>
                                     </a>
                                 </div>
-                            @endunless
 
                             <div class="col-lg-4 col-md-5 col-sm-6">
                                 <a href="{{ route('wakil_dekan3.signature_queue') }}"
@@ -93,14 +84,14 @@
                                     </div>
                                 </a>
                             </div>
+
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        @unless ($isPenelitian)
-            {{-- Menunggu Persetujuan --}}
+        {{-- Menunggu Persetujuan --}}
             <div class="row mb-4">
                 <div class="col-12">
                     <div class="card shadow-sm border-0">
@@ -170,7 +161,6 @@
                     </div>
                 </div>
             </div>
-        @endunless
 
         {{-- Profil & Statistik --}}
         <div class="row mb-4">
@@ -192,15 +182,12 @@
                                     {{ auth()->user()->name }}</h6>
                                 <span class="badge bg-light text-dark border px-2 py-1 mt-1 mb-2"
                                     style="font-size: 0.75rem;">NIP: {{ auth()->user()->nidn ?? '-' }}</span>
-                                <div class="mt-2 text-muted small">{{ $roleLabel }}</div>
+                                <div class="mt-2 text-muted small">Wakil Dekan III</div>
                             </div>
                         </div>
                     </div>
 
-                    {{-- Partial Statistik (khusus Wadek III) --}}
-                    @unless ($isPenelitian)
-                        @include('wakil_dekan3.partials.dashboard_stats_cards')
-                    @endunless
+                    @include('wakil_dekan3.partials.dashboard_stats_cards')
                 </div>
             </div>
         </div>

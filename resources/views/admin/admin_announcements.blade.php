@@ -7,7 +7,7 @@
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
             <div>
                 <h4 class="fw-bold mb-1">Kelola Call for Proposal</h4>
-                <p class="text-muted mb-0">Atur kategori, periode pendaftaran, dan panduan PDF untuk setiap call.</p>
+                <p class="text-muted mb-0">Atur kategori, periode pendaftaran, tenggat pengajuan proposal, dan panduan PDF untuk setiap call.</p>
             </div>
         </div>
 
@@ -50,6 +50,12 @@
                     </div>
 
                     <div class="mb-3">
+                        <label for="announcement-proposal-deadline" class="form-label fw-semibold">Tengkat Pengajuan Proposal</label>
+                        <input type="date" class="form-control" id="announcement-proposal-deadline" name="tengkat_pengajuan" disabled>
+                        <div class="form-text">Tidak boleh sebelum hari ini atau sebelum tanggal pembukaan call. Aktif bila tanggal buka dan tanggal tutup pendaftaran sudah diisi.</div>
+                    </div>
+
+                    <div class="mb-3">
                         <label for="announcement-attachment" class="form-label fw-semibold">Lampiran Panduan (PDF)</label>
                         <input type="file" class="form-control" id="announcement-attachment" name="attachment"
                             accept=".pdf,application/pdf" required>
@@ -89,6 +95,7 @@
                             <th class="px-3">Judul</th>
                             <th>Kategori</th>
                             <th>Periode</th>
+                            <th>Tenggat Pengajuan</th>
                             <th>Isi</th>
                             <th>Status</th>
                             <th>Lampiran</th>
@@ -97,7 +104,7 @@
                     </thead>
                     <tbody id="announcement-list">
                         <tr>
-                            <td colspan="7" class="text-center text-muted py-4">Memuat pengumuman...</td>
+                            <td colspan="8" class="text-center text-muted py-4">Memuat pengumuman...</td>
                         </tr>
                     </tbody>
                 </table>
@@ -115,6 +122,7 @@
             </div>
         </div>
     </div>
+
 @endsection
 
 @push('scripts')
@@ -143,6 +151,7 @@
             const paginationInfo = document.getElementById('announcement-pagination-info');
             const previousButton = document.getElementById('announcement-prev');
             const nextButton = document.getElementById('announcement-next');
+            const proposalDeadlineInput = document.getElementById('announcement-proposal-deadline');
             const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
             const announcementsById = new Map();
             const pageSize = 20;
@@ -158,6 +167,10 @@
             const clearAlert = (element) => {
                 element.classList.add('d-none');
                 element.textContent = '';
+            };
+
+            const updateProposalDeadlineAvailability = () => {
+                proposalDeadlineInput.disabled = !(openDateInput.value && closeDateInput.value);
             };
 
             const appendCell = (row, text, className = '') => {
@@ -186,6 +199,7 @@
                 document.getElementById('announcement-attachment-help').textContent =
                     'Format PDF, ukuran maksimal 5 MB.';
                 clearAlert(formAlert);
+                updateProposalDeadlineAvailability();
             };
 
             const editAnnouncement = (announcement) => {
@@ -195,6 +209,7 @@
                 categoryInput.value = announcement.kategori;
                 openDateInput.value = announcement.tanggal_buka || '';
                 closeDateInput.value = announcement.tanggal_tutup || '';
+                proposalDeadlineInput.value = announcement.tenggat_pengajuan || '';
                 publishedInput.checked = announcement.is_published;
                 attachmentInput.value = '';
                 attachmentInput.required = false;
@@ -205,6 +220,7 @@
                     'Lampiran PDF saat ini tetap digunakan jika tidak memilih file pengganti.';
                 clearAlert(formAlert);
                 form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                updateProposalDeadlineAvailability();
             };
 
             const deleteAnnouncement = async (announcement) => {
@@ -239,7 +255,7 @@
                 if (announcements.length === 0) {
                     const row = listBody.insertRow();
                     const cell = row.insertCell();
-                    cell.colSpan = 7;
+                    cell.colSpan = 8;
                     cell.className = 'text-center text-muted py-4';
                     cell.textContent = 'Belum ada pengumuman.';
                     return;
@@ -254,6 +270,7 @@
                     appendCell(row, announcement.tanggal_buka && announcement.tanggal_tutup
                         ? `${announcement.tanggal_buka} – ${announcement.tanggal_tutup}`
                         : 'Belum diatur');
+                    appendCell(row, announcement.tenggat_pengajuan || 'Belum diatur');
                     const contentCell = appendCell(row, announcement.content);
                     contentCell.style.minWidth = '240px';
                     contentCell.style.whiteSpace = 'pre-line';
@@ -288,7 +305,7 @@
                     url.searchParams.set('page', page);
                     url.searchParams.set('per_page', pageSize);
                     listBody.innerHTML =
-                        '<tr><td colspan="7" class="text-center text-muted py-4">Memuat pengumuman...</td></tr>';
+                        '<tr><td colspan="8" class="text-center text-muted py-4">Memuat pengumuman...</td></tr>';
                     const response = await fetch(url, {
                         headers: { 'Accept': 'application/json' },
                         credentials: 'same-origin',
@@ -309,7 +326,7 @@
                 } catch (error) {
                     console.error(error);
                     listBody.innerHTML =
-                        '<tr><td colspan="7" class="text-center text-muted py-4">Daftar pengumuman tidak dapat dimuat.</td></tr>';
+                        '<tr><td colspan="8" class="text-center text-muted py-4">Daftar pengumuman tidak dapat dimuat.</td></tr>';
                     paginationInfo.textContent = 'Daftar tidak tersedia.';
                     previousButton.disabled = true;
                     nextButton.disabled = true;
@@ -337,6 +354,9 @@
                 formData.append('kategori', categoryInput.value);
                 formData.append('tanggal_buka', openDateInput.value);
                 formData.append('tanggal_tutup', closeDateInput.value);
+                if (proposalDeadlineInput.value) {
+                    formData.append('tengkat_pengajuan', proposalDeadlineInput.value);
+                }
                 formData.append('is_published', publishedInput.checked ? '1' : '0');
                 if (file) formData.append('attachment', file);
 
@@ -379,8 +399,11 @@
             });
 
             cancelEditButton.addEventListener('click', resetForm);
+            openDateInput.addEventListener('input', updateProposalDeadlineAvailability);
+            closeDateInput.addEventListener('input', updateProposalDeadlineAvailability);
             previousButton.addEventListener('click', () => loadAnnouncements(currentPage - 1));
             nextButton.addEventListener('click', () => loadAnnouncements(currentPage + 1));
+            updateProposalDeadlineAvailability();
             loadAnnouncements();
         });
     </script>

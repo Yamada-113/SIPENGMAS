@@ -34,25 +34,24 @@ class DashboardRoleAccessTest extends TestCase
             ->assertRedirect(route('dosen.dashboard'));
     }
 
-    public function test_central_dashboard_redirects_wakil_dekan_penelitian_to_signature_queue(): void
+    public function test_central_dashboard_redirects_wakil_dekan_3_to_his_dashboard(): void
     {
         $user = User::create([
-            'name' => 'Wakil Dekan Penelitian',
-            'role' => 'Wakil Dekan Penelitian',
+            'name' => 'Wakil Dekan 3',
+            'role' => 'Wakil Dekan 3',
         ]);
 
         $this->actingAs($user)
             ->get(route('dashboard'))
-            ->assertRedirect(route('wakil_dekan3.signature_queue'));
+            ->assertRedirect(route('wakil_dekan3.dashboard'));
     }
 
-    public function test_user_seeder_creates_wakil_dekan_penelitian_account(): void
+    public function test_user_seeder_does_not_create_wakil_dekan_penelitian_account(): void
     {
         $this->seed(\Database\Seeders\UserSeeder::class);
 
-        $this->assertDatabaseHas('users', [
+        $this->assertDatabaseMissing('users', [
             'username' => 'wadek_penelitian',
-            'role' => 'Wakil Dekan Penelitian',
         ]);
     }
 

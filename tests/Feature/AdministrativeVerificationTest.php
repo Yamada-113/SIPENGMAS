@@ -68,19 +68,6 @@ class AdministrativeVerificationTest extends TestCase
             ->assertDontSee('disabled title="Selesaikan pemeriksaan administrasi terlebih dahulu"', false);
     }
 
-    public function test_wakil_dekan_penelitian_does_not_see_decision_panel_on_detail_page(): void
-    {
-        $this->withoutVite();
-        $proposal = $this->createProposal();
-        $proposal->update(['kategori' => 'Penelitian']);
-
-        $this->actingAs($this->createUser('Wakil Dekan Penelitian'))
-            ->get(route('wakil_dekan3.validasi.detail', $proposal))
-            ->assertOk()
-            ->assertDontSee('Keputusan Validasi')
-            ->assertDontSee('Validasi / Setujui');
-    }
-
     public function test_proposer_cannot_read_or_save_the_administrative_checklist(): void
     {
         $owner = $this->createUser('Dosen Pengusul');

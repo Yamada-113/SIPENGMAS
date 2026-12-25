@@ -122,12 +122,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/api/skemas/aktif', [ApiSkemaController::class, 'active'])
         ->name('api.skemas.active');
     Route::get('/api/rekap-laporan-kegiatan', [ProgressReportRecapController::class, 'index'])
-        ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan Penelitian')
+        ->middleware('role:Admin,Wakil Dekan 3')
         ->name('api.rekap_laporan_kegiatan.index');
     Route::get('/pemantauan-laporan-kegiatan', function () {
         return view('shared.progress_report_recap');
     })
-        ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan Penelitian')
+        ->middleware('role:Admin,Wakil Dekan 3')
         ->name('pemantauan_laporan_kegiatan.index');
     Route::get('/api/proposal/{proposal}/detail', [ProposalDetailController::class, 'show'])
         ->name('api.proposal.detail.show');
@@ -271,7 +271,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/rekapitulasi/{proposal}/output-recap', [AdminOutputRecapController::class, 'show'])
             ->name('rekapitulasi.output_recap');
 
-        Route::get('/statistik/{kategori}', [AdminListStatistikController::class, 'list'])->name('statistik.list');
+        Route::get('/statistik/{kategori}', [AdminListStatistikController::class, 'list'])
+            ->middleware('role:Admin')
+            ->name('statistik.list');
         Route::post('/panduan/store', [AdminUploadPanduanController::class, 'store'])->name('panduan.store');
     });
 
@@ -367,16 +369,16 @@ Route::middleware('auth')->group(function () {
         });
 
         Route::view('/pengesahan', 'wakil_dekan3.signature_queue')
-            ->middleware('role:Wakil Dekan 3,Wakil Dekan Penelitian')
+            ->middleware('role:Wakil Dekan 3')
             ->name('signature_queue');
 
         Route::get('/dashboard', [WakilDekan3DashboardController::class, 'index'])
-            ->middleware('role:Wakil Dekan 3,Wakil Dekan Penelitian')
+            ->middleware('role:Wakil Dekan 3')
             ->name('dashboard');
 
         Route::controller(WakilDekan3ValidasiController::class)->group(function () {
             Route::get('/api/antrian-pengesahan', 'signatureQueue')
-                ->middleware('role:Wakil Dekan 3,Wakil Dekan Penelitian')
+                ->middleware('role:Wakil Dekan 3')
                 ->name('api.antrian_pengesahan');
             Route::get('/validasi', 'index')
                 ->middleware('role:Wakil Dekan 3')
@@ -390,7 +392,7 @@ Route::middleware('auth')->group(function () {
         });
 
         Route::get('/validasi/{id}/detail', [WakilDekan3DetailProposalController::class, 'show'])
-            ->middleware('role:Wakil Dekan 3,Wakil Dekan Penelitian')
+            ->middleware('role:Wakil Dekan 3')
             ->name('validasi.detail');
         Route::get('/statistik/{kategori}', [WakilDekan3ListStatistikController::class, 'showList'])
             ->middleware('role:Wakil Dekan 3')

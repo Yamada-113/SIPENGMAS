@@ -16,7 +16,7 @@ class PengesahanPdfTest extends TestCase
     public function test_proposal_owner_can_download_the_signature_sheet(): void
     {
         $owner = $this->createUser('Dosen Pengusul');
-        $this->createUser('Wakil Dekan Penelitian');
+        $this->createUser('Wakil Dekan 3');
         $proposal = $this->createProposal($owner);
 
         $this->actingAs($owner)
@@ -29,10 +29,10 @@ class PengesahanPdfTest extends TestCase
     public function test_admin_and_wakil_dekan_can_download_the_signature_sheet(): void
     {
         $owner = $this->createUser('Dosen Pengusul');
-        $this->createUser('Wakil Dekan Penelitian');
+        $this->createUser('Wakil Dekan 3');
         $proposal = $this->createProposal($owner);
 
-        foreach (['Admin', 'Wakil Dekan 3', 'Wakil Dekan Penelitian'] as $role) {
+        foreach (['Admin', 'Wakil Dekan 3'] as $role) {
             $this->actingAs($this->createUser($role))
                 ->get(route('dosen.proposal.export_pdf', $proposal))
                 ->assertOk()
@@ -90,8 +90,8 @@ class PengesahanPdfTest extends TestCase
             'prodi' => 'Teknik Informatika',
             'jabatan_fungsional' => 'Lektor',
         ]);
-        $penandaTangan = $this->createUser('Wakil Dekan Penelitian', [
-            'name' => 'Dr. Wakil Dekan Penelitian',
+        $penandaTangan = $this->createUser('Wakil Dekan 3', [
+            'name' => 'Dr. Wakil Dekan III',
             'nidn' => '5566778899',
         ]);
         $proposal = $this->createProposal($owner);
@@ -125,7 +125,7 @@ class PengesahanPdfTest extends TestCase
         $this->assertStringContainsString('Mahasiswa Satu', $html);
         $this->assertStringContainsString('Rp 2.000.000', $html);
         $this->assertStringContainsString('Nama Mengetahui', $html);
-        $this->assertStringContainsString('Dr. Wakil Dekan Penelitian', $html);
+        $this->assertStringContainsString('Dr. Wakil Dekan III', $html);
         $this->assertStringContainsString('NIP/LIK. 5566778899', $html);
         $this->assertStringNotContainsString('Nama Menyetujui', $html);
     }
@@ -141,7 +141,7 @@ class PengesahanPdfTest extends TestCase
             ->assertSee('belum ada akun Wakil Dekan aktif untuk jalur Penelitian');
     }
 
-    public function test_wakil_dekan_3_is_used_when_no_penelitian_account_exists(): void
+    public function test_wakil_dekan_3_is_used_as_signature_authority(): void
     {
         $owner = $this->createUser('Dosen Pengusul');
         $proposal = $this->createProposal($owner);
@@ -159,12 +159,11 @@ class PengesahanPdfTest extends TestCase
             ->assertDownload();
     }
 
-    public function test_wakil_dekan_penelitian_is_preferred_over_the_merged_account(): void
+    public function test_wakil_dekan_3_signs_both_penelitian_and_pengabdian(): void
     {
         $wakilDekan3 = $this->createUser('Wakil Dekan 3');
-        $wakilDekanPenelitian = $this->createUser('Wakil Dekan Penelitian');
 
-        $this->assertSame($wakilDekanPenelitian->id, User::wakilDekanAktif('Penelitian')->id);
+        $this->assertSame($wakilDekan3->id, User::wakilDekanAktif('Penelitian')->id);
         $this->assertSame($wakilDekan3->id, User::wakilDekanAktif('Pengabdian')->id);
     }
 

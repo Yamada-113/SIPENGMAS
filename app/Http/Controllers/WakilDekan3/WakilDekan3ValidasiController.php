@@ -20,14 +20,7 @@ class WakilDekan3ValidasiController extends Controller
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
 
-        $isWakilDekanPenelitian = $request->user()->isWakilDekanPenelitian();
-
-        // Pengesah jalur Penelitian tidak boleh membuka antrean jalur lain.
-        if ($request->filled('jalur') && $isWakilDekanPenelitian && $request->input('jalur') !== 'Penelitian') {
-            abort(403);
-        }
-
-        // Penanda tangan mengikuti akun Wakil Dekan aktif, sama seperti lembar PDF.
+        // Penanda tangan mengikuti akun Wakil Dekan 3 aktif, sama seperti lembar PDF.
         $penandaTangan = [
             'Penelitian' => User::wakilDekanAktif('Penelitian'),
             'Pengabdian' => User::wakilDekanAktif('Pengabdian'),
@@ -37,20 +30,10 @@ class WakilDekan3ValidasiController extends Controller
             ->with(['user:id,name', 'identitas:proposal_id,judul', 'skemaRef:id,nama', 'pengesahan'])
             ->where('status_keputusan', 'Didanai')
             ->where('status_progress', 4)
-            ->when(
-                $isWakilDekanPenelitian,
-                fn ($query) => $query->where('kategori', 'Penelitian')
-            )
             ->whereHas('verificationChecklist', fn ($query) => $query->where('hasil', 'lulus'))
-            ->whereHas('pengesahan', function ($query) use ($isWakilDekanPenelitian) {
-                $query->where('status_pengesahan', 'menunggu_pengesahan');
-
-                // Akun gabungan (Wakil Dekan 3) menangani pengesahan kedua jalur.
-                $query->when(
-                    $isWakilDekanPenelitian,
-                    fn ($sub) => $sub->where('pengesah_role', 'Wakil Dekan Penelitian'),
-                    fn ($sub) => $sub->whereIn('pengesah_role', ['Wakil Dekan 3', 'Wakil Dekan Penelitian'])
-                );
+            ->whereHas('pengesahan', function ($query) {
+                $query->where('status_pengesahan', 'menunggu_pengesahan')
+                    ->where('pengesah_role', 'Wakil Dekan 3');
             })
             ->orderByDesc('updated_at')
             ->paginate($validated['per_page'] ?? 20)

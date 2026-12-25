@@ -14,17 +14,22 @@
             </div>
 
             <div class="d-flex gap-2">
-                <form action="{{ url()->current() }}" method="GET" class="d-flex" style="max-width: 300px;">
-                    <input type="hidden" name="per_page" value="{{ request('per_page', 10) }}">
-                    <div class="input-group shadow-sm">
-                        <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
-                        <input type="text" class="form-control border-start-0 ps-0" name="search"
-                            placeholder="Cari judul/nama..." value="{{ $search ?? '' }}">
-                        <button class="btn btn-success text-white fw-bold" type="submit">Cari</button>
-                    </div>
-                </form>
+                @include('shared.toolbar_filter', [
+                    'allowAllYears' => true,
+                    'years' => in_array($kategori, ['proposal_keseluruhan', 'proposal_didanai']) ? $years : [],
+                ])
             </div>
         </div>
+
+        @if ($kategori === 'proposal_didanai')
+            <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
+                <span class="small text-muted">Total Anggaran</span>
+                <span class="fw-bold fs-5 text-success font-monospace" aria-label="Total anggaran proposal didanai">
+                    Rp {{ number_format($totalAnggaran ?? 0, 0, ',', '.') }}
+                </span>
+                <span class="small text-muted">({{ $items->total() }} proposal didanai)</span>
+            </div>
+        @endif
 
         <div class="card shadow-sm border-0 mb-5">
             <div class="card-body p-0">
@@ -154,7 +159,9 @@
                                     <td colspan="7" class="text-center py-5">
                                         <div class="d-flex flex-column align-items-center justify-content-center">
                                             <i class="bi bi-folder-x display-4 text-muted mb-3 opacity-50"></i>
-                                            <h6 class="text-muted fw-bold">Tidak ditemukan data</h6>
+                                            <h6 class="text-muted fw-bold">
+                                                {{ $kategori === 'proposal_didanai' ? 'Belum ada proposal didanai' : 'Tidak ditemukan data' }}
+                                            </h6>
                                         </div>
                                     </td>
                                 </tr>
@@ -191,6 +198,17 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+    <script>
+        function changeYear(year) {
+            const url = new URL(window.location.href);
+            url.searchParams.set('year', year);
+            url.searchParams.delete('page');
+            window.location.href = url.toString();
+        }
+    </script>
+@endpush
 
 @push('styles')
     <style>

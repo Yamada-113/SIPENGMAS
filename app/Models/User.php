@@ -82,41 +82,15 @@ class User extends Authenticatable implements LdapAuthenticatable
     }
 
     /**
-     * Apakah akun ini pengesah khusus jalur Penelitian.
-     *
-     * Dicek dari role maupun kolom "jalur" yang tersimpan di database,
-     * sehingga pembatasan tetap berlaku walaupun data lama belum punya jalur.
-     */
-    public function isWakilDekanPenelitian(): bool
-    {
-        return $this->role === 'Wakil Dekan Penelitian' || $this->jalur === 'Penelitian';
-    }
-
-    /**
-     * Akun Wakil Dekan yang menjadi penanda tangan lembar pengesahan.
-     *
-     * Akun dianggap aktif selama datanya masih ada di tabel users.
-     * Jalur Penelitian memakai Wakil Dekan Penelitian bila tersedia,
-     * lalu fallback ke Wakil Dekan 3 sebagai akun gabungan.
+     * Akun Wakil Dekan 3 yang menjadi penanda tangan lembar pengesahan
+     * untuk kedua jalur (Penelitian dan Pengabdian).
      */
     public static function wakilDekanAktif(string $jalur): ?self
     {
-        $roles = $jalur === 'Penelitian'
-            ? ['Wakil Dekan Penelitian', 'Wakil Dekan 3']
-            : ['Wakil Dekan 3'];
-
-        foreach ($roles as $role) {
-            $user = static::query()
-                ->where('role', $role)
-                ->orderBy('id')
-                ->first();
-
-            if ($user) {
-                return $user;
-            }
-        }
-
-        return null;
+        return static::query()
+            ->where('role', 'Wakil Dekan 3')
+            ->orderBy('id')
+            ->first();
     }
 
     /**

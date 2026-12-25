@@ -28,6 +28,7 @@ class AnnouncementController extends Controller
         $today = today()->toDateString();
 
         $announcements = Announcement::query()
+            ->with('proposalDeadline')
             ->when(
                 isset($validated['kategori']),
                 fn ($query) => $query->where('kategori', $validated['kategori'])
@@ -162,6 +163,7 @@ class AnnouncementController extends Controller
             'kategori' => $announcement->kategori,
             'tanggal_buka' => $announcement->tanggal_buka?->format('Y-m-d'),
             'tanggal_tutup' => $announcement->tanggal_tutup?->format('Y-m-d'),
+            'tenggat_pengajuan' => $announcement->proposalDeadline?->deadline_date?->toDateString(),
             'is_published' => $announcement->is_published,
             'attachment_url' => route('api.announcements.download', $announcement),
             'created_at' => $announcement->created_at,

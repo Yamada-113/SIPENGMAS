@@ -22,12 +22,6 @@ class WakilDekan3DetailProposalController extends Controller
             'verificationChecklist',
         ])->where('id', $id)->firstOrFail();
 
-        // Pengesah jalur Penelitian hanya boleh melihat proposal jalur Penelitian.
-        if (request()->user()->isWakilDekanPenelitian() && $detailProposal->kategori !== 'Penelitian') {
-            abort(403);
-        }
-
-        $canValidate = ! request()->user()->isWakilDekanPenelitian();
         $checklistLulus = $detailProposal->verificationChecklist?->hasil === 'lulus';
 
         $dekan = User::where('role', 'Dekan')->first();
@@ -46,7 +40,6 @@ class WakilDekan3DetailProposalController extends Controller
             'anggota',
             'lampiran',
             'dekanHasSignature',
-            'canValidate',
             'checklistLulus'
         ));
     }

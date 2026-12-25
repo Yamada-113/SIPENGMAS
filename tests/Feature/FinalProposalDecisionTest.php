@@ -288,12 +288,11 @@ class FinalProposalDecisionTest extends TestCase
             ->assertSee('Belum memenuhi prioritas pendanaan.');
     }
 
-    public function test_wakil_dekan_penelitian_signature_queue_is_restricted_to_penelitian_proposals(): void
+    public function test_wakil_dekan_3_signature_queue_covers_both_penelitian_and_pengabdian(): void
     {
         $this->withoutVite();
         $admin = $this->createUser('Admin');
         $wakilDekan3 = $this->createUser('Wakil Dekan 3');
-        $wakilDekanPenelitian = $this->createUser('Wakil Dekan Penelitian');
 
         $penelitianProposal = $this->createProposal(null, ['kategori' => 'Penelitian']);
         $pengabdianProposal = $this->createProposal(null, ['kategori' => 'Pengabdian']);
@@ -314,15 +313,8 @@ class FinalProposalDecisionTest extends TestCase
             ])
             ->assertRedirect();
 
-        $this->assertSame('Wakil Dekan Penelitian', $penelitianProposal->pengesahan()->firstOrFail()->pengesah_role);
+        $this->assertSame('Wakil Dekan 3', $penelitianProposal->pengesahan()->firstOrFail()->pengesah_role);
         $this->assertSame('Wakil Dekan 3', $pengabdianProposal->pengesahan()->firstOrFail()->pengesah_role);
-
-        $this->actingAs($wakilDekanPenelitian)
-            ->getJson(route('wakil_dekan3.api.antrian_pengesahan'))
-            ->assertOk()
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $penelitianProposal->id)
-            ->assertJsonPath('data.0.kategori', 'Penelitian');
 
         $this->actingAs($wakilDekan3)
             ->getJson(route('wakil_dekan3.api.antrian_pengesahan'))

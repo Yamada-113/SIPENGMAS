@@ -11,8 +11,11 @@ class Deadline extends Model
 
     public const TYPE_FINAL_REPORT = 'laporan_akhir';
 
+    public const TYPE_PROPOSAL = 'proposal';
+
     protected $fillable = [
         'type',
+        'announcement_id',
         'deadline_date',
         'set_by',
     ];
@@ -24,6 +27,11 @@ class Deadline extends Model
     public function setter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'set_by');
+    }
+
+    public function announcement(): BelongsTo
+    {
+        return $this->belongsTo(Announcement::class, 'announcement_id');
     }
 
     /**
