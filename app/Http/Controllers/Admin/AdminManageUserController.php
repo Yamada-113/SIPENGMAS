@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -23,6 +24,20 @@ class AdminManageUserController extends Controller
         'Wakil Rektor 3',
         'Admin',
     ];
+
+    /**
+     * @return array<int, string>
+     */
+    private function allowedRoles(): array
+    {
+        $customRoles = Role::query()
+            ->where('is_active', true)
+            ->pluck('nama')
+            ->filter()
+            ->all();
+
+        return array_values(array_unique(array_merge(self::ALLOWED_ROLES, $customRoles)));
+    }
 
     public function index(Request $request)
     {
@@ -50,7 +65,7 @@ class AdminManageUserController extends Controller
             'name' => 'required|string|max:255',
             'username' => 'required|string|unique:users,username',
             'password' => 'required|string|min:3',
-            'role' => ['required', Rule::in(self::ALLOWED_ROLES)],
+            'role' => ['required', Rule::in($this->allowedRoles())],
         ]);
         User::create([
             'nidn' => $request->nidn,
@@ -71,7 +86,7 @@ class AdminManageUserController extends Controller
             'name' => 'required|string|max:255',
             'username' => 'required|string|unique:users,username,' . $user->id,
             'password' => 'nullable|string|min:3',
-            'role' => ['required', Rule::in(self::ALLOWED_ROLES)],
+            'role' => ['required', Rule::in($this->allowedRoles())],
         ]);
         $data = [
             'nidn' => $request->nidn,

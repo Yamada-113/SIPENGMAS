@@ -57,6 +57,27 @@ class User extends Authenticatable implements LdapAuthenticatable
                 $user->password = null;
             }
         });
+
+        static::updated(function (User $user) {
+            if (! $user->wasChanged('role')) {
+                return;
+            }
+
+            $oldRole = $user->getOriginal('role');
+            $newRole = $user->role;
+
+            ActivityLog::record(
+                auth()->user(),
+                'user.role.updated',
+                'Role pengguna "' . $user->name . '" diubah dari ' . ($oldRole ?? '-') . ' menjadi ' . ($newRole ?? '-') . '.',
+                $user,
+                [
+                    'user_id' => $user->getKey(),
+                    'role_lama' => $oldRole,
+                    'role_baru' => $newRole,
+                ]
+            );
+        });
     }
 
     /**

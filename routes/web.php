@@ -16,6 +16,7 @@ use App\Http\Controllers\ProposalFileController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\DashboardRedirectController;
 use App\Http\Controllers\Admin\JenisKegiatanController;
+use App\Http\Controllers\Api\RoleController as ApiRoleController;
 use App\Http\Controllers\Api\JenisKegiatanController as ApiJenisKegiatanController;
 use App\Http\Controllers\Api\SkemaController as ApiSkemaController;
 
@@ -316,6 +317,39 @@ Route::middleware('auth')->group(function () {
     Route::delete('/api/announcements/{announcement}', [AnnouncementController::class, 'destroy'])
         ->middleware('role:Admin')
         ->name('api.announcements.destroy');
+
+    // --- A-03/A-04: MANAJEMEN ROLE & HAK AKSES (KHUSUS ADMIN) ---
+    Route::middleware('role:Admin')->group(function () {
+        $roleRouteSets = [
+            ['api/roles', 'api.roles'],
+            ['api/role', 'api.role'],
+            ['api/roles', 'roles'],
+            ['api/manajemen-role', 'api.manajemen_role'],
+            ['api/role-management', 'api.role_management'],
+            ['api/admin/roles', 'api.admin.roles'],
+            ['admin/roles', 'admin.roles'],
+            ['admin/role', 'admin.role'],
+            ['admin/manajemen-role', 'admin.manajemen_role'],
+            ['admin/manajemen-role', 'manajemen_role'],
+            ['admin/role-management', 'admin.role_management'],
+        ];
+
+        foreach ($roleRouteSets as [$uri, $name]) {
+            Route::get("/$uri", [ApiRoleController::class, 'index'])
+                ->name("$name.index");
+            Route::post("/$uri", [ApiRoleController::class, 'store'])
+                ->name("$name.store");
+            Route::get("/$uri/{role}", [ApiRoleController::class, 'show'])
+                ->whereNumber('role')
+                ->name("$name.show");
+            Route::match(['put', 'patch'], "/$uri/{role}", [ApiRoleController::class, 'update'])
+                ->whereNumber('role')
+                ->name("$name.update");
+            Route::delete("/$uri/{role}", [ApiRoleController::class, 'destroy'])
+                ->whereNumber('role')
+                ->name("$name.destroy");
+        }
+    });
 
     // --- F-03: KRITERIA & BOBOT PENILAIAN ---
     Route::middleware('role:Admin')->group(function () {
