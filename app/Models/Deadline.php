@@ -34,6 +34,16 @@ class Deadline extends Model
         return $this->belongsTo(Announcement::class, 'announcement_id');
     }
 
+    public static function labelFor(string $type): string
+    {
+        return match ($type) {
+            self::TYPE_PROPOSAL => 'Pengajuan Proposal',
+            self::TYPE_PROGRESS_REPORT => 'Laporan Kemajuan',
+            self::TYPE_FINAL_REPORT => 'Laporan Akhir',
+            default => $type,
+        };
+    }
+
     /**
      * Tenggat global laporan kemajuan yang ditetapkan Admin.
      */

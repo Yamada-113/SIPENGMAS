@@ -53,6 +53,7 @@ use App\Http\Controllers\Dosen\DosenListStatistikController;
 use App\Http\Controllers\Api\AnnouncementController;
 use App\Http\Controllers\Api\AgregatKinerjaController;
 use App\Http\Controllers\Api\DataHistorisController;
+use App\Http\Controllers\Api\DeadlineController as ApiDeadlineController;
 use App\Http\Controllers\Api\FundedProposalController;
 use App\Http\Controllers\Api\ProgressReportRecapController;
 use App\Http\Controllers\Api\ProposalDetailController;
@@ -128,6 +129,35 @@ Route::middleware('auth')->group(function () {
     Route::get('/api/rekap-laporan-kegiatan', [ProgressReportRecapController::class, 'index'])
         ->middleware('role:Admin,Wakil Dekan 3')
         ->name('api.rekap_laporan_kegiatan.index');
+    Route::get('/api/deadlines', [ApiDeadlineController::class, 'index'])
+        ->name('api.deadlines.index');
+    Route::get('/api/deadlines/status', [ApiDeadlineController::class, 'index'])
+        ->name('api.deadlines.status');
+    Route::get('/api/status-tenggat', [ApiDeadlineController::class, 'index'])
+        ->name('api.status_tenggat.index');
+    Route::get('/api/tenggat-waktu', [ApiDeadlineController::class, 'index'])
+        ->name('api.tenggat_waktu.index');
+    Route::get('/api/tenggat', [ApiDeadlineController::class, 'index'])
+        ->name('api.tenggat.index');
+    Route::get('/api/monitoring-tenggat', [ApiDeadlineController::class, 'index'])
+        ->name('api.monitoring_tenggat.index');
+    Route::get('/api/monitoring-keterlambatan', [ApiDeadlineController::class, 'index'])
+        ->name('api.monitoring_keterlambatan.index');
+    Route::get('/api/monitoring-deadline', [ApiDeadlineController::class, 'index'])
+        ->name('api.monitoring_deadline.index');
+    Route::get('/api/status-deadline', [ApiDeadlineController::class, 'index'])
+        ->name('api.status_deadline.index');
+    Route::get('/api/rekap-tenggat', [ApiDeadlineController::class, 'index'])
+        ->name('api.rekap_tenggat.index');
+    Route::post('/api/deadlines', [AdminDeadlineController::class, 'store'])
+        ->middleware('role:Admin')
+        ->name('api.deadlines.store');
+    Route::match(['put', 'patch'], '/api/deadlines/{deadline}', [AdminDeadlineController::class, 'updateDeadline'])
+        ->middleware('role:Admin')
+        ->name('api.deadlines.update');
+    Route::delete('/api/deadlines/{deadline}', [AdminDeadlineController::class, 'destroy'])
+        ->middleware('role:Admin')
+        ->name('api.deadlines.destroy');
     Route::get('/api/rekap-proposal', [RekapProposalController::class, 'index'])
         ->middleware('role:Admin,Wakil Dekan 3')
         ->name('api.rekap_proposal.index');
@@ -277,6 +307,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::middleware('role:Admin')->controller(AdminDeadlineController::class)->group(function () {
             Route::get('/deadlines', 'index')->name('deadlines.index');
+            Route::post('/deadlines', 'store')->name('deadlines.store');
             Route::put('/deadlines', 'update')->name('deadlines.update');
         });
         Route::post('/rekapitulasi/{proposal}/kontrak', [AdminContractController::class, 'store'])
@@ -288,12 +319,32 @@ Route::middleware('auth')->group(function () {
         Route::put('/deadlines/progress-report', [AdminDeadlineController::class, 'updateProgressReport'])
             ->middleware('role:Admin')
             ->name('deadlines.progress_report.update');
+        Route::delete('/deadlines/progress-report', [AdminDeadlineController::class, 'destroyProgressReport'])
+            ->middleware('role:Admin')
+            ->name('deadlines.progress_report.destroy');
         Route::put('/deadlines/final-report', [AdminDeadlineController::class, 'updateFinalReport'])
             ->middleware('role:Admin')
             ->name('deadlines.final_report.update');
+        Route::delete('/deadlines/final-report', [AdminDeadlineController::class, 'destroyFinalReport'])
+            ->middleware('role:Admin')
+            ->name('deadlines.final_report.destroy');
         Route::put('/deadlines/proposal/{announcement}', [AdminDeadlineController::class, 'updateProposal'])
             ->middleware('role:Admin')
             ->name('deadlines.proposal.update');
+        Route::delete('/deadlines/proposal/{announcement}', [AdminDeadlineController::class, 'destroyProposal'])
+            ->middleware('role:Admin')
+            ->name('deadlines.proposal.destroy');
+        Route::match(['put', 'patch'], '/deadlines/{deadline}', [AdminDeadlineController::class, 'updateDeadline'])
+            ->middleware('role:Admin')
+            ->whereNumber('deadline')
+            ->name('deadlines.deadline.update');
+        Route::delete('/deadlines/{deadline}', [AdminDeadlineController::class, 'destroy'])
+            ->middleware('role:Admin')
+            ->whereNumber('deadline')
+            ->name('deadlines.destroy');
+        Route::delete('/deadlines/type/{type}', [AdminDeadlineController::class, 'destroyByType'])
+            ->middleware('role:Admin')
+            ->name('deadlines.type.destroy');
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])
             ->middleware('role:Admin')
             ->name('dashboard');
