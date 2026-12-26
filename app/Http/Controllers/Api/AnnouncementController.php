@@ -53,6 +53,50 @@ class AnnouncementController extends Controller
         return response()->json($announcements);
     }
 
+    public function archive(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'kategori' => ['sometimes', 'required', Rule::in(['Penelitian', 'Pengabdian'])],
+        ]);
+
+        $today = today()->toDateString();
+
+        $announcements = Announcement::query()
+            ->with('proposalDeadline')
+            ->where('is_published', true)
+            ->whereNotNull('tanggal_tutup')
+            ->where('tanggal_tutup', '<', $today)
+            ->when(
+                isset($validated['kategori']),
+                fn ($query) => $query->where('kategori', $validated['kategori'])
+            )
+            ->orderByDesc('tanggal_tutup')
+            ->orderByDesc('id')
+            ->paginate($validated['per_page'] ?? 20)
+            ->through(fn (Announcement $announcement): array => [
+                'id' => $announcement->id,
+                'title' => $announcement->title,
+                'judul' => $announcement->title,
+                'content' => $announcement->content,
+                'kategori' => $announcement->kategori,
+                'tanggal_buka' => $announcement->tanggal_buka?->format('Y-m-d'),
+                'tanggal_tutup' => $announcement->tanggal_tutup?->format('Y-m-d'),
+                'tenggat_pengajuan' => $announcement->proposalDeadline?->deadline_date?->toDateString(),
+                'status' => 'ditutup',
+                'status_label' => 'Ditutup',
+            ]);
+
+        $empty = $announcements->total() === 0;
+        $message = $empty ? 'Belum ada arsip call yang ditutup.' : null;
+
+        return response()->json(array_merge($announcements->toArray(), [
+            'message' => $message,
+            'keterangan' => $message,
+            'empty' => $empty,
+        ]));
+    }
+
     public function show(Request $request, Announcement $announcement): JsonResponse
     {
         $this->ensureVisible($request, $announcement);

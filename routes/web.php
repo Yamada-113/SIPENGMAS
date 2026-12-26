@@ -51,6 +51,8 @@ use App\Http\Controllers\Dosen\DosenCekAnggotaProposal;
 use App\Http\Controllers\Dosen\DosenKonfirmasiAnggotaController;
 use App\Http\Controllers\Dosen\DosenListStatistikController;
 use App\Http\Controllers\Api\AnnouncementController;
+use App\Http\Controllers\Api\PanduanController;
+use App\Http\Controllers\Api\DocumentTemplateController;
 use App\Http\Controllers\Api\AgregatKinerjaController;
 use App\Http\Controllers\Api\DataHistorisController;
 use App\Http\Controllers\Api\DeadlineController as ApiDeadlineController;
@@ -103,6 +105,39 @@ Route::get('/proposal/{proposal}/lampiran/{document}/file', [ProposalFileControl
     ->name('proposal.attachment.show');
 Route::get('/proposal/{proposal}/contract/file', [ProposalFileController::class, 'showContract'])
     ->name('proposal.contract.show');
+
+// --- B-04/T-14: PANDUAN PUBLIK ---
+Route::get('/api/panduan', [PanduanController::class, 'index'])
+    ->name('api.panduan.index');
+Route::get('/api/panduan/{panduan}', [PanduanController::class, 'show'])
+    ->whereNumber('panduan')
+    ->name('api.panduan.show');
+Route::get('/api/panduan/{panduan}/download', [PanduanController::class, 'download'])
+    ->whereNumber('panduan')
+    ->name('api.panduan.download');
+
+// --- B-05/T-26: TEMPLAT DOKUMEN PUBLIK ---
+foreach (['templates', 'templat', 'template', 'template-dokumen', 'document-templates'] as $prefix) {
+    $slug = str_replace('-', '_', $prefix);
+    Route::get("/api/$prefix", [DocumentTemplateController::class, 'index'])
+        ->name("api.$slug.index");
+    Route::get("/api/$prefix/{filename}/download", [DocumentTemplateController::class, 'download'])
+        ->name("api.$slug.download");
+    Route::get("/api/$prefix/download/{filename}", [DocumentTemplateController::class, 'download'])
+        ->name("api.$slug.download.alias");
+}
+
+// --- B-11/T-76: ARSIP CALL DITUTUP (PUBLIK) ---
+Route::get('/api/announcements/archive', [AnnouncementController::class, 'archive'])
+    ->name('api.announcements.archive');
+Route::get('/api/announcements/arsip', [AnnouncementController::class, 'archive'])
+    ->name('api.announcements.arsip');
+Route::get('/api/arsip-call', [AnnouncementController::class, 'archive'])
+    ->name('api.arsip_call.index');
+Route::get('/api/archive-calls', [AnnouncementController::class, 'archive'])
+    ->name('api.archive_calls.index');
+Route::get('/api/call-ditutup', [AnnouncementController::class, 'archive'])
+    ->name('api.call_ditutup.index');
 
 // =========================================================================
 // AUTHENTICATED ROUTES
