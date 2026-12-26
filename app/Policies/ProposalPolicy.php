@@ -197,6 +197,36 @@ class ProposalPolicy
     }
 
     /**
+     * Status checklist kelengkapan proposal boleh dilihat oleh pemilik/anggota
+     * proposal serta Admin/Reviewer/verifikator administrasi.
+     */
+    public function viewChecklist(User $user, Proposal $proposal): bool
+    {
+        return $this->verifyChecklist($user, $proposal)
+            || $this->isMember($user, $proposal);
+    }
+
+    /**
+     * Verifikasi checklist kelengkapan hanya untuk Admin/Reviewer (dan
+     * verifikator administrasi Wakil Dekan 3).
+     */
+    public function verifyChecklist(User $user, Proposal $proposal): bool
+    {
+        return in_array($user->role, ['Admin', 'Reviewer', 'Wakil Dekan 3'], true);
+    }
+
+    public function viewScoring(User $user, Proposal $proposal): bool
+    {
+        return $this->verifyChecklist($user, $proposal)
+            || $this->isMember($user, $proposal);
+    }
+
+    public function manageScoring(User $user, Proposal $proposal): bool
+    {
+        return $this->verifyChecklist($user, $proposal);
+    }
+
+    /**
      * Data historis per tahun hanya untuk Admin dan Wakil Dekan.
      */
     public function viewDataHistoris(User $user): bool

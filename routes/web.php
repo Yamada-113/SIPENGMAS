@@ -60,6 +60,10 @@ use App\Http\Controllers\Api\ProposalDetailController;
 use App\Http\Controllers\Api\RekapProposalController;
 use App\Http\Controllers\Api\RingkasanCapaianController;
 use App\Http\Controllers\Api\SelectionApplicantController;
+use App\Http\Controllers\Api\KriteriaPenilaianController as ApiKriteriaPenilaianController;
+use App\Http\Controllers\Api\ChecklistItemController as ApiChecklistItemController;
+use App\Http\Controllers\Api\ProposalChecklistController as ApiProposalChecklistController;
+use App\Http\Controllers\Api\ProposalPenilaianController as ApiProposalPenilaianController;
 
 // --- WAKIL DEKAN 3 ---
 use App\Http\Controllers\WakilDekan3\WakilDekan3DashboardController;
@@ -277,6 +281,142 @@ Route::middleware('auth')->group(function () {
     Route::delete('/api/announcements/{announcement}', [AnnouncementController::class, 'destroy'])
         ->middleware('role:Admin')
         ->name('api.announcements.destroy');
+
+    // --- F-03: KRITERIA & BOBOT PENILAIAN ---
+    Route::middleware('role:Admin')->group(function () {
+        Route::get('/api/kriteria-penilaian', [ApiKriteriaPenilaianController::class, 'index'])
+            ->name('api.kriteria_penilaian.index');
+        Route::post('/api/kriteria-penilaian', [ApiKriteriaPenilaianController::class, 'store'])
+            ->name('api.kriteria_penilaian.store');
+        Route::match(['put', 'patch'], '/api/kriteria-penilaian/bobot', [ApiKriteriaPenilaianController::class, 'updateBobot'])
+            ->name('api.kriteria_penilaian.bobot.update');
+        Route::get('/api/kriteria-penilaian/{kriteriaPenilaian}', [ApiKriteriaPenilaianController::class, 'show'])
+            ->whereNumber('kriteriaPenilaian')
+            ->name('api.kriteria_penilaian.show');
+        Route::match(['put', 'patch'], '/api/kriteria-penilaian/{kriteriaPenilaian}', [ApiKriteriaPenilaianController::class, 'update'])
+            ->whereNumber('kriteriaPenilaian')
+            ->name('api.kriteria_penilaian.update');
+        Route::delete('/api/kriteria-penilaian/{kriteriaPenilaian}', [ApiKriteriaPenilaianController::class, 'destroy'])
+            ->whereNumber('kriteriaPenilaian')
+            ->name('api.kriteria_penilaian.destroy');
+
+        Route::get('/api/kriteria', [ApiKriteriaPenilaianController::class, 'index'])
+            ->name('api.kriteria.index');
+        Route::post('/api/kriteria', [ApiKriteriaPenilaianController::class, 'store'])
+            ->name('api.kriteria.store');
+        Route::get('/api/kriteria/{kriteriaPenilaian}', [ApiKriteriaPenilaianController::class, 'show'])
+            ->whereNumber('kriteriaPenilaian')
+            ->name('api.kriteria.show');
+        Route::match(['put', 'patch'], '/api/kriteria/{kriteriaPenilaian}', [ApiKriteriaPenilaianController::class, 'update'])
+            ->whereNumber('kriteriaPenilaian')
+            ->name('api.kriteria.update');
+        Route::delete('/api/kriteria/{kriteriaPenilaian}', [ApiKriteriaPenilaianController::class, 'destroy'])
+            ->whereNumber('kriteriaPenilaian')
+            ->name('api.kriteria.destroy');
+
+        Route::get('/api/bobot-penilaian', [ApiKriteriaPenilaianController::class, 'index'])
+            ->name('api.bobot_penilaian.index');
+        Route::get('/api/penilaian-kriteria', [ApiKriteriaPenilaianController::class, 'index'])
+            ->name('api.penilaian_kriteria.index');
+        Route::post('/api/penilaian-kriteria', [ApiKriteriaPenilaianController::class, 'store'])
+            ->name('api.penilaian_kriteria.store');
+        Route::match(['put', 'patch'], '/api/penilaian-kriteria/{kriteriaPenilaian}', [ApiKriteriaPenilaianController::class, 'update'])
+            ->whereNumber('kriteriaPenilaian')
+            ->name('api.penilaian_kriteria.update');
+        Route::delete('/api/penilaian-kriteria/{kriteriaPenilaian}', [ApiKriteriaPenilaianController::class, 'destroy'])
+            ->whereNumber('kriteriaPenilaian')
+            ->name('api.penilaian_kriteria.destroy');
+        Route::post('/api/bobot-penilaian', [ApiKriteriaPenilaianController::class, 'store'])
+            ->name('api.bobot_penilaian.store');
+        Route::match(['put', 'patch'], '/api/bobot-penilaian', [ApiKriteriaPenilaianController::class, 'updateBobot'])
+            ->name('api.bobot_penilaian.update');
+        Route::match(['put', 'patch'], '/api/bobot-penilaian/{kriteriaPenilaian}', [ApiKriteriaPenilaianController::class, 'update'])
+            ->whereNumber('kriteriaPenilaian')
+            ->name('api.bobot_penilaian.item.update');
+        Route::delete('/api/bobot-penilaian/{kriteriaPenilaian}', [ApiKriteriaPenilaianController::class, 'destroy'])
+            ->whereNumber('kriteriaPenilaian')
+            ->name('api.bobot_penilaian.destroy');
+
+        Route::get('/admin/kriteria-penilaian', [ApiKriteriaPenilaianController::class, 'index'])
+            ->name('admin.kriteria_penilaian.index');
+        Route::post('/admin/kriteria-penilaian', [ApiKriteriaPenilaianController::class, 'store'])
+            ->name('admin.kriteria_penilaian.store');
+        Route::match(['put', 'patch'], '/admin/kriteria-penilaian/bobot', [ApiKriteriaPenilaianController::class, 'updateBobot'])
+            ->name('admin.kriteria_penilaian.bobot.update');
+        Route::get('/admin/kriteria-penilaian/{kriteriaPenilaian}', [ApiKriteriaPenilaianController::class, 'show'])
+            ->whereNumber('kriteriaPenilaian')
+            ->name('admin.kriteria_penilaian.show');
+        Route::match(['put', 'patch'], '/admin/kriteria-penilaian/{kriteriaPenilaian}', [ApiKriteriaPenilaianController::class, 'update'])
+            ->whereNumber('kriteriaPenilaian')
+            ->name('admin.kriteria_penilaian.update');
+        Route::delete('/admin/kriteria-penilaian/{kriteriaPenilaian}', [ApiKriteriaPenilaianController::class, 'destroy'])
+            ->whereNumber('kriteriaPenilaian')
+            ->name('admin.kriteria_penilaian.destroy');
+    });
+
+    // --- F-05: MASTER ITEM CHECKLIST KELENGKAPAN ---
+    Route::middleware('role:Admin')->group(function () {
+        foreach (['checklist-items', 'checklist-kelengkapan', 'item-checklist', 'master-checklist'] as $prefix) {
+            $slug = str_replace('-', '_', $prefix);
+            Route::get("/api/$prefix", [ApiChecklistItemController::class, 'index'])
+                ->name("api.$slug.index");
+            Route::post("/api/$prefix", [ApiChecklistItemController::class, 'store'])
+                ->name("api.$slug.store");
+            Route::get("/api/$prefix/{checklistItem}", [ApiChecklistItemController::class, 'show'])
+                ->whereNumber('checklistItem')
+                ->name("api.$slug.show");
+            Route::match(['put', 'patch'], "/api/$prefix/{checklistItem}", [ApiChecklistItemController::class, 'update'])
+                ->whereNumber('checklistItem')
+                ->name("api.$slug.update");
+            Route::delete("/api/$prefix/{checklistItem}", [ApiChecklistItemController::class, 'destroy'])
+                ->whereNumber('checklistItem')
+                ->name("api.$slug.destroy");
+        }
+
+        Route::get('/admin/checklist-items', [ApiChecklistItemController::class, 'index'])
+            ->name('admin.checklist_items.index');
+        Route::post('/admin/checklist-items', [ApiChecklistItemController::class, 'store'])
+            ->name('admin.checklist_items.store');
+        Route::get('/admin/checklist-items/{checklistItem}', [ApiChecklistItemController::class, 'show'])
+            ->whereNumber('checklistItem')
+            ->name('admin.checklist_items.show');
+        Route::match(['put', 'patch'], '/admin/checklist-items/{checklistItem}', [ApiChecklistItemController::class, 'update'])
+            ->whereNumber('checklistItem')
+            ->name('admin.checklist_items.update');
+        Route::delete('/admin/checklist-items/{checklistItem}', [ApiChecklistItemController::class, 'destroy'])
+            ->whereNumber('checklistItem')
+            ->name('admin.checklist_items.destroy');
+    });
+
+    // --- F-04: NILAI AKHIR PROPOSAL BERDASARKAN BOBOT ---
+    Route::get('/api/proposal/{proposal}/nilai', [ApiProposalPenilaianController::class, 'show'])
+        ->name('api.proposal.nilai.show');
+    Route::get('/api/proposal/{proposal}/penilaian', [ApiProposalPenilaianController::class, 'show'])
+        ->name('api.proposal.penilaian.show');
+    Route::get('/api/proposal/{proposal}/nilai-akhir', [ApiProposalPenilaianController::class, 'nilaiAkhir'])
+        ->name('api.proposal.nilai_akhir.show');
+    Route::get('/api/proposal/{proposal}/skor', [ApiProposalPenilaianController::class, 'nilaiAkhir'])
+        ->name('api.proposal.skor.show');
+    Route::match(['put', 'patch', 'post'], '/api/proposal/{proposal}/nilai', [ApiProposalPenilaianController::class, 'update'])
+        ->name('api.proposal.nilai.update');
+    Route::match(['put', 'patch', 'post'], '/api/proposal/{proposal}/penilaian', [ApiProposalPenilaianController::class, 'update'])
+        ->name('api.proposal.penilaian.update');
+
+    // --- F-06: VERIFIKASI CHECKLIST KELENGKAPAN PROPOSAL ---
+    foreach (['checklist', 'checklist-kelengkapan', 'verifikasi-checklist', 'verification-checklist', 'checklist-verification', 'checklist-verifikasi'] as $segment) {
+        $slug = str_replace('-', '_', $segment);
+        Route::get("/api/proposal/{proposal}/$segment", [ApiProposalChecklistController::class, 'show'])
+            ->name("api.proposal.$slug.show");
+        Route::match(['put', 'patch', 'post'], "/api/proposal/{proposal}/$segment", [ApiProposalChecklistController::class, 'update'])
+            ->name("api.proposal.$slug.update");
+        Route::match(['put', 'patch', 'post'], "/api/proposal/{proposal}/$segment/{checklistItem}", [ApiProposalChecklistController::class, 'updateItem'])
+            ->whereNumber('checklistItem')
+            ->name("api.proposal.$slug.item.update");
+    }
+    Route::get('/api/proposal/{proposal}/checklist-items', [ApiProposalChecklistController::class, 'show'])
+        ->name('api.proposal.checklist_items.show');
+    Route::match(['put', 'patch', 'post'], '/api/proposal/{proposal}/checklist-items', [ApiProposalChecklistController::class, 'update'])
+        ->name('api.proposal.checklist_items.update');
 
     // =====================================================================
     // SHARED ACTIONS (Digunakan oleh Admin/Wadek/Kapus/Warek untuk Approval)

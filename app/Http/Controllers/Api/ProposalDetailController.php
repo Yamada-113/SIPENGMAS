@@ -24,6 +24,7 @@ class ProposalDetailController extends Controller
             'anggotaDosen',
             'anggotaMahasiswa',
             'verificationChecklist',
+            'penilaians',
             'contract',
             'activityDocuments',
             'mediaLinks',
@@ -126,6 +127,9 @@ class ProposalDetailController extends Controller
             'submitted_at' => $proposal->submitted_at,
             'video_url' => $proposal->video_url,
             'activity_completed_at' => $proposal->activity_completed_at,
+            'nilai_akhir' => $proposal->nilai_akhir,
+            'total_skor' => $proposal->total_skor,
+            'status_penilaian' => $proposal->status_penilaian,
         ];
     }
 

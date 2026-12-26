@@ -163,9 +163,92 @@ class Proposal extends Model
         return $this->hasOne(VerificationChecklist::class, 'proposal_id');
     }
 
+    public function penilaians(): HasMany
+    {
+        return $this->hasMany(ProposalPenilaian::class, 'proposal_id');
+    }
+
+    public function checklistVerifications(): HasMany
+    {
+        return $this->hasMany(ChecklistVerification::class, 'proposal_id');
+    }
+
     // =========================================================================
     // ACCESSORS (VIRTUAL ATTRIBUTES)
     // =========================================================================
+
+    /**
+     * Nilai akhir proposal dihitung dari nilai per kriteria dikalikan bobot
+     * kriteria aktif di database. Mengembalikan 0 jika belum ada nilai atau
+     * kriteria belum lengkap agar tidak terjadi pembagian dengan nol.
+     */
+    public function hitungNilaiAkhir(): int|float
+    {
+        $kriterias = KriteriaPenilaian::query()
+            ->where('is_active', true)
+            ->get();
+
+        $totalBobot = (float) $kriterias->sum('bobot');
+        if ($kriterias->isEmpty() || $totalBobot <= 0) {
+            return 0;
+        }
+
+        $penilaians = $this->relationLoaded('penilaians')
+            ? $this->penilaians->keyBy('kriteria_penilaian_id')
+            : $this->penilaians()->get()->keyBy('kriteria_penilaian_id');
+
+        $total = 0.0;
+        foreach ($kriterias as $kriteria) {
+            $penilaian = $penilaians->get($kriteria->id);
+            if ($penilaian === null || $penilaian->nilai === null) {
+                return 0;
+            }
+
+            $total += (float) $penilaian->nilai * (float) $kriteria->bobot;
+        }
+
+        $hasil = round($total / $totalBobot, 2);
+
+        return floor($hasil) === $hasil ? (int) $hasil : $hasil;
+    }
+
+    public function getNilaiAkhirAttribute(): int|float
+    {
+        return $this->hitungNilaiAkhir();
+    }
+
+    public function getTotalSkorAttribute(): int|float
+    {
+        return $this->hitungNilaiAkhir();
+    }
+
+    public function getStatusPenilaianAttribute(): string
+    {
+        $kriterias = KriteriaPenilaian::query()
+            ->where('is_active', true)
+            ->get();
+
+        if ($kriterias->isEmpty()) {
+            return 'belum_dinilai';
+        }
+
+        $penilaians = $this->relationLoaded('penilaians')
+            ? $this->penilaians->keyBy('kriteria_penilaian_id')
+            : $this->penilaians()->get()->keyBy('kriteria_penilaian_id');
+
+        if ($penilaians->isEmpty()) {
+            return 'belum_dinilai';
+        }
+
+        foreach ($kriterias as $kriteria) {
+            $penilaian = $penilaians->get($kriteria->id);
+            if ($penilaian === null || $penilaian->nilai === null) {
+                return 'belum_lengkap';
+            }
+        }
+
+        return 'lengkap';
+    }
 
     /**
      * 1. Total Dana (Dihitung Otomatis dari Relasi Biaya)
