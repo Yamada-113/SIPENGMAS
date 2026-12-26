@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Announcement;
 use App\Models\Deadline;
 use Closure;
 use Illuminate\Http\JsonResponse;
@@ -110,6 +111,42 @@ class AdminDeadlineController extends Controller
         );
 
         return $this->savedResponse($deadline, 'Tenggat laporan akhir berhasil disimpan.');
+    }
+
+    public function updateProposal(Request $request, Announcement $announcement): JsonResponse
+    {
+        $tanggalBuka = $announcement->tanggal_buka?->format('Y-m-d');
+
+        $rules = ['required', 'date_format:Y-m-d', 'after_or_equal:today'];
+        if ($tanggalBuka) {
+            $rules[] = 'after_or_equal:'.$tanggalBuka;
+        }
+
+        $validated = $request->validate([
+            'deadline_date' => $rules,
+        ], [
+            'deadline_date.required' => 'Tanggal tenggat pengajuan proposal wajib diisi.',
+            'deadline_date.date_format' => 'Tanggal tenggat pengajuan proposal harus berformat YYYY-MM-DD.',
+            'deadline_date.after_or_equal' => 'Tanggal tenggat pengajuan proposal tidak boleh sebelum hari ini atau sebelum tanggal buka pendaftaran.',
+        ]);
+
+        $deadline = Deadline::query()->firstOrNew([
+            'type' => Deadline::TYPE_PROPOSAL,
+            'announcement_id' => $announcement->id,
+        ]);
+        $deadline->deadline_date = $validated['deadline_date'];
+        $deadline->set_by = $request->user()->id;
+        $deadline->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Tenggat pengajuan proposal berhasil disimpan.',
+            'data' => [
+                'type' => $deadline->type,
+                'announcement_id' => $announcement->id,
+                'tanggal_tenggat' => $deadline->deadline_date->toDateString(),
+            ],
+        ]);
     }
 
     private function saveDeadline(string $type, string $deadlineDate, int $userId): Deadline

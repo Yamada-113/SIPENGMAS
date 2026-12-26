@@ -6,7 +6,9 @@ use App\Models\Announcement;
 use App\Models\Deadline;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProposalDeadlineTest extends TestCase
@@ -137,9 +139,8 @@ class ProposalDeadlineTest extends TestCase
             ->get(route('admin.announcements.index'))
             ->assertOk()
             ->assertSee('Tenggat Pengajuan')
-            ->assertSee('Atur Tenggat')
-            ->assertSee('proposal-deadline-modal')
-            ->assertSee('admin\\/deadlines\\/proposal\\/__ID__', false);
+            ->assertSee('name="tenggat_pengajuan"', false)
+            ->assertDontSee('proposal-deadline-modal');
 
         $this->actingAs($this->createUser('Dosen Pengusul'))
             ->getJson(route('api.announcements.index', ['kategori' => 'Penelitian', 'aktif' => 1]))
@@ -173,6 +174,129 @@ class ProposalDeadlineTest extends TestCase
         $this->assertNotNull(Deadline::progressReport());
         $this->assertNotNull(Deadline::finalReport());
         $this->assertSame('2026-07-01', $call->fresh()->proposalDeadline?->deadline_date?->toDateString());
+    }
+
+    public function test_admin_can_save_proposal_deadline_as_announcement_field(): void
+    {
+        Storage::fake('local');
+        Carbon::setTestNow('2026-06-15 08:00:00');
+        $admin = $this->createUser('Admin');
+
+        $response = $this->actingAs($admin)
+            ->postJson(route('api.announcements.store'), [
+                'title' => 'Call Penelitian 2026',
+                'content' => 'Pendaftaran proposal dibuka.',
+                'kategori' => 'Penelitian',
+                'tanggal_buka' => '2026-06-01',
+                'tanggal_tutup' => '2026-08-31',
+                'tenggat_pengajuan' => '2026-07-10',
+                'attachment' => UploadedFile::fake()->create('panduan.pdf', 100, 'application/pdf'),
+                'is_published' => true,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.tenggat_pengajuan', '2026-07-10');
+
+        $announcement = Announcement::firstOrFail();
+        $this->assertDatabaseHas('deadlines', [
+            'type' => Deadline::TYPE_PROPOSAL,
+            'announcement_id' => $announcement->id,
+            'deadline_date' => '2026-07-10 00:00:00',
+            'set_by' => $admin->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->patchJson(route('api.announcements.update', $announcement), [
+                'tenggat_pengajuan' => '2026-07-20',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.tenggat_pengajuan', '2026-07-20');
+
+        $this->assertDatabaseCount('deadlines', 1);
+        $this->assertDatabaseHas('deadlines', [
+            'announcement_id' => $announcement->id,
+            'deadline_date' => '2026-07-20 00:00:00',
+        ]);
+
+        $this->actingAs($admin)
+            ->patchJson(route('api.announcements.update', $announcement), [
+                'title' => 'Call Penelitian 2026 (Revisi)',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.tenggat_pengajuan', '2026-07-20');
+
+        $this->actingAs($admin)
+            ->patchJson(route('api.announcements.update', $announcement), [
+                'tenggat_pengajuan' => '',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.tenggat_pengajuan', null);
+
+        $this->assertDatabaseMissing('deadlines', [
+            'announcement_id' => $announcement->id,
+            'type' => Deadline::TYPE_PROPOSAL,
+        ]);
+    }
+
+    public function test_proposal_deadline_field_rejects_past_invalid_and_before_call_open_dates(): void
+    {
+        Storage::fake('local');
+        Carbon::setTestNow('2026-06-05 08:00:00');
+        $admin = $this->createUser('Admin');
+
+        foreach (['2026-06-04', '2026-06-09', '10-07-2026', 'bukan-tanggal'] as $index => $invalidDate) {
+            $this->actingAs($admin)
+                ->postJson(route('api.announcements.store'), [
+                    'title' => 'Call Tidak Valid '.$index,
+                    'content' => 'Pendaftaran proposal dibuka.',
+                    'kategori' => 'Penelitian',
+                    'tanggal_buka' => '2026-06-10',
+                    'tanggal_tutup' => '2026-08-31',
+                    'tenggat_pengajuan' => $invalidDate,
+                    'attachment' => UploadedFile::fake()->create('panduan.pdf', 100, 'application/pdf'),
+                    'is_published' => true,
+                ])
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('tenggat_pengajuan');
+        }
+
+        $existing = $this->createCall('Call Penelitian 2026', 'Penelitian', '2026-06-10', '2026-08-31');
+
+        $this->actingAs($admin)
+            ->patchJson(route('api.announcements.update', $existing), [
+                'tenggat_pengajuan' => '2026-06-04',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('tenggat_pengajuan');
+
+        $this->assertDatabaseCount('deadlines', 0);
+    }
+
+    public function test_proposal_deadline_field_accepts_today_and_call_open_date(): void
+    {
+        Storage::fake('local');
+        Carbon::setTestNow('2026-06-05 08:00:00');
+        $admin = $this->createUser('Admin');
+
+        foreach ([
+            ['Call Sudah Buka', '2026-06-01', '2026-06-05'],
+            ['Call Belum Buka', '2026-06-10', '2026-06-10'],
+        ] as [$title, $tanggalBuka, $deadline]) {
+            $this->actingAs($admin)
+                ->postJson(route('api.announcements.store'), [
+                    'title' => $title,
+                    'content' => 'Pendaftaran proposal dibuka.',
+                    'kategori' => 'Penelitian',
+                    'tanggal_buka' => $tanggalBuka,
+                    'tanggal_tutup' => '2026-08-31',
+                    'tenggat_pengajuan' => $deadline,
+                    'attachment' => UploadedFile::fake()->create('panduan.pdf', 100, 'application/pdf'),
+                    'is_published' => true,
+                ])
+                ->assertCreated()
+                ->assertJsonPath('data.tenggat_pengajuan', $deadline);
+        }
+
+        $this->assertDatabaseCount('deadlines', 2);
     }
 
     private function createCall(

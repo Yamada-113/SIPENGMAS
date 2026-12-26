@@ -15,8 +15,12 @@
         <div class="mb-4 ps-1">
             <h2 class="fw-bold text-primary">{{ $pageTitle }}</h2>
             <p class="text-muted mb-0">
-                @if (in_array($kategori, ['total_usulan', 'proposal_disetujui']))
-                    Daftar proposal yang masuk ke fakultas Anda.
+                @if (in_array($kategori, ['total_usulan', 'proposal_disetujui', 'proposal_tidak_didanai']))
+                    @if ($kategori === 'proposal_tidak_didanai')
+                        Daftar proposal yang tidak didanai beserta alasan penolakannya.
+                    @else
+                        Daftar proposal yang masuk ke fakultas Anda.
+                    @endif
                 @else
                     Daftar luaran dari proposal yang telah disetujui.
                 @endif
@@ -42,11 +46,14 @@
                                 <th class="ps-4 py-3 text-secondary" style="width: 50px;">No</th>
 
                                 {{-- HEADER PROPOSAL --}}
-                                @if (in_array($kategori, ['total_usulan', 'proposal_disetujui']))
+                                @if (in_array($kategori, ['total_usulan', 'proposal_disetujui', 'proposal_tidak_didanai']))
                                     <th class="py-3 text-secondary">Judul & Pengusul</th>
                                     <th class="py-3 text-secondary">Skema & Skala</th>
                                     <th class="text-center py-3 text-secondary">Tahun</th>
                                     <th class="text-end py-3 text-secondary">Pengajuan Dana</th>
+                                    @if ($kategori === 'proposal_tidak_didanai')
+                                        <th class="py-3 text-secondary">Alasan Penolakan</th>
+                                    @endif
                                     <th class="text-center py-3 text-secondary">Status</th>
                                     <th class="text-center py-3 text-secondary">Detail</th>
 
@@ -64,7 +71,7 @@
                         <tbody>
                             @forelse($items as $index => $item)
                                 {{-- ISI PROPOSAL --}}
-                                @if (in_array($kategori, ['total_usulan', 'proposal_disetujui']))
+                                @if (in_array($kategori, ['total_usulan', 'proposal_disetujui', 'proposal_tidak_didanai']))
                                     <tr class="border-bottom">
                                         <td class="ps-4 py-3 text-muted">{{ $items->firstItem() + $index }}</td>
 
@@ -79,7 +86,12 @@
                                         </td>
 
                                         {{-- Accessor Skema --}}
-                                        <td class="py-3 text-dark small fw-bold">{{ $item->skemaRef->nama ?? '-' }}</td>
+                                        <td class="py-3 text-dark small fw-bold">
+                                            <div>{{ $item->skemaRef->nama ?? '-' }}</div>
+                                            @if ($item->skemaRef && $item->skema_label !== $item->skemaRef->nama)
+                                                <div class="small text-muted fw-normal">{{ $item->skema_label }}</div>
+                                            @endif
+                                        </td>
 
                                         <td class="text-center py-3 fw-bold">{{ $item->tahun_pelaksanaan }}</td>
 
@@ -89,6 +101,12 @@
                                         </td>
 
                                         {{-- Accessor Status --}}
+                                        @if ($kategori === 'proposal_tidak_didanai')
+                                            <td class="py-3 small text-dark">
+                                                {{ filled($item->catatan_keputusan) ? $item->catatan_keputusan : '-' }}
+                                            </td>
+                                        @endif
+
                                         <td class="text-center py-3">
                                             <span
                                                 class="badge bg-{{ $item->status_color }} bg-opacity-10 text-{{ $item->status_color }} rounded-pill px-3 border border-{{ $item->status_color }}">
@@ -147,13 +165,22 @@
                                 @endif
 
                             @empty
+                                @php
+                                    $defaultEmptyMessage = $kategori === 'proposal_disetujui'
+                                        ? 'Belum ada proposal didanai'
+                                        : ($kategori === 'proposal_tidak_didanai' ? 'Belum ada proposal tidak didanai' : 'Tidak ditemukan data');
+                                    $displayEmptyMessage = $emptyMessage ?? $defaultEmptyMessage;
+                                @endphp
                                 <tr>
-                                    <td colspan="7" class="text-center py-5">
+                                    <td colspan="8" class="text-center py-5">
                                         <div class="d-flex flex-column align-items-center justify-content-center">
                                             <i class="bi bi-folder-x display-4 text-muted mb-3 opacity-50"></i>
                                             <h6 class="text-muted fw-bold">
-                                                {{ $kategori === 'proposal_disetujui' ? 'Belum ada proposal didanai' : 'Tidak ditemukan data' }}
+                                                {{ $displayEmptyMessage }}
                                             </h6>
+                                            @if ($displayEmptyMessage !== $defaultEmptyMessage)
+                                                <span class="small text-muted mt-1">{{ $defaultEmptyMessage }}</span>
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>

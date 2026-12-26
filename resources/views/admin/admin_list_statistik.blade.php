@@ -16,7 +16,7 @@
             <div class="d-flex gap-2">
                 @include('shared.toolbar_filter', [
                     'allowAllYears' => true,
-                    'years' => in_array($kategori, ['proposal_keseluruhan', 'proposal_didanai']) ? $years : [],
+                    'years' => in_array($kategori, ['proposal_keseluruhan', 'proposal_didanai', 'proposal_tidak_didanai']) ? $years : [],
                 ])
             </div>
         </div>
@@ -39,11 +39,14 @@
                             <tr>
                                 <th class="ps-4 py-3 text-secondary" style="width: 50px;">No</th>
 
-                                @if (in_array($kategori, ['proposal_keseluruhan', 'proposal_didanai']))
+                                @if (in_array($kategori, ['proposal_keseluruhan', 'proposal_didanai', 'proposal_tidak_didanai']))
                                     <th class="py-3 text-secondary" style="width: 30%;">Identitas Usulan</th>
                                     <th class="py-3 text-secondary" style="width: 20%;">Skema & Skala</th>
                                     <th class="text-center py-3 text-secondary">Tahun</th>
                                     <th class="text-end py-3 text-secondary">Total Dana</th>
+                                    @if ($kategori === 'proposal_tidak_didanai')
+                                        <th class="py-3 text-secondary">Alasan Penolakan</th>
+                                    @endif
                                     <th class="text-center py-3 text-secondary">Status</th>
                                     <th class="text-center py-3 text-secondary">Aksi</th>
                                 @else
@@ -69,7 +72,7 @@
                                 <tr class="border-bottom">
                                     <td class="ps-4 py-3 text-muted">{{ $items->firstItem() + $index }}</td>
 
-                                    @if (in_array($kategori, ['proposal_keseluruhan', 'proposal_didanai']))
+                                    @if (in_array($kategori, ['proposal_keseluruhan', 'proposal_didanai', 'proposal_tidak_didanai']))
                                         <td class="py-3">
                                             <div class="d-flex flex-column">
                                                 <span class="fw-bold text-dark mb-1 text-wrap" style="line-height: 1.4;">
@@ -86,7 +89,10 @@
                                         </td>
 
                                         <td class="py-3 text-dark small fw-bold">
-                                            {{ $item->skema_label }}
+                                            <div>{{ $item->skemaRef->nama ?? $item->skema_label }}</div>
+                                            @if ($item->skemaRef && $item->skema_label !== $item->skemaRef->nama)
+                                                <div class="small text-muted fw-normal">{{ $item->skema_label }}</div>
+                                            @endif
                                         </td>
 
                                         <td class="text-center py-3 fw-bold text-secondary">{{ $item->tahun_pelaksanaan }}
@@ -98,6 +104,12 @@
                                                 Rp {{ number_format($item->total_dana, 0, ',', '.') }}
                                             </span>
                                         </td>
+
+                                        @if ($kategori === 'proposal_tidak_didanai')
+                                            <td class="py-3 small text-dark">
+                                                {{ filled($item->catatan_keputusan) ? $item->catatan_keputusan : '-' }}
+                                            </td>
+                                        @endif
 
                                         <td class="text-center py-3">
                                             <span
@@ -155,13 +167,22 @@
                                     @endif
                                 </tr>
                             @empty
+                                @php
+                                    $defaultEmptyMessage = $kategori === 'proposal_didanai'
+                                        ? 'Belum ada proposal didanai'
+                                        : ($kategori === 'proposal_tidak_didanai' ? 'Belum ada proposal tidak didanai' : 'Tidak ditemukan data');
+                                    $displayEmptyMessage = $emptyMessage ?? $defaultEmptyMessage;
+                                @endphp
                                 <tr>
-                                    <td colspan="7" class="text-center py-5">
+                                    <td colspan="8" class="text-center py-5">
                                         <div class="d-flex flex-column align-items-center justify-content-center">
                                             <i class="bi bi-folder-x display-4 text-muted mb-3 opacity-50"></i>
                                             <h6 class="text-muted fw-bold">
-                                                {{ $kategori === 'proposal_didanai' ? 'Belum ada proposal didanai' : 'Tidak ditemukan data' }}
+                                                {{ $displayEmptyMessage }}
                                             </h6>
+                                            @if ($displayEmptyMessage !== $defaultEmptyMessage)
+                                                <span class="small text-muted mt-1">{{ $defaultEmptyMessage }}</span>
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>

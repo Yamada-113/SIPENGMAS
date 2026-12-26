@@ -72,6 +72,75 @@ Migration pembaruan pasca Sprint 4:
 Akses halaman `/pemantauan-laporan-kegiatan` dan API `/api/rekap-laporan-kegiatan` diberikan kepada `Admin` dan `Wakil Dekan 3`.
 Total anggaran proposal Didanai / disetujui-selesai tampil pada `/admin/statistik/proposal_didanai` (Admin) dan `/wakil_dekan3/statistik/proposal_disetujui` (Wakil Dekan 3).
 
+## Rekap Proposal (Batch 1A)
+
+Endpoint rekap proposal hanya dapat diakses oleh `Admin` dan `Wakil Dekan 3`; role lain dan pengusul biasa ditolak `403`.
+
+| Endpoint | Keterangan |
+| --- | --- |
+| `GET /api/rekap-proposal` | Rekap gabungan; parameter `status` opsional (`didanai` default atau `tidak_didanai`) |
+| `GET /api/rekap-proposal/didanai` | Rekap proposal berstatus `Didanai` (alias: `/api/rekap-proposal-didanai`) |
+| `GET /api/rekap-proposal/tidak-didanai` | Rekap proposal berstatus `Tidak Didanai` (alias: `/api/rekap-proposal-tidak-didanai`) |
+
+Parameter query yang didukung:
+
+| Parameter | Keterangan |
+| --- | --- |
+| `per_page` | Jumlah baris per halaman, bilangan bulat `1`-`100`, default `20` |
+| `tahun` atau `year` | Filter tahun `tahun_pelaksanaan` (tahun penetapan/pengajuan), wajib angka 4 digit |
+| `dosen_id` | Filter ketua pengusul berdasarkan ID user yang ada di basis data (alias: `dosen`, `ketua_id`, `user_id`); dapat digabung dengan filter tahun |
+| `search` | Pencarian judul proposal atau nama ketua (maksimal 255 karakter) |
+| `sort_by` | Kolom urutan, hanya `judul`, `ketua`, `skema`, `anggaran`, atau `tahun` (alias: `sort`, `order_by`, `sort_column`, `column`, `kolom`) |
+| `sort_dir` | Arah urutan `asc` atau `desc` (alias: `sort_direction`, `sort_order`, `order_dir`, `direction`, `dir`, `order`, `arah`); default urutan `tahun` `desc` |
+
+Kolom di luar whitelist, arah selain `asc`/`desc`, tahun bukan 4 digit, atau `dosen_id` yang tidak ada ditolak dengan `422`.
+
+Format respons JSON (paginasi):
+
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "judul": "Judul Proposal",
+      "ketua": "Nama Ketua",
+      "nama_ketua": "Nama Ketua",
+      "skema": "Skema Penelitian",
+      "anggaran": 1500000,
+      "tahun": 2026,
+      "tahun_pelaksanaan": 2026,
+      "status": "Didanai",
+      "status_keputusan": "Didanai"
+    }
+  ],
+  "from": 1,
+  "to": 1,
+  "total": 1,
+  "per_page": 20,
+  "last_page": 1,
+  "current_page": 1,
+  "prev_page_url": null,
+  "next_page_url": null,
+  "total_anggaran": 1500000,
+  "message": null,
+  "keterangan": null,
+  "filters": {
+    "status": "Didanai",
+    "tahun": null,
+    "dosen_id": null,
+    "search": null,
+    "sort_by": "tahun",
+    "sort_dir": "desc"
+  }
+}
+```
+
+Untuk `tidak-didanai`, setiap baris juga memuat `alasan_penolakan` (serta alias `alasan` dan `catatan_keputusan`) dari `proposal.catatan_keputusan`; nilai kosong/null ditampilkan sebagai `-`, dan field `tahun_pengajuan` berisi tahun proposal. `total_anggaran` dihitung dari seluruh baris yang cocok dengan filter, bukan hanya halaman aktif. Keterangan data kosong: `Belum ada proposal didanai`, `Belum ada proposal tidak didanai`, `Belum ada data tahun ini` (bila filter tahun aktif), atau `Belum ada data untuk dosen ini` (bila filter dosen aktif).
+
+Halaman rekap yang sudah ada juga menerima parameter `year`/`tahun`, `dosen_id`, dan parameter urutan yang sama:
+- `/admin/statistik/proposal_didanai`, `/admin/statistik/proposal_tidak_didanai`
+- `/wakil_dekan3/statistik/proposal_disetujui`, `/wakil_dekan3/statistik/proposal_tidak_didanai`
+
 Untuk mengulang dari awal (data lokal akan terhapus): `php artisan migrate:fresh`
 
 ## Skema Tabel Baru (Sprint 3)
@@ -289,9 +358,10 @@ Tenggat laporan dan tenggat pengajuan proposal yang diatur Admin.
 - `outputs` jenis naskah: minimal 1 dan maksimal 5 data. `title` wajib diisi (maksimal 255 karakter), `status` wajib diisi (maksimal 100 karakter).
 - `outputs` jenis paten: minimal 1 dan maksimal 5 data. `title` wajib diisi (maksimal 255 karakter). Nomor pendaftaran wajib diisi, maksimal 100 karakter, hanya huruf, angka, strip (-), garis miring (/), titik (.), dan spasi. `status` wajib diisi (maksimal 100 karakter).
 - `deadlines(type, announcement_id)` unik. Tenggat laporan kemajuan wajib diisi dan tidak boleh sebelum hari ini. Tenggat laporan akhir wajib diisi dan tidak boleh lebih awal dari tenggat laporan kemajuan.
-- Tenggat pengajuan proposal (`deadlines.type = 'proposal'`) diatur per call melalui `PUT /admin/deadlines/proposal/{announcement}` khusus Admin. `deadline_date` wajib berformat `Y-m-d`, tidak boleh sebelum hari ini, dan tidak boleh lebih awal dari `announcements.tanggal_buka`. Non-admin ditolak 403.
+- Tenggat pengajuan proposal (`deadlines.type = 'proposal'`) dapat diatur per call dari field `tenggat_pengajuan` pada form/API pengumuman (`POST/PATCH /api/announcements`, khusus Admin) dan juga melalui `PUT /admin/deadlines/proposal/{announcement}` khusus Admin. Nilainya harus berformat `Y-m-d`, tidak boleh sebelum hari ini, dan tidak boleh lebih awal dari `announcements.tanggal_buka`. Non-admin ditolak 403.
 - `announcements.kategori` wajib bernilai Penelitian atau Pengabdian. `tanggal_buka` dan `tanggal_tutup` wajib berformat Y-m-d, dan `tanggal_tutup` tidak boleh sebelum `tanggal_buka`. Lampiran wajib PDF dan maksimal 5 MB.
 - `proposal.kategori` hanya bernilai Penelitian atau Pengabdian.
+- Rekap proposal (`/api/rekap-proposal*` dan halaman statistik rekap) hanya untuk `Admin` dan `Wakil Dekan 3`. Filter `tahun`/`year` wajib 4 digit angka; filter `dosen_id` wajib ID user yang ada di basis data; urutan hanya memakai whitelist kolom `judul`, `ketua`, `skema`, `anggaran`, `tahun` dengan arah `asc`/`desc`, sedangkan input kolom/SQL tidak valid ditolak `422`.
 - `users.jalur` boleh kosong dan maksimal 20 karakter.
 
 ## Akun uji

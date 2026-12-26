@@ -3,36 +3,45 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Proposal;
 use App\Models\ProposalLampiran;
+use App\Support\ProposalRecapFilters;
+use Illuminate\Http\Request;
 
 class AdminListStatistikController extends Controller
 {
     public function list(Request $request, $kategori)
     {
-        $search = $request->input('search');
-        $perPage = $request->input('per_page', 10);
+        $filters = ProposalRecapFilters::validate($request, 10);
+        $search = $filters['search'];
+        $perPage = $filters['per_page'];
         $years = range((int) date('Y') + 1, 2019);
-        $selectedYear = $request->filled('year') && ctype_digit((string) $request->input('year'))
-            ? (int) $request->input('year')
-            : null;
+        $selectedYear = $filters['year'];
+        $dosenId = $filters['dosen_id'];
+        $sortColumn = $filters['sort_column'];
+        $sortDirection = $filters['sort_direction'];
+        $proposalKategori = ['proposal_keseluruhan', 'proposal_didanai', 'proposal_tidak_didanai'];
+
         switch ($kategori) {
             case 'proposal_keseluruhan':
                 $pageTitle = 'Daftar Keseluruhan Proposal';
-                $query = Proposal::with(['user', 'identitas', 'biaya'])->orderByDesc('created_at');
+                $query = Proposal::with(['user', 'identitas', 'biaya', 'skemaRef']);
                 break;
             case 'proposal_didanai':
                 $pageTitle = 'Daftar Proposal Didanai';
-                $query = Proposal::with(['user', 'identitas', 'biaya'])
+                $query = Proposal::with(['user', 'identitas', 'biaya', 'skemaRef'])
                     // Termasuk keputusan Didanai dan proposal disetujui/selesai (status_progress = 4) pada data lama.
                     ->where(function ($q) {
                         $q->where('status_keputusan', 'Didanai')
                             ->orWhere(function ($legacy) {
                                 $legacy->whereNull('status_keputusan')->where('status_progress', 4);
                             });
-                    })
-                    ->orderByDesc('created_at');
+                    });
+                break;
+            case 'proposal_tidak_didanai':
+                $pageTitle = 'Daftar Proposal Tidak Didanai';
+                $query = Proposal::with(['user', 'identitas', 'biaya', 'skemaRef'])
+                    ->where('status_keputusan', 'Tidak Didanai');
                 break;
             case 'artikel':
                 $pageTitle = 'Daftar Artikel Ilmiah';
@@ -53,7 +62,7 @@ class AdminListStatistikController extends Controller
         }
 
         if ($search) {
-            if (in_array($kategori, ['proposal_keseluruhan', 'proposal_didanai'])) {
+            if (in_array($kategori, $proposalKategori, true)) {
                 $query->where(function ($q) use ($search) {
                     $q->whereHas('identitas', fn($sub) => $sub->where('judul', 'like', "%{$search}%"))
                         ->orWhereHas('user', fn($sub) => $sub->where('name', 'like', "%{$search}%"));
@@ -67,15 +76,43 @@ class AdminListStatistikController extends Controller
             }
         }
 
-        if (in_array($kategori, ['proposal_keseluruhan', 'proposal_didanai']) && $selectedYear !== null) {
+        if (in_array($kategori, $proposalKategori, true) && $selectedYear !== null) {
             $query->where('tahun_pelaksanaan', $selectedYear);
         }
 
+        if ($dosenId !== null) {
+            if (in_array($kategori, $proposalKategori, true)) {
+                $query->where('user_id', $dosenId);
+            } else {
+                $query->whereHas('proposal', fn($sub) => $sub->where('user_id', $dosenId));
+            }
+        }
+
         $totalAnggaran = $kategori === 'proposal_didanai'
-            ? (clone $query)->with('biaya')->get()->sum(fn (Proposal $item) => $item->total_dana)
+            ? (clone $query)->reorder()->with('biaya')->get()->sum(fn (Proposal $item) => $item->total_dana)
             : null;
 
+        if (in_array($kategori, $proposalKategori, true)) {
+            ProposalRecapFilters::applySort($query, $sortColumn, $sortDirection);
+        }
+
         $items = $query->paginate($perPage)->withQueryString();
+
+        $emptyMessage = null;
+        if ($items->total() === 0) {
+            if ($dosenId !== null) {
+                $emptyMessage = 'Belum ada data untuk dosen ini';
+            } elseif ($selectedYear !== null) {
+                $emptyMessage = 'Belum ada data tahun ini';
+            } elseif ($kategori === 'proposal_didanai') {
+                $emptyMessage = 'Belum ada proposal didanai';
+            } elseif ($kategori === 'proposal_tidak_didanai') {
+                $emptyMessage = 'Belum ada proposal tidak didanai';
+            } else {
+                $emptyMessage = 'Tidak ditemukan data';
+            }
+        }
+
         return view('admin.admin_list_statistik', compact(
             'items',
             'pageTitle',
@@ -83,7 +120,11 @@ class AdminListStatistikController extends Controller
             'search',
             'years',
             'selectedYear',
-            'totalAnggaran'
+            'totalAnggaran',
+            'dosenId',
+            'sortColumn',
+            'sortDirection',
+            'emptyMessage'
         ));
     }
 }

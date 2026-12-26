@@ -50,8 +50,8 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="announcement-proposal-deadline" class="form-label fw-semibold">Tengkat Pengajuan Proposal</label>
-                        <input type="date" class="form-control" id="announcement-proposal-deadline" name="tengkat_pengajuan" disabled>
+                        <label for="announcement-proposal-deadline" class="form-label fw-semibold">Tenggat Pengajuan Proposal</label>
+                        <input type="date" class="form-control" id="announcement-proposal-deadline" name="tenggat_pengajuan" disabled>
                         <div class="form-text">Tidak boleh sebelum hari ini atau sebelum tanggal pembukaan call. Aktif bila tanggal buka dan tanggal tutup pendaftaran sudah diisi.</div>
                     </div>
 
@@ -354,9 +354,7 @@
                 formData.append('kategori', categoryInput.value);
                 formData.append('tanggal_buka', openDateInput.value);
                 formData.append('tanggal_tutup', closeDateInput.value);
-                if (proposalDeadlineInput.value) {
-                    formData.append('tengkat_pengajuan', proposalDeadlineInput.value);
-                }
+                formData.append('tenggat_pengajuan', proposalDeadlineInput.value);
                 formData.append('is_published', publishedInput.checked ? '1' : '0');
                 if (file) formData.append('attachment', file);
 

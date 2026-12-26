@@ -160,4 +160,22 @@ class ProposalPolicy
     {
         return $user->role === 'Admin';
     }
+
+    /**
+     * Rekap proposal (Didanai dan Tidak Didanai) hanya untuk Admin dan Wakil Dekan 3.
+     */
+    public function viewProposalRecap(User $user): bool
+    {
+        return in_array($user->role, ['Admin', 'Wakil Dekan 3'], true);
+    }
+
+    public function viewFundedProposalRecap(User $user): bool
+    {
+        return $this->viewProposalRecap($user);
+    }
+
+    public function viewUnfundedProposalRecap(User $user): bool
+    {
+        return $this->viewProposalRecap($user);
+    }
 }

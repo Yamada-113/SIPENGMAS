@@ -54,6 +54,7 @@ use App\Http\Controllers\Api\AnnouncementController;
 use App\Http\Controllers\Api\FundedProposalController;
 use App\Http\Controllers\Api\ProgressReportRecapController;
 use App\Http\Controllers\Api\ProposalDetailController;
+use App\Http\Controllers\Api\RekapProposalController;
 use App\Http\Controllers\Api\SelectionApplicantController;
 
 // --- WAKIL DEKAN 3 ---
@@ -124,6 +125,24 @@ Route::middleware('auth')->group(function () {
     Route::get('/api/rekap-laporan-kegiatan', [ProgressReportRecapController::class, 'index'])
         ->middleware('role:Admin,Wakil Dekan 3')
         ->name('api.rekap_laporan_kegiatan.index');
+    Route::get('/api/rekap-proposal', [RekapProposalController::class, 'index'])
+        ->middleware('role:Admin,Wakil Dekan 3')
+        ->name('api.rekap_proposal.index');
+    Route::get('/api/rekap-proposal/didanai', [RekapProposalController::class, 'didanai'])
+        ->middleware('role:Admin,Wakil Dekan 3')
+        ->name('api.rekap_proposal.didanai');
+    Route::get('/api/rekap-proposal/tidak-didanai', [RekapProposalController::class, 'tidakDidanai'])
+        ->middleware('role:Admin,Wakil Dekan 3')
+        ->name('api.rekap_proposal.tidak_didanai');
+    Route::get('/api/rekap-proposal-didanai', [RekapProposalController::class, 'didanai'])
+        ->middleware('role:Admin,Wakil Dekan 3')
+        ->name('api.rekap_proposal_didanai');
+    Route::get('/api/rekap-proposal-tidak-didanai', [RekapProposalController::class, 'tidakDidanai'])
+        ->middleware('role:Admin,Wakil Dekan 3')
+        ->name('api.rekap_proposal_tidak_didanai.index');
+    Route::get('/api/rekap-proposal/tidak_didanai', [RekapProposalController::class, 'tidakDidanai'])
+        ->middleware('role:Admin,Wakil Dekan 3')
+        ->name('api.rekap_proposal_tidak_didanai');
     Route::get('/pemantauan-laporan-kegiatan', function () {
         return view('shared.progress_report_recap');
     })
@@ -202,6 +221,9 @@ Route::middleware('auth')->group(function () {
         Route::put('/deadlines/final-report', [AdminDeadlineController::class, 'updateFinalReport'])
             ->middleware('role:Admin')
             ->name('deadlines.final_report.update');
+        Route::put('/deadlines/proposal/{announcement}', [AdminDeadlineController::class, 'updateProposal'])
+            ->middleware('role:Admin')
+            ->name('deadlines.proposal.update');
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])
             ->middleware('role:Admin')
             ->name('dashboard');
