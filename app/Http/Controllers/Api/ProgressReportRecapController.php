@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Deadline;
 use App\Models\Proposal;
+use App\Support\AkreditasiFilter;
 use App\Support\ProgressReportStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,13 +19,25 @@ class ProgressReportRecapController extends Controller
         $validated = $request->validate([
             'status' => ['sometimes', 'in:sudah,belum,terlambat'],
             'tahun' => ['sometimes', 'integer', 'digits:4'],
+            'acuan_akreditasi' => ['sometimes', 'nullable', function (string $attribute, mixed $value, \Closure $fail): void {
+                if ($value === null || $value === '') {
+                    return;
+                }
+
+                if (AkreditasiFilter::normalize($value) === null) {
+                    $fail('Acuan akreditasi harus TS, TS-1, atau TS-2.');
+                }
+            }],
             'kategori' => ['sometimes', 'in:Penelitian,Pengabdian'],
+            'dosen_id' => ['sometimes', 'nullable', 'integer', \Illuminate\Validation\Rule::exists('users', 'id')],
             'search' => ['sometimes', 'string', 'max:255'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
 
         $now = now();
         $adminDeadline = Deadline::progressReport();
+        $acuan = AkreditasiFilter::normalize($validated['acuan_akreditasi'] ?? null);
+        $effectiveYear = AkreditasiFilter::yearFor($acuan) ?? ($validated['tahun'] ?? null);
 
         $proposals = Proposal::query()
             ->with([
@@ -37,7 +50,8 @@ class ProgressReportRecapController extends Controller
             ->withCount('progressReports')
             ->whereHas('identitas')
             ->where('status_keputusan', 'Didanai')
-            ->when(isset($validated['tahun']), fn ($query) => $query->where('tahun_pelaksanaan', $validated['tahun']))
+            ->when($effectiveYear !== null, fn ($query) => $query->where('tahun_pelaksanaan', $effectiveYear))
+            ->when(isset($validated['dosen_id']), fn ($query) => $query->where('user_id', $validated['dosen_id']))
             ->when(isset($validated['kategori']), fn ($query) => $query->where('kategori', $validated['kategori']))
             ->when(isset($validated['search']), function ($query) use ($validated): void {
                 $term = '%'.$validated['search'].'%';
@@ -83,7 +97,10 @@ class ProgressReportRecapController extends Controller
             'filters' => [
                 'status' => $validated['status'] ?? null,
                 'tahun' => $validated['tahun'] ?? null,
+                'acuan_akreditasi' => $acuan,
+                'tahun_acuan' => AkreditasiFilter::yearFor($acuan),
                 'kategori' => $validated['kategori'] ?? null,
+                'dosen_id' => $validated['dosen_id'] ?? null,
                 'search' => $validated['search'] ?? null,
             ],
         ]);

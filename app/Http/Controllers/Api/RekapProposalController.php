@@ -47,6 +47,8 @@ class RekapProposalController extends Controller
 
         $filters = ProposalRecapFilters::validate($request, 20);
 
+        $effectiveYear = $filters['acuan_year'] ?? $filters['year'];
+
         $baseQuery = Proposal::query()
             ->with([
                 'user:id,name',
@@ -55,7 +57,7 @@ class RekapProposalController extends Controller
                 'skemaRef:id,nama',
             ])
             ->where('status_keputusan', $status)
-            ->when($filters['year'] !== null, fn (Builder $query) => $query->where('tahun_pelaksanaan', $filters['year']))
+            ->when($effectiveYear !== null, fn (Builder $query) => $query->where('tahun_pelaksanaan', $effectiveYear))
             ->when($filters['dosen_id'] !== null, fn (Builder $query) => $query->where('user_id', $filters['dosen_id']))
             ->when($filters['search'] !== null, function (Builder $query) use ($filters): void {
                 $term = '%'.$filters['search'].'%';
@@ -93,6 +95,8 @@ class RekapProposalController extends Controller
             'filters' => [
                 'status' => $status,
                 'tahun' => $filters['year'],
+                'acuan_akreditasi' => $filters['acuan_akreditasi'],
+                'tahun_acuan' => $filters['acuan_year'],
                 'dosen_id' => $filters['dosen_id'],
                 'search' => $filters['search'],
                 'sort_by' => $filters['sort_column'],
@@ -146,6 +150,10 @@ class RekapProposalController extends Controller
     {
         if ($total > 0) {
             return null;
+        }
+
+        if ($filters['acuan_akreditasi'] !== null) {
+            return 'Belum ada data';
         }
 
         if ($filters['dosen_id'] !== null) {

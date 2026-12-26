@@ -178,4 +178,29 @@ class ProposalPolicy
     {
         return $this->viewProposalRecap($user);
     }
+
+    /**
+     * Ringkasan capaian hanya untuk pemilik profil, Admin, dan Wakil Dekan.
+     */
+    public function viewRingkasanCapaian(User $user, User $target): bool
+    {
+        return $user->id === $target->id
+            || in_array($user->role, ['Admin', 'Wakil Dekan 3', 'Wakil Dekan'], true);
+    }
+
+    /**
+     * Agregat kinerja seluruh dosen hanya untuk Admin dan Wakil Dekan.
+     */
+    public function viewAgregatKinerja(User $user): bool
+    {
+        return in_array($user->role, ['Admin', 'Wakil Dekan 3', 'Wakil Dekan'], true);
+    }
+
+    /**
+     * Data historis per tahun hanya untuk Admin dan Wakil Dekan.
+     */
+    public function viewDataHistoris(User $user): bool
+    {
+        return in_array($user->role, ['Admin', 'Wakil Dekan 3', 'Wakil Dekan'], true);
+    }
 }

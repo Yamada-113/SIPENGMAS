@@ -51,10 +51,13 @@ use App\Http\Controllers\Dosen\DosenCekAnggotaProposal;
 use App\Http\Controllers\Dosen\DosenKonfirmasiAnggotaController;
 use App\Http\Controllers\Dosen\DosenListStatistikController;
 use App\Http\Controllers\Api\AnnouncementController;
+use App\Http\Controllers\Api\AgregatKinerjaController;
+use App\Http\Controllers\Api\DataHistorisController;
 use App\Http\Controllers\Api\FundedProposalController;
 use App\Http\Controllers\Api\ProgressReportRecapController;
 use App\Http\Controllers\Api\ProposalDetailController;
 use App\Http\Controllers\Api\RekapProposalController;
+use App\Http\Controllers\Api\RingkasanCapaianController;
 use App\Http\Controllers\Api\SelectionApplicantController;
 
 // --- WAKIL DEKAN 3 ---
@@ -143,6 +146,73 @@ Route::middleware('auth')->group(function () {
     Route::get('/api/rekap-proposal/tidak_didanai', [RekapProposalController::class, 'tidakDidanai'])
         ->middleware('role:Admin,Wakil Dekan 3')
         ->name('api.rekap_proposal_tidak_didanai');
+    Route::get('/api/ringkasan-capaian', [RingkasanCapaianController::class, 'index'])
+        ->name('api.ringkasan_capaian.index');
+    Route::get('/api/ringkasan-capaian/{user}', [RingkasanCapaianController::class, 'show'])
+        ->whereNumber('user')
+        ->name('api.ringkasan_capaian.show');
+    Route::get('/api/ringkasan-capaian/dosen/{user}', [RingkasanCapaianController::class, 'dosen'])
+        ->whereNumber('user')
+        ->name('api.ringkasan_capaian.dosen');
+    Route::get('/api/profile/ringkasan-capaian', [RingkasanCapaianController::class, 'index'])
+        ->name('api.profile.ringkasan_capaian.index');
+    Route::get('/api/profile/ringkasan-capaian/{user}', [RingkasanCapaianController::class, 'show'])
+        ->whereNumber('user')
+        ->name('api.profile.ringkasan_capaian.show');
+    Route::get('/api/dosen/{user}/ringkasan-capaian', [RingkasanCapaianController::class, 'show'])
+        ->whereNumber('user')
+        ->name('api.dosen.ringkasan_capaian.show');
+    Route::get('/api/statistik/ringkasan-capaian', [RingkasanCapaianController::class, 'index'])
+        ->name('api.statistik.ringkasan_capaian.index');
+    Route::get('/api/statistik/ringkasan-capaian/{user}', [RingkasanCapaianController::class, 'show'])
+        ->whereNumber('user')
+        ->name('api.statistik.ringkasan_capaian.show');
+    Route::get('/api/profil/ringkasan-capaian', [RingkasanCapaianController::class, 'index'])
+        ->name('api.profil.ringkasan_capaian.index');
+    Route::get('/api/profil/ringkasan-capaian/{user}', [RingkasanCapaianController::class, 'show'])
+        ->whereNumber('user')
+        ->name('api.profil.ringkasan_capaian.show');
+    Route::get('/api/dosen/ringkasan-capaian', [RingkasanCapaianController::class, 'index'])
+        ->name('api.dosen.ringkasan_capaian.index');
+    Route::get('/api/agregat-kinerja', [AgregatKinerjaController::class, 'index'])
+        ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan')
+        ->name('api.agregat_kinerja.index');
+    Route::get('/api/agregat-kinerja-dosen', [AgregatKinerjaController::class, 'index'])
+        ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan')
+        ->name('api.agregat_kinerja_dosen.index');
+    Route::get('/api/rekap-kinerja', [AgregatKinerjaController::class, 'index'])
+        ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan')
+        ->name('api.rekap_kinerja.index');
+    Route::get('/api/rekap-agregat', [AgregatKinerjaController::class, 'index'])
+        ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan')
+        ->name('api.rekap_agregat.index');
+    Route::get('/api/kinerja-dosen', [AgregatKinerjaController::class, 'index'])
+        ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan')
+        ->name('api.kinerja_dosen.index');
+    Route::get('/api/statistik/agregat-kinerja', [AgregatKinerjaController::class, 'index'])
+        ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan')
+        ->name('api.statistik.agregat_kinerja.index');
+    Route::get('/api/data-historis', [DataHistorisController::class, 'index'])
+        ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan')
+        ->name('api.data_historis.index');
+    Route::get('/api/historis', [DataHistorisController::class, 'index'])
+        ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan')
+        ->name('api.historis.index');
+    Route::get('/api/rekap-historis', [DataHistorisController::class, 'index'])
+        ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan')
+        ->name('api.rekap_historis.index');
+    Route::get('/api/statistik/data-historis', [DataHistorisController::class, 'index'])
+        ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan')
+        ->name('api.statistik.data_historis.index');
+    Route::get('/api/statistik/historis', [DataHistorisController::class, 'index'])
+        ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan')
+        ->name('api.statistik.historis.index');
+    Route::get('/api/data-historis-tahunan', [DataHistorisController::class, 'index'])
+        ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan')
+        ->name('api.data_historis_tahunan.index');
+    Route::get('/api/historis-tahunan', [DataHistorisController::class, 'index'])
+        ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan')
+        ->name('api.historis_tahunan.index');
     Route::get('/pemantauan-laporan-kegiatan', function () {
         return view('shared.progress_report_recap');
     })

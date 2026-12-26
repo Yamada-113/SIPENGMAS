@@ -52,11 +52,25 @@ class ProposalRecapFilters
             }
         };
 
+        $acuanRule = function (string $attribute, mixed $value, \Closure $fail): void {
+            if ($value === null || $value === '') {
+                return;
+            }
+
+            if (AkreditasiFilter::normalize($value) === null) {
+                $fail('Acuan akreditasi harus TS, TS-1, atau TS-2.');
+            }
+        };
+
         $rules = [
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
             'search' => ['sometimes', 'nullable', 'string', 'max:255'],
             'tahun' => ['sometimes', 'nullable', $yearRule],
             'year' => ['sometimes', 'nullable', $yearRule],
+            'acuan_akreditasi' => ['sometimes', 'nullable', $acuanRule],
+            'acuan' => ['sometimes', 'nullable', $acuanRule],
+            'akreditasi' => ['sometimes', 'nullable', $acuanRule],
+            'periode_akreditasi' => ['sometimes', 'nullable', $acuanRule],
             'sort' => ['sometimes', 'nullable', 'string', function (string $attribute, mixed $value, \Closure $fail): void {
                 if (! is_string($value) || ! preg_match('/^('.implode('|', self::SORT_COLUMNS).')(:(asc|desc))?$/i', trim($value))) {
                     $fail('Kolom urutan tidak valid.');
@@ -92,6 +106,15 @@ class ProposalRecapFilters
 
         $year = $validated['tahun'] ?? $validated['year'] ?? null;
         $year = $year === null || $year === '' ? null : (int) $year;
+
+        $acuan = null;
+        foreach (['acuan_akreditasi', 'acuan', 'akreditasi', 'periode_akreditasi'] as $param) {
+            if (isset($validated[$param]) && $validated[$param] !== '') {
+                $acuan = AkreditasiFilter::normalize($validated[$param]);
+                break;
+            }
+        }
+        $acuanYear = AkreditasiFilter::yearFor($acuan);
 
         $dosenId = null;
         foreach (['dosen_id', 'dosen', 'ketua_id', 'user_id'] as $param) {
@@ -150,6 +173,8 @@ class ProposalRecapFilters
 
         return [
             'year' => $year,
+            'acuan_akreditasi' => $acuan,
+            'acuan_year' => $acuanYear,
             'dosen_id' => $dosenId,
             'search' => $search,
             'sort_column' => $sortColumn,
