@@ -7,6 +7,7 @@ use App\Models\Proposal;
 use App\Models\ProposalLampiran;
 use App\Support\ProposalRecapFilters;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class AdminListStatistikController extends Controller
 {
@@ -89,7 +90,9 @@ class AdminListStatistikController extends Controller
         }
 
         $totalAnggaran = $kategori === 'proposal_didanai'
-            ? (clone $query)->reorder()->with('biaya')->get()->sum(fn (Proposal $item) => $item->total_dana)
+            ? (int) (clone $query)->reorder()->setEagerLoads([])->toBase()
+                ->join('proposal_core_biaya', 'proposal_core_biaya.proposal_id', '=', 'proposal.id')
+                ->sum(DB::raw('COALESCE(proposal_core_biaya.honor_output, 0) + COALESCE(proposal_core_biaya.belanja_non_operasional, 0) + COALESCE(proposal_core_biaya.transportasi, 0) + COALESCE(proposal_core_biaya.lain_lain, 0)'))
             : null;
 
         if (in_array($kategori, $proposalKategori, true)) {

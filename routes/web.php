@@ -802,7 +802,6 @@ Route::middleware('auth')->group(function () {
     // =====================================================================
     Route::prefix('dekan')->name('dekan.')->middleware('role:Dekan')->group(function () {
         Route::get('/dashboard', [DekanDashboardController::class, 'index'])
-            ->middleware('role:Dekan')
             ->name('dashboard');
 
         Route::controller(DekanMonitoringController::class)->group(function () {

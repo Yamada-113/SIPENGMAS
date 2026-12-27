@@ -77,7 +77,10 @@
             Ubah 'proposal' => $item MENJADI 'prop' => $item 
             agar sesuai dengan variabel $prop di dalam modal_action.blade.php
         --}}
-        @include('wakil_dekan3.partials.modal_action', ['prop' => $item])
+        @include('wakil_dekan3.partials.modal_action', [
+            'prop' => $item,
+            'dekanHasSignature' => $dekanHasSignature,
+        ])
     @endforeach
 
 @endsection

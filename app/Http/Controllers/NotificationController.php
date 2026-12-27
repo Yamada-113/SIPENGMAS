@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 
 class NotificationController extends Controller
 {
     public function markAllRead()
     {
         Auth::user()->unreadNotifications->markAsRead();
+        Cache::forget('layout_notifications_'.Auth::id());
         return redirect()->back();
     }
 
@@ -17,6 +19,7 @@ class NotificationController extends Controller
         $notification = Auth::user()->notifications()->find($id);
         if ($notification) {
             $notification->markAsRead();
+            Cache::forget('layout_notifications_'.Auth::id());
             $targetUrl = $notification->data['url'] ?? null;
             if ($targetUrl && $targetUrl !== '#') {
                 return redirect($targetUrl);

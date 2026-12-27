@@ -85,7 +85,17 @@ class WakilDekan3ValidasiController extends Controller
             'ditolak' => (clone $baseQuery)->where('status_progress', 99)
                 ->orderByDesc('updated_at')->paginate($perPage, ['*'], 'page_t')->withQueryString(),
         ];
-        return view('wakil_dekan3.wakil_dekan3_validasi', compact('data', 'years', 'selectedYear', 'perPage'));
+
+        $dekan = User::where('role', 'Dekan')->first();
+        $dekanHasSignature = $dekan && ! empty($dekan->tanda_tangan);
+
+        return view('wakil_dekan3.wakil_dekan3_validasi', compact(
+            'data',
+            'years',
+            'selectedYear',
+            'perPage',
+            'dekanHasSignature'
+        ));
     }
 
     public function updateKeputusan(Request $request, $id)

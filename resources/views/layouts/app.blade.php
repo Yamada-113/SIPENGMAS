@@ -130,8 +130,16 @@
 
                             @php
                                 $currentUser = auth()->user();
-                                $unreadCount = $currentUser->unreadNotifications()->count();
-                                $notifications = $currentUser->notifications()->latest()->limit(15)->get();
+                                $notificationCache = \Illuminate\Support\Facades\Cache::remember(
+                                    'layout_notifications_'.$currentUser->getKey(),
+                                    45,
+                                    fn () => [
+                                        'unread_count' => $currentUser->unreadNotifications()->count(),
+                                        'notifications' => $currentUser->notifications()->latest()->limit(15)->get(),
+                                    ]
+                                );
+                                $unreadCount = $notificationCache['unread_count'];
+                                $notifications = $notificationCache['notifications'];
                                 $badgeShowClass = $unreadCount == 0 ? 'd-none' : '';
                             @endphp
                             <span id="notif-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger {{ $badgeShowClass }}" style="font-size: 0.6rem;">

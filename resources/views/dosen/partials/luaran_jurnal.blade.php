@@ -1,5 +1,5 @@
 @php
-    $jurnalTersimpan = $detailProposal->outputs()->where('type', 'jurnal')->orderBy('id')->get();
+    $jurnalTersimpan = $detailProposal->outputs->where('type', 'jurnal')->values();
     $adaLaporan = $detailProposal->progressReports->isNotEmpty();
 
     $baris = old('journals');

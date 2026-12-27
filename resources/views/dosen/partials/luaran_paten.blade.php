@@ -1,5 +1,5 @@
 @php
-    $patenTersimpan = $detailProposal->outputs()->where('type', 'paten')->orderBy('id')->get();
+    $patenTersimpan = $detailProposal->outputs->where('type', 'paten')->values();
     $adaLaporan = $detailProposal->progressReports->isNotEmpty();
     $barisPaten = old('patents');
     if (! is_array($barisPaten) || $barisPaten === []) {

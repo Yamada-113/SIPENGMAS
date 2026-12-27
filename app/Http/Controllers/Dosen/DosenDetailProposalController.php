@@ -29,6 +29,7 @@ class DosenDetailProposalController extends Controller
             'assignmentLetter',
             'activityDocuments',
             'mediaLinks',
+            'outputs' => fn ($query) => $query->orderBy('id'),
             'progressReports' => fn ($query) => $query->latest(),
         ])->where('id', $id)->first();
 

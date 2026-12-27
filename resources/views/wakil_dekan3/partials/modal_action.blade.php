@@ -5,22 +5,18 @@
 --}}
 
 @php
-    use App\Models\User;
-
     // --- LOGIKA PENENTUAN BLOCKING TANDA TANGAN ---
 
     // Default: Boleh Setuju (Aman)
     $isSignatureAvailable = true;
     $targetRoleLabel = '';
-    $nextValidator = null;
 
     // 1. JIKA SKEMA PRODI -> WAJIB CEK TTD DEKAN
     if ($prop->skala_pelaksanaan == 'Prodi') {
         $targetRoleLabel = 'Dekan';
-        $nextValidator = User::where('role', 'Dekan')->first();
 
         // Jika Dekan belum punya TTD, maka BLOKIR (False)
-        if (!$nextValidator || empty($nextValidator->tanda_tangan)) {
+        if (! ($dekanHasSignature ?? false)) {
             $isSignatureAvailable = false;
         }
     }

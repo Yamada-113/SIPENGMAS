@@ -17,7 +17,7 @@ class WakilRektor3ValidasiController extends Controller
         $selectedYear = $request->input('year', $currentYear);
         $perPage = $request->input('per_page', 10);
         $search = $request->input('search');
-        $baseQuery = Proposal::with(['user', 'identitas', 'biaya'])
+        $baseQuery = Proposal::with(['user', 'identitas', 'biaya', 'skemaRef'])
             ->where('tahun_pelaksanaan', $selectedYear);
         if ($search) {
             $baseQuery->where(function ($q) use ($search) {

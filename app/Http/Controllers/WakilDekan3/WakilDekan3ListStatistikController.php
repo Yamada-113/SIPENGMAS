@@ -7,6 +7,7 @@ use App\Models\Proposal;
 use App\Models\ProposalLampiran;
 use App\Support\ProposalRecapFilters;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class WakilDekan3ListStatistikController extends Controller
 {
@@ -54,7 +55,9 @@ class WakilDekan3ListStatistikController extends Controller
                 });
             }
             if ($kategori == 'proposal_disetujui') {
-                $totalAnggaran = (clone $query)->reorder()->with('biaya')->get()->sum(fn (Proposal $item) => $item->total_dana);
+                $totalAnggaran = (int) (clone $query)->reorder()->setEagerLoads([])->toBase()
+                    ->join('proposal_core_biaya', 'proposal_core_biaya.proposal_id', '=', 'proposal.id')
+                    ->sum(DB::raw('COALESCE(proposal_core_biaya.honor_output, 0) + COALESCE(proposal_core_biaya.belanja_non_operasional, 0) + COALESCE(proposal_core_biaya.transportasi, 0) + COALESCE(proposal_core_biaya.lain_lain, 0)'));
             }
             ProposalRecapFilters::applySort($query, $sortColumn, $sortDirection);
             $items = $query->paginate($perPage)->withQueryString();

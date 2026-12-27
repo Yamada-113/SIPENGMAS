@@ -1,5 +1,5 @@
 @php
-    $manuskripTersimpan = $detailProposal->outputs()->where('type', 'manuskrip')->orderBy('id')->get();
+    $manuskripTersimpan = $detailProposal->outputs->where('type', 'manuskrip')->values();
     $adaLaporan = $detailProposal->progressReports->isNotEmpty();
     $barisManuskrip = old('manuscripts');
     if (! is_array($barisManuskrip) || $barisManuskrip === []) {
