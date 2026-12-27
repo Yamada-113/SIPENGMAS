@@ -12,6 +12,23 @@ use Illuminate\Validation\ValidationException;
 
 class RoleController extends Controller
 {
+    private const BUILT_IN_ROLES = [
+        'Admin',
+        'Dosen',
+        'Dosen Pengusul',
+        'Wakil Dekan',
+        'Wakil Dekan 3',
+        'Wakil Dekan Penelitian',
+        'Wakil Rektor 3',
+        'Dekan',
+        'Kepala Pusat 1',
+        'Kepala Pusat 2',
+        'Kepala Pusat 3',
+        'Kepala Pusat 4',
+        'Kepala Pusat 5',
+        'Reviewer',
+    ];
+
     public function index(Request $request): JsonResponse
     {
         abort_unless($request->user()?->can('viewAny', Role::class), 403);
@@ -102,16 +119,25 @@ class RoleController extends Controller
         }
 
         $oldNama = $role->nama;
+        $oldHakAkses = $role->hak_akses ?? $role->permissions ?? [];
 
-        DB::transaction(function () use ($request, $role, $updates, $oldNama): void {
+        DB::transaction(function () use ($request, $role, $updates, $oldNama, $oldHakAkses): void {
             $role->update($updates);
+            $newHakAkses = $role->hak_akses ?? $role->permissions ?? [];
 
             ActivityLog::record(
                 $request->user(),
                 'role.updated',
                 'Role "' . $oldNama . '" diperbarui.',
                 $role,
-                ['nama_lama' => $oldNama, 'nama' => $role->nama]
+                [
+                    'nama_lama' => $oldNama,
+                    'nama' => $role->nama,
+                    'hak_akses_lama' => $oldHakAkses,
+                    'hak_akses_baru' => $newHakAkses,
+                    'permissions_lama' => $oldHakAkses,
+                    'permissions_baru' => $newHakAkses,
+                ]
             );
         });
 
@@ -199,6 +225,17 @@ class RoleController extends Controller
 
     private function ensureUniqueNama(string $nama, ?int $ignoreId = null): void
     {
+        $normalizedNama = mb_strtolower($nama);
+        $builtInRoles = array_map('mb_strtolower', self::BUILT_IN_ROLES);
+
+        if (in_array($normalizedNama, $builtInRoles, true)) {
+            throw ValidationException::withMessages([
+                'nama' => 'Nama role sudah digunakan oleh role sistem.',
+                'name' => 'Nama role sudah digunakan oleh role sistem.',
+                'nama_role' => 'Nama role sudah digunakan oleh role sistem.',
+            ]);
+        }
+
         $duplicate = Role::query()
             ->where(function ($query) use ($nama): void {
                 $query->whereRaw('LOWER(nama) = ?', [mb_strtolower($nama)])

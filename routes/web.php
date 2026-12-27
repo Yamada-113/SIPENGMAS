@@ -323,7 +323,6 @@ Route::middleware('auth')->group(function () {
         $roleRouteSets = [
             ['api/roles', 'api.roles'],
             ['api/role', 'api.role'],
-            ['api/roles', 'roles'],
             ['api/manajemen-role', 'api.manajemen_role'],
             ['api/role-management', 'api.role_management'],
             ['api/admin/roles', 'api.admin.roles'],

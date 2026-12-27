@@ -44,6 +44,7 @@ class EnsureUserHasRole
         }
 
         $role = Role::query()
+            ->where('is_active', true)
             ->where(function ($query) use ($currentRole): void {
                 $query->where('nama', $currentRole)->orWhere('name', $currentRole);
             })

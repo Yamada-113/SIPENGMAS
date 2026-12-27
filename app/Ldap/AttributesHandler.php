@@ -19,7 +19,9 @@ class AttributesHandler
         $database->username = $ldap->getFirstAttribute('uid') ?? $ldap->getFirstAttribute('cn');
         $database->name     = $ldap->getFirstAttribute('displayName');
         $database->nidn     = $ldap->getFirstAttribute('description');
-        $database->role     = 'Dosen';
+        if (! $database->exists || empty($database->role)) {
+            $database->role = 'Dosen';
+        }
         $database->password = null;
     }
 }

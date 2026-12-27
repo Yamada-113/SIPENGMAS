@@ -34,6 +34,32 @@ class RolePolicy
 
     private function isAdmin(User $user): bool
     {
-        return $user->role === 'Admin';
+        if ($user->role === 'Admin') {
+            return true;
+        }
+
+        if (empty($user->role)) {
+            return false;
+        }
+
+        $role = Role::query()
+            ->where('is_active', true)
+            ->where(function ($query) use ($user): void {
+                $query->where('nama', $user->role)->orWhere('name', $user->role);
+            })
+            ->first();
+
+        if (! $role) {
+            return false;
+        }
+
+        $permissions = $role->hak_akses ?? $role->permissions ?? [];
+
+        if (! is_array($permissions)) {
+            return false;
+        }
+
+        return in_array('Admin', $permissions, true)
+            || (array_key_exists('Admin', $permissions) && (bool) $permissions['Admin']);
     }
 }
