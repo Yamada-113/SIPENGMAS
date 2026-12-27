@@ -33,6 +33,14 @@
 
         <div class="card shadow-sm border-0 mb-5">
             <div class="card-body p-0">
+                @if ($kategori === 'proposal_didanai')
+                    @include('shared.partials.proposal_recap_table', [
+                        'items' => $items,
+                        'emptyMessage' => $emptyMessage,
+                        'showStatus' => true,
+                        'detailRoute' => 'admin.rekapitulasi.detail',
+                    ])
+                @else
                 <div class="table-responsive">
                     <table class="table align-middle mb-0 table-hover">
                         <thead class="bg-light">
@@ -190,6 +198,7 @@
                         </tbody>
                     </table>
                 </div>
+                @endif
             </div>
 
             @if ($items->total() > 0)

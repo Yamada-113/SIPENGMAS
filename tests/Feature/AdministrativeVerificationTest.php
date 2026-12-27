@@ -27,7 +27,8 @@ class AdministrativeVerificationTest extends TestCase
         $this->get(route('wakil_dekan3.administrative_verification.page', $proposal))
             ->assertOk()
             ->assertSee('Checklist Pemeriksaan Administrasi')
-            ->assertSee('Tidak Lulus (Revisi)')
+            ->assertSee('Lolos')
+            ->assertSee('Tidak Lolos (Revisi)')
             ->assertSee('Simpan Hasil');
     }
 
@@ -54,7 +55,7 @@ class AdministrativeVerificationTest extends TestCase
         $this->actingAs($this->createUser('Wakil Dekan 3'))
             ->get(route('wakil_dekan3.validasi.detail', $proposal))
             ->assertOk()
-            ->assertSee('Pemeriksaan administrasi belum lulus.')
+            ->assertSee('Pemeriksaan administrasi belum lolos.')
             ->assertSee(route('wakil_dekan3.administrative_verification.page', $proposal))
             ->assertSee('disabled title="Selesaikan pemeriksaan administrasi terlebih dahulu"', false);
 
@@ -64,7 +65,7 @@ class AdministrativeVerificationTest extends TestCase
 
         $this->get(route('wakil_dekan3.validasi.detail', $proposal))
             ->assertOk()
-            ->assertSee('Pemeriksaan administrasi <strong>Lulus</strong>.', false)
+            ->assertSee('Pemeriksaan administrasi <strong>Lolos</strong>.', false)
             ->assertDontSee('disabled title="Selesaikan pemeriksaan administrasi terlebih dahulu"', false);
     }
 
@@ -119,7 +120,7 @@ class AdministrativeVerificationTest extends TestCase
             ->assertJsonValidationErrors('catatan_revisi')
             ->assertJsonPath(
                 'errors.catatan_revisi.0',
-                'Catatan alasan revisi wajib diisi jika hasil Tidak Lulus (Revisi).'
+                'Catatan alasan revisi wajib diisi jika hasil Tidak Lolos (Revisi).'
             );
 
         $payload['catatan_revisi'] = 'RAB perlu diperbaiki.';

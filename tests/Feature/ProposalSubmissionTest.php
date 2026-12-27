@@ -330,6 +330,95 @@ class ProposalSubmissionTest extends TestCase
             ->assertSee('10,00 MB');
     }
 
+    public function test_submission_saves_non_dosen_members_and_displays_them_in_proposal_detail(): void
+    {
+        Storage::fake('local');
+        [$skema, $jenisKegiatan] = $this->createOptions();
+        $user = $this->createDosen();
+        $payload = $this->validSubmission($skema, $jenisKegiatan);
+        $payload['anggota_non_dosen'] = [[
+            'nama' => 'Mitra Kegiatan',
+            'instansi' => 'Komunitas Sejahtera',
+            'peran' => 'Fasilitator',
+            'jenis' => 'non_dosen',
+        ]];
+        $originalContainer = $this->mockMahasiswaDirectory([
+            [
+                'description' => ['2026000001'],
+                'displayname' => ['Nama Resmi Mahasiswa'],
+            ],
+        ], ['2026000001']);
+
+        try {
+            $this->actingAs($user)
+                ->postJson(route('dosen.tesproposal.store'), $payload)
+                ->assertOk()
+                ->assertJsonPath('success', true);
+        } finally {
+            Container::setInstance($originalContainer);
+        }
+
+        $proposal = Proposal::firstOrFail();
+        $this->assertDatabaseHas('proposal_members', [
+            'proposal_id' => $proposal->id,
+            'jenis' => 'non_dosen',
+            'nama' => 'Mitra Kegiatan',
+            'instansi' => 'Komunitas Sejahtera',
+            'peran' => 'Fasilitator',
+        ]);
+        $this->assertSame(1, $proposal->anggotaMahasiswa()->count());
+
+        $this->actingAs($user)
+            ->get(route('dosen.detail_proposal', $proposal->id))
+            ->assertOk()
+            ->assertSee('Mitra Kegiatan')
+            ->assertSee('Komunitas Sejahtera')
+            ->assertSee('Non-Dosen');
+
+        $this->actingAs($user)
+            ->getJson(route('api.proposal.detail.show', $proposal))
+            ->assertOk()
+            ->assertJsonPath('anggota.non_dosen.0.nama', 'Mitra Kegiatan')
+            ->assertJsonPath('anggota.non_dosen.0.jenis', 'non_dosen');
+
+        $admin = User::create(['name' => 'Admin Detail', 'role' => 'Admin']);
+        $this->actingAs($admin)
+            ->get(route('admin.rekapitulasi.detail', $proposal->id))
+            ->assertOk()
+            ->assertSee('Mitra Kegiatan')
+            ->assertSee('Komunitas Sejahtera')
+            ->assertSee('Non-Dosen');
+    }
+
+    public function test_submission_rejects_incomplete_or_unsupported_non_dosen_member_data(): void
+    {
+        Storage::fake('local');
+        [$skema, $jenisKegiatan] = $this->createOptions();
+        $invalidMembers = [
+            ['nama' => '', 'instansi' => 'Instansi', 'peran' => 'Mitra'],
+            ['nama' => 'Nama', 'instansi' => '', 'peran' => 'Mitra'],
+            ['nama' => 'Nama', 'instansi' => 'Instansi', 'peran' => 'Mitra', 'jenis' => 'mahasiswa'],
+        ];
+        $invalidFields = [
+            'anggota_non_dosen.0.nama',
+            'anggota_non_dosen.0.instansi',
+            'anggota_non_dosen.0.jenis',
+        ];
+
+        foreach ($invalidMembers as $index => $member) {
+            $payload = $this->validSubmission($skema, $jenisKegiatan);
+            $payload['anggota_non_dosen'] = [$member];
+
+            $this->actingAs($this->createDosen())
+                ->postJson(route('dosen.tesproposal.store'), $payload)
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors($invalidFields[$index]);
+        }
+
+        $this->assertSame(0, Proposal::count());
+        $this->assertDatabaseCount('proposal_members', 0);
+    }
+
     public function test_submission_enters_administrative_verification_without_blocking_member_invitations(): void
     {
         Storage::fake('local');

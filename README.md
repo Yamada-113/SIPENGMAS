@@ -74,7 +74,7 @@ Total anggaran proposal Didanai / disetujui-selesai tampil pada `/admin/statisti
 
 ## Rekap Proposal (Batch 1A)
 
-Endpoint rekap proposal hanya dapat diakses oleh `Admin` dan `Wakil Dekan 3`; role lain dan pengusul biasa ditolak `403`.
+Endpoint rekap proposal hanya dapat diakses oleh `Admin` dan `Wakil Dekan` (termasuk akun dengan role lama `Wakil Dekan 3`); role lain dan pengusul biasa ditolak `403`.
 
 | Endpoint | Keterangan |
 | --- | --- |
@@ -140,6 +140,35 @@ Untuk `tidak-didanai`, setiap baris juga memuat `alasan_penolakan` (serta alias 
 Halaman rekap yang sudah ada juga menerima parameter `year`/`tahun`, `dosen_id`, dan parameter urutan yang sama:
 - `/admin/statistik/proposal_didanai`, `/admin/statistik/proposal_tidak_didanai`
 - `/wakil_dekan3/statistik/proposal_disetujui`, `/wakil_dekan3/statistik/proposal_tidak_didanai`
+
+### Rekap Didanai, role, dan Panduan publik
+
+- Halaman `/rekap/proposal-didanai` menampilkan judul, ketua, skema, anggaran, tahun, dan total seluruh anggaran untuk proposal berstatus `Didanai`. Halaman dan endpoint rekap hanya dapat diakses Admin dan Wakil Dekan.
+- Admin dapat membuat role dan memilih hak akses melalui `/admin/kelola-role` atau menu **Role & Hak Akses** pada halaman customization.
+- Halaman depan `/` dapat dibuka tanpa login dan berisi langkah penggunaan untuk Pengusul, Admin, dan Wakil Dekan. Dokumen panduan yang dipublikasikan akan ditautkan menurut role pada judul panduan.
+- Tenggat pengajuan proposal diatur dari **Kelola Call for Proposal** pada panel Admin. Tenggat tersimpan per call dan ikut ditampilkan pada halaman call.
+- Form proposal menerima anggota non-dosen secara opsional. Minimal satu anggota mahasiswa tetap wajib diisi secara terpisah.
+
+### Menjalankan pengujian
+
+Jalankan tes otomatis terkait fitur melalui PHPUnit:
+
+```powershell
+php vendor\phpunit\phpunit\phpunit --filter=FundedProposalRecapTest
+php vendor\phpunit\phpunit\phpunit --filter=ProposalDeadlineTest
+php vendor\phpunit\phpunit\phpunit --filter=PublicGuidePageTest
+php vendor\phpunit\phpunit\phpunit --filter=RoleManagementTest
+php vendor\phpunit\phpunit\phpunit --filter=ProposalSubmissionTest
+```
+
+Untuk uji manual, jalankan migrasi pada basis data lokal dan mulai aplikasi (`php artisan serve`; jalankan `npm run dev` di terminal lain bila Vite diperlukan). Buka alamat lokal yang ditampilkan Laravel:
+
+1. Tanpa login, buka `/` dan pastikan ketiga panduan peran tampil. Coba lebar viewport 360 px dan 1366 px; konten harus tetap terbaca tanpa scroll horizontal.
+2. Login sebagai Admin, buka **Kelola Call for Proposal**, buat atau edit call, lalu pilih tenggat. Coba tanggal kosong, sebelum hari ini, dan sebelum tanggal buka (harus ditolak); simpan tanggal valid lalu periksa tanggal pada daftar dan halaman call.
+3. Dari menu customization buka **Role & Hak Akses**. Tambahkan nama role dengan beberapa hak akses, lalu pastikan muncul pada daftar. Ulangi dengan nama kosong dan duplikat (keduanya harus ditolak).
+4. Ajukan proposal memakai form pengusul dengan anggota non-dosen yang memiliki nama, instansi, dan peran. Pastikan anggota terlihat pada detail proposal dan anggota mahasiswa wajib tetap dipenuhi. Coba nama/instansi kosong atau jenis non-dosen yang tidak valid untuk memastikan validasi menolak.
+5. Siapkan minimal satu proposal Didanai dan satu proposal berstatus lain, lalu login sebagai Admin atau Wakil Dekan dan buka `/rekap/proposal-didanai`. Pastikan hanya proposal Didanai tampil dan total anggaran sesuai jumlah seluruh baris. Uji juga saat tidak ada proposal Didanai.
+6. Login sebagai role selain Admin/Wakil Dekan lalu buka halaman rekap dan panggil `GET /api/rekap-proposal-didanai`; keduanya harus ditolak dengan HTTP `403`.
 
 Untuk mengulang dari awal (data lokal akan terhapus): `php artisan migrate:fresh`
 

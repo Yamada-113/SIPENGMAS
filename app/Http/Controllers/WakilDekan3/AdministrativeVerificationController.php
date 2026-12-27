@@ -88,7 +88,7 @@ class AdministrativeVerificationController extends Controller
             'checklist_items.array' => 'Format checklist pemeriksaan tidak valid.',
             'hasil.required' => 'Pilih hasil pemeriksaan administrasi.',
             'hasil.in' => 'Hasil pemeriksaan tidak valid.',
-            'catatan_revisi.required_if' => 'Catatan alasan revisi wajib diisi jika hasil Tidak Lulus (Revisi).',
+            'catatan_revisi.required_if' => 'Catatan alasan revisi wajib diisi jika hasil Tidak Lolos (Revisi).',
             'catatan_revisi.string' => 'Catatan alasan revisi harus berupa teks.',
             'catatan_revisi.max' => 'Catatan alasan revisi maksimal 5000 karakter.',
         ];
@@ -109,7 +109,7 @@ class AdministrativeVerificationController extends Controller
 
         if ($validated['hasil'] === 'lulus' && in_array('tidak_sesuai', $validated['checklist_items'], true)) {
             throw ValidationException::withMessages([
-                'checklist_items' => 'Semua item checklist harus Sesuai untuk menetapkan hasil Lulus.',
+                'checklist_items' => 'Semua item checklist harus Sesuai untuk menetapkan hasil Lolos.',
             ]);
         }
 

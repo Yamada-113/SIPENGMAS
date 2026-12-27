@@ -297,7 +297,8 @@
                         @foreach ($anggota as $item)
                             @php
                                 $isKetua = ($item->tipe ?? '') === 'Ketua';
-                                $inisial = $isKetua ? 'D' : 'A';
+                                $isNonDosen = ($item->tipe ?? '') === 'Non-Dosen';
+                                $inisial = $isKetua ? 'D' : ($isNonDosen ? 'N' : 'A');
                             @endphp
                             <div class="list-group-item px-3 py-3">
                                 <div class="d-flex align-items-center justify-content-between">
@@ -309,11 +310,13 @@
                                         <div class="flex-grow-1 ms-3">
                                             <h6 class="mb-0 fw-bold text-dark" style="font-size: 0.95rem;">
                                                 {{ $item->nama }}</h6>
-                                            <small class="text-muted">{{ $item->peran }}</small>
+                                            <small class="text-muted">{{ $item->peran }}@if (! empty($item->instansi)) &middot; {{ $item->instansi }}@endif</small>
                                         </div>
                                     </div>
                                     @if ($isKetua)
                                         <span class="badge bg-primary rounded-pill">Ketua</span>
+                                    @elseif ($isNonDosen)
+                                        <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill">Non-Dosen</span>
                                     @endif
                                 </div>
                             </div>

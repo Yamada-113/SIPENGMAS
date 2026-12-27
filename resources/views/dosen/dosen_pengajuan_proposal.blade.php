@@ -554,6 +554,7 @@
                                         <td>
                                             {{ $nonDosen['nama'] ?? '' }}
                                             <input type="hidden" name="anggota_non_dosen[{{ $index }}][nama]" value="{{ $nonDosen['nama'] ?? '' }}">
+                                            <input type="hidden" name="anggota_non_dosen[{{ $index }}][jenis]" value="{{ $nonDosen['jenis'] ?? 'non_dosen' }}">
                                         </td>
                                         <td>
                                             {{ $nonDosen['instansi'] ?? '' }}
@@ -1847,6 +1848,7 @@
                     ['nama', nama],
                     ['instansi', instansi],
                     ['peran', peran],
+                    ['jenis', 'non_dosen'],
                 ].forEach(([field, value]) => {
                     const cell = row.insertCell();
                     cell.textContent = value;

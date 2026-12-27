@@ -166,7 +166,8 @@
                             @php
                                 $isMahasiswa =
                                     str_contains($item->peran ?? '', 'Mahasiswa') || ($item->tipe ?? '') == 'Mahasiswa';
-                                $inisial = $isMahasiswa ? 'M' : 'D';
+                                $isNonDosen = ($item->tipe ?? '') === 'Non-Dosen';
+                                $inisial = $isMahasiswa ? 'M' : ($isNonDosen ? 'N' : 'D');
                                 $isKetua = ($item->tipe ?? '') === 'Ketua';
                             @endphp
                             <div class="list-group-item px-3 py-3">
@@ -177,10 +178,13 @@
                                     </div>
                                     <div class="flex-grow-1 ms-3">
                                         <h6 class="mb-0 fw-bold text-dark small">{{ $item->nama }}</h6>
-                                        <small class="text-muted d-block">{{ $item->peran }}</small>
+                                        <small class="text-muted d-block">{{ $item->peran }}@if (! empty($item->instansi)) &middot; {{ $item->instansi }}@endif</small>
                                     </div>
                                     @if ($isKetua)
                                         <span class="badge bg-primary rounded-pill" style="font-size: 0.6rem;">Ketua</span>
+                                    @elseif($isNonDosen)
+                                        <span class="badge bg-info-subtle text-info rounded-pill border border-info-subtle"
+                                            style="font-size: 0.6rem;">Non-Dosen</span>
                                     @endif
                                 </div>
                             </div>

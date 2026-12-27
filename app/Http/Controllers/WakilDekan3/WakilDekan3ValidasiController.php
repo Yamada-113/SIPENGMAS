@@ -122,7 +122,7 @@ class WakilDekan3ValidasiController extends Controller
                     $verification = $lockedProposal->verificationChecklist()->lockForUpdate()->first();
                     if ($verification?->hasil !== 'lulus') {
                         throw ValidationException::withMessages([
-                            'keputusan' => 'Proposal harus lulus pemeriksaan administrasi sebelum diteruskan.',
+                            'keputusan' => 'Proposal harus lolos pemeriksaan administrasi sebelum diteruskan.',
                         ]);
                     }
 

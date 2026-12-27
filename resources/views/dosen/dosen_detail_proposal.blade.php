@@ -422,7 +422,8 @@
                         @foreach ($anggota as $item)
                             @php
                                 $isMahasiswa = str_contains($item->peran ?? '', 'Mahasiswa') || ($item->tipe ?? '') == 'Mahasiswa';
-                                $inisial = $isMahasiswa ? 'M' : 'D';
+                                $isNonDosen = ($item->tipe ?? '') === 'Non-Dosen';
+                                $inisial = $isMahasiswa ? 'M' : ($isNonDosen ? 'N' : 'D');
                                 $isKetua = ($item->tipe ?? '') === 'Ketua';
                                 $statusApproved = $isKetua ? 1 : $item->is_approved_dosen ?? 0;
                             @endphp
@@ -443,7 +444,13 @@
                                         </div>
                                     </div>
 
-                                    @if (!$isMahasiswa)
+                                    @if ($isNonDosen)
+                                        <div class="ms-2">
+                                            <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill">
+                                                Non-Dosen
+                                            </span>
+                                        </div>
+                                    @elseif (!$isMahasiswa)
                                         <div class="ms-2">
                                             @if ($statusApproved == 1)
                                                 <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">

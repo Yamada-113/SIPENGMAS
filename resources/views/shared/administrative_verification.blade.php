@@ -123,12 +123,12 @@
                             <div class="form-check mb-2">
                                 <input class="form-check-input" type="radio" name="hasil" id="hasil-lulus"
                                     value="lulus" {{ $savedResult === 'lulus' ? 'checked' : '' }} required>
-                                <label class="form-check-label" for="hasil-lulus">Lulus</label>
+                                <label class="form-check-label" for="hasil-lulus">Lolos</label>
                             </div>
                             <div class="form-check mb-3">
                                 <input class="form-check-input" type="radio" name="hasil" id="hasil-revisi"
                                     value="revisi" {{ $savedResult === 'revisi' ? 'checked' : '' }} required>
-                                <label class="form-check-label" for="hasil-revisi">Tidak Lulus (Revisi)</label>
+                                <label class="form-check-label" for="hasil-revisi">Tidak Lolos (Revisi)</label>
                             </div>
 
                             <div id="revision-note-group" class="mb-3 {{ $savedResult === 'revisi' ? '' : 'd-none' }}">
@@ -138,7 +138,7 @@
                                 <textarea class="form-control" id="catatan_revisi" name="catatan_revisi" rows="4"
                                     maxlength="5000"
                                     placeholder="Jelaskan dokumen atau bagian yang perlu diperbaiki.">{{ $proposal->verificationChecklist?->catatan_revisi }}</textarea>
-                                <div class="form-text">Wajib diisi untuk hasil Tidak Lulus (Revisi).</div>
+                                <div class="form-text">Wajib diisi untuk hasil Tidak Lolos (Revisi).</div>
                             </div>
 
                             <button id="save-verification" class="btn btn-success w-100 fw-semibold" type="submit">
@@ -238,7 +238,7 @@
                 }
 
                 if (selectedResult === 'revisi' && !noteInput.value.trim()) {
-                    showMessage('Catatan alasan revisi wajib diisi untuk hasil Tidak Lulus (Revisi).', 'warning');
+                    showMessage('Catatan alasan revisi wajib diisi untuk hasil Tidak Lolos (Revisi).', 'warning');
                     noteInput.focus();
                     return;
                 }

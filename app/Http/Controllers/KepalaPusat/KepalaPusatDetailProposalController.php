@@ -36,7 +36,8 @@ class KepalaPusatDetailProposalController extends Controller
             'user',
             'skemaRef',
             'anggotaDosen',
-            'anggotaMahasiswa'
+            'anggotaMahasiswa',
+            'members',
         ])->where('id', $id)->first();
         if (!$detailProposal) {
             return redirect()->back()->with('error', 'Proposal tidak ditemukan.');
@@ -49,9 +50,16 @@ class KepalaPusatDetailProposalController extends Controller
             'peran' => 'Ketua Pengusul',
             'tipe'  => 'Ketua'
         ];
+        $anggotaNonDosen = $detailProposal->members->map(fn ($member) => (object) [
+            'nama' => $member->nama,
+            'instansi' => $member->instansi,
+            'peran' => $member->peran,
+            'tipe' => 'Non-Dosen',
+        ]);
         $anggota = collect([$ketua])
             ->merge($detailProposal->anggotaDosen)
-            ->merge($detailProposal->anggotaMahasiswa);
+            ->merge($detailProposal->anggotaMahasiswa)
+            ->merge($anggotaNonDosen);
         $lampiran = ProposalLampiran::where('proposal_id', $id)->get();
         return view('kepala_pusat.kepala_pusat_detail_proposal', compact('detailProposal', 'anggota', 'lampiran'));
     }

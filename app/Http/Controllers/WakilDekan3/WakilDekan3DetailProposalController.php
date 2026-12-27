@@ -19,6 +19,7 @@ class WakilDekan3DetailProposalController extends Controller
             'skemaRef',
             'anggotaDosen',
             'anggotaMahasiswa',
+            'members',
             'verificationChecklist',
         ])->where('id', $id)->firstOrFail();
 
@@ -31,9 +32,16 @@ class WakilDekan3DetailProposalController extends Controller
             'peran' => 'Ketua Pengusul',
             'tipe'  => 'Ketua'
         ];
+        $anggotaNonDosen = $detailProposal->members->map(fn ($member) => (object) [
+            'nama' => $member->nama,
+            'instansi' => $member->instansi,
+            'peran' => $member->peran,
+            'tipe' => 'Non-Dosen',
+        ]);
         $anggota = collect([$ketua])
             ->merge($detailProposal->anggotaDosen)
-            ->merge($detailProposal->anggotaMahasiswa);
+            ->merge($detailProposal->anggotaMahasiswa)
+            ->merge($anggotaNonDosen);
         $lampiran = ProposalLampiran::where('proposal_id', $id)->get();
         return view('wakil_dekan3.wakil_dekan3_detail_proposal', compact(
             'detailProposal',

@@ -171,6 +171,20 @@
 
             const updateProposalDeadlineAvailability = () => {
                 proposalDeadlineInput.disabled = !(openDateInput.value && closeDateInput.value);
+                const today = new Date();
+                const minimumDate = [
+                    today.getFullYear(),
+                    String(today.getMonth() + 1).padStart(2, '0'),
+                    String(today.getDate()).padStart(2, '0'),
+                ].join('-');
+                proposalDeadlineInput.min = openDateInput.value > minimumDate
+                    ? openDateInput.value
+                    : minimumDate;
+                proposalDeadlineInput.setCustomValidity(
+                    proposalDeadlineInput.value && proposalDeadlineInput.value < proposalDeadlineInput.min
+                        ? 'Tanggal tenggat tidak boleh sebelum hari ini atau tanggal buka call.'
+                        : ''
+                );
             };
 
             const appendCell = (row, text, className = '') => {
@@ -399,6 +413,7 @@
             cancelEditButton.addEventListener('click', resetForm);
             openDateInput.addEventListener('input', updateProposalDeadlineAvailability);
             closeDateInput.addEventListener('input', updateProposalDeadlineAvailability);
+            proposalDeadlineInput.addEventListener('input', updateProposalDeadlineAvailability);
             previousButton.addEventListener('click', () => loadAnnouncements(currentPage - 1));
             nextButton.addEventListener('click', () => loadAnnouncements(currentPage + 1));
             updateProposalDeadlineAvailability();

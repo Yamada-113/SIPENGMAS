@@ -17,6 +17,7 @@ class FundedProposalRecapTest extends TestCase
     use RefreshDatabase;
 
     private const ADMIN_RECAP_ROUTE = 'admin.statistik.list';
+
     private const WAKIL_DEKAN_RECAP_ROUTE = 'wakil_dekan3.statistik.list';
 
     public function test_admin_and_wakil_dekan_3_can_view_total_anggaran_on_existing_history_pages(): void
@@ -209,10 +210,75 @@ class FundedProposalRecapTest extends TestCase
         }
     }
 
-    public function test_dedicated_recap_page_and_endpoint_are_not_registered(): void
+    public function test_dedicated_recap_page_and_endpoint_are_registered(): void
     {
-        $this->assertFalse(\Illuminate\Support\Facades\Route::has('rekap_proposal_didanai.index'));
-        $this->assertFalse(\Illuminate\Support\Facades\Route::has('api.rekap_proposal_didanai.index'));
+        $this->assertTrue(\Illuminate\Support\Facades\Route::has('rekap_proposal_didanai.index'));
+        $this->assertTrue(\Illuminate\Support\Facades\Route::has('api.rekap_proposal_didanai.index'));
+    }
+
+    public function test_dedicated_recap_page_and_endpoint_allow_admin_and_wakil_dekan_only(): void
+    {
+        $this->withoutVite();
+        $funded = $this->createFundedProposal('Proposal didanai', 'Ketua A', 1_250_000);
+        $this->createFundedProposal('Proposal tidak didanai', 'Ketua B', 4_000_000, 2026, 1, 'Skema Penelitian', 'Tidak Didanai');
+
+        foreach (['Admin', 'Wakil Dekan'] as $role) {
+            $user = $this->createUser($role);
+
+            $this->actingAs($user)
+                ->get(route('rekap_proposal_didanai.index'))
+                ->assertOk()
+                ->assertSee('Rekap Proposal Didanai')
+                ->assertSee('Proposal didanai')
+                ->assertSee('Rp 1.250.000')
+                ->assertSee('Total Anggaran')
+                ->assertDontSee('Proposal tidak didanai');
+
+            $this->actingAs($user)
+                ->getJson(route('api.rekap_proposal_didanai.index'))
+                ->assertOk()
+                ->assertJsonPath('data.0.id', $funded->id)
+                ->assertJsonPath('total_anggaran', 1_250_000);
+        }
+
+        foreach (['Dosen Pengusul', 'Dosen', 'Dekan', 'Wakil Rektor 3'] as $role) {
+            $user = $this->createUser($role);
+
+            $this->actingAs($user)
+                ->get(route('rekap_proposal_didanai.index'))
+                ->assertForbidden();
+
+            $this->actingAs($user)
+                ->getJson(route('api.rekap_proposal_didanai.index'))
+                ->assertForbidden();
+        }
+    }
+
+    public function test_dedicated_recap_shows_empty_state_and_only_funded_rows(): void
+    {
+        $this->withoutVite();
+        $this->createFundedProposal('Proposal tidak didanai', 'Ketua A', 1_000_000, 2026, 1, 'Skema Penelitian', 'Tidak Didanai');
+
+        $this->actingAs($this->createUser('Admin'))
+            ->get(route('rekap_proposal_didanai.index'))
+            ->assertOk()
+            ->assertSee('Belum ada proposal didanai')
+            ->assertSee('Rp 0')
+            ->assertDontSee('Proposal tidak didanai');
+    }
+
+    public function test_dedicated_page_total_includes_rows_on_other_pages(): void
+    {
+        $this->withoutVite();
+        foreach (range(1, 12) as $index) {
+            $this->createFundedProposal('Kegiatan '.$index, 'Ketua '.$index, 1_000_000, 2026);
+        }
+
+        $this->actingAs($this->createUser('Admin'))
+            ->get(route('rekap_proposal_didanai.index', ['per_page' => 2]))
+            ->assertOk()
+            ->assertSee('Rp 12.000.000')
+            ->assertSee('12 proposal didanai');
     }
 
     private function createFundedProposal(

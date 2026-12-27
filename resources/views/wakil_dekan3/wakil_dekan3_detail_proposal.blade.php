@@ -157,12 +157,12 @@
 
                             @if ($checklistLulus)
                                 <div class="alert alert-success py-2 small mb-3" role="status">
-                                    <i class="bi bi-check-circle-fill me-1"></i>Pemeriksaan administrasi <strong>Lulus</strong>.
+                                    <i class="bi bi-check-circle-fill me-1"></i>Pemeriksaan administrasi <strong>Lolos</strong>.
                                     Proposal siap divalidasi.
                                 </div>
                             @else
                                 <div class="alert alert-warning py-2 small mb-3" role="status">
-                                    Pemeriksaan administrasi belum lulus. Isi
+                                    Pemeriksaan administrasi belum lolos. Isi
                                     <a href="{{ route('wakil_dekan3.administrative_verification.page', $detailProposal) }}"
                                         class="alert-link fw-semibold">Checklist Pemeriksaan Administrasi</a>
                                     terlebih dahulu sebelum menyetujui proposal.
@@ -199,7 +199,8 @@
                             @php
                                 $isMahasiswa =
                                     str_contains($item->peran ?? '', 'Mahasiswa') || ($item->tipe ?? '') == 'Mahasiswa';
-                                $inisial = $isMahasiswa ? 'M' : 'D';
+                                $isNonDosen = ($item->tipe ?? '') === 'Non-Dosen';
+                                $inisial = $isMahasiswa ? 'M' : ($isNonDosen ? 'N' : 'D');
                                 $isKetua = ($item->tipe ?? '') === 'Ketua';
                                 $statusApproved = $isKetua ? 1 : $item->is_approved_dosen ?? 0;
                             @endphp
@@ -212,10 +213,13 @@
                                     </div>
                                     <div class="flex-grow-1 ms-3">
                                         <h6 class="mb-0 fw-bold text-dark small">{{ $item->nama }}</h6>
-                                        <small class="text-muted d-block">{{ $item->peran }}</small>
+                                        <small class="text-muted d-block">{{ $item->peran }}@if (! empty($item->instansi)) &middot; {{ $item->instansi }}@endif</small>
                                     </div>
                                     @if ($isKetua)
                                         <span class="badge bg-primary rounded-pill" style="font-size: 0.6rem;">Ketua</span>
+                                    @elseif($isNonDosen)
+                                        <span class="badge bg-info-subtle text-info rounded-pill border border-info-subtle"
+                                            style="font-size: 0.6rem;">Non-Dosen</span>
                                     @elseif($statusApproved == 1 && !$isMahasiswa)
                                         <span
                                             class="badge bg-success-subtle text-success rounded-pill border border-success-subtle"

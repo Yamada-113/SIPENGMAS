@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\View\View;
 
 class RekapProposalController extends Controller
 {
@@ -39,6 +40,43 @@ class RekapProposalController extends Controller
     public function tidakDidanai(Request $request): JsonResponse
     {
         return $this->respond($request, 'Tidak Didanai');
+    }
+
+    public function page(Request $request): View
+    {
+        Gate::authorize('viewProposalRecap', Proposal::class);
+
+        $filters = ProposalRecapFilters::validate($request, 10);
+        $effectiveYear = $filters['acuan_year'] ?? $filters['year'];
+        $query = Proposal::query()
+            ->with(['user:id,name', 'identitas:proposal_id,judul', 'biaya', 'skemaRef:id,nama'])
+            ->where('status_keputusan', 'Didanai')
+            ->when($effectiveYear !== null, fn (Builder $builder) => $builder->where('tahun_pelaksanaan', $effectiveYear))
+            ->when($filters['dosen_id'] !== null, fn (Builder $builder) => $builder->where('user_id', $filters['dosen_id']))
+            ->when($filters['search'] !== null, function (Builder $builder) use ($filters): void {
+                $term = '%'.$filters['search'].'%';
+                $builder->where(function (Builder $inner) use ($term): void {
+                    $inner->whereHas('identitas', fn (Builder $identitas) => $identitas->where('judul', 'like', $term))
+                        ->orWhereHas('user', fn (Builder $user) => $user->where('name', 'like', $term));
+                });
+            });
+
+        $totalAnggaran = (int) (clone $query)->get()->sum(
+            fn (Proposal $proposal): int => (int) $proposal->total_dana
+        );
+
+        ProposalRecapFilters::applySort($query, $filters['sort_column'], $filters['sort_direction']);
+        $items = $query->paginate($filters['per_page'])->withQueryString();
+        $emptyMessage = $items->total() === 0 ? 'Belum ada proposal didanai' : null;
+        $years = range((int) date('Y') + 1, 2019);
+
+        return view('shared.funded_proposal_recap', compact(
+            'items',
+            'filters',
+            'totalAnggaran',
+            'emptyMessage',
+            'years'
+        ));
     }
 
     private function respond(Request $request, string $status): JsonResponse

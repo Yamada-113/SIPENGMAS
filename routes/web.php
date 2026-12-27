@@ -98,7 +98,7 @@ use App\Http\Controllers\WakilRektor3\WakilRektor3ListStatistikController;
 // PUBLIC ROUTES
 // =========================================================================
 Route::get('/', function () {
-    return redirect()->route('login');
+    return view('public.home');
 });
 
 Route::get('/proposal/{proposal}/file', [ProposalFileController::class, 'show'])
@@ -200,23 +200,26 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:Admin')
         ->name('api.deadlines.destroy');
     Route::get('/api/rekap-proposal', [RekapProposalController::class, 'index'])
-        ->middleware('role:Admin,Wakil Dekan 3')
+        ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan')
         ->name('api.rekap_proposal.index');
     Route::get('/api/rekap-proposal/didanai', [RekapProposalController::class, 'didanai'])
-        ->middleware('role:Admin,Wakil Dekan 3')
+        ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan')
         ->name('api.rekap_proposal.didanai');
     Route::get('/api/rekap-proposal/tidak-didanai', [RekapProposalController::class, 'tidakDidanai'])
-        ->middleware('role:Admin,Wakil Dekan 3')
+        ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan')
         ->name('api.rekap_proposal.tidak_didanai');
     Route::get('/api/rekap-proposal-didanai', [RekapProposalController::class, 'didanai'])
-        ->middleware('role:Admin,Wakil Dekan 3')
-        ->name('api.rekap_proposal_didanai');
+        ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan')
+        ->name('api.rekap_proposal_didanai.index');
     Route::get('/api/rekap-proposal-tidak-didanai', [RekapProposalController::class, 'tidakDidanai'])
-        ->middleware('role:Admin,Wakil Dekan 3')
+        ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan')
         ->name('api.rekap_proposal_tidak_didanai.index');
     Route::get('/api/rekap-proposal/tidak_didanai', [RekapProposalController::class, 'tidakDidanai'])
-        ->middleware('role:Admin,Wakil Dekan 3')
+        ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan')
         ->name('api.rekap_proposal_tidak_didanai');
+    Route::get('/rekap/proposal-didanai', [RekapProposalController::class, 'page'])
+        ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan')
+        ->name('rekap_proposal_didanai.index');
     Route::get('/api/ringkasan-capaian', [RingkasanCapaianController::class, 'index'])
         ->name('api.ringkasan_capaian.index');
     Route::get('/api/ringkasan-capaian/{user}', [RingkasanCapaianController::class, 'show'])
@@ -514,6 +517,9 @@ Route::middleware('auth')->group(function () {
     // 1. ADMIN SECTION
     // =====================================================================
     Route::prefix('admin')->name('admin.')->group(function () {
+        Route::view('/kelola-role', 'admin.roles.index')
+            ->middleware('role:Admin')
+            ->name('roles.page');
         Route::middleware('role:Admin')->controller(AdminDeadlineController::class)->group(function () {
             Route::get('/deadlines', 'index')->name('deadlines.index');
             Route::post('/deadlines', 'store')->name('deadlines.store');
