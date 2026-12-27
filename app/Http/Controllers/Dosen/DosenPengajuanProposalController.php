@@ -11,10 +11,12 @@ use App\Models\ProposalCoreAtribut;
 use App\Models\ProposalCoreBiaya;
 use App\Models\ProposalCorePengesahan;
 use App\Models\ProposalCoreUraian;
+use App\Models\ProposalMember;
 use App\Models\Skala;
 use App\Models\Skema;
 use App\Services\MahasiswaDirectoryService;
 use App\Services\NotificationFlowService;
+use App\Services\ReportArrearsService;
 use App\Support\PdfSignature;
 use Exception;
 use Illuminate\Http\Request;
@@ -33,6 +35,26 @@ class DosenPengajuanProposalController extends Controller
         if (! array_key_exists('skema_id', $input) && array_key_exists('skema', $input)) {
             $request->merge(['skema_id' => $input['skema']]);
         }
+
+        // Kompatibilitas nama field anggota non-dosen dari berbagai frontend.
+        if (! array_key_exists('anggota_non_dosen', $input)) {
+            foreach (['non_dosen_members', 'anggota_lain', 'anggota_masyarakat'] as $alias) {
+                if (array_key_exists($alias, $input)) {
+                    $request->merge(['anggota_non_dosen' => $input[$alias]]);
+                    break;
+                }
+            }
+        }
+
+        $nonDosenInput = $request->input('anggota_non_dosen');
+        if (is_array($nonDosenInput)
+            && (array_key_exists('nama', $nonDosenInput)
+                || array_key_exists('instansi', $nonDosenInput)
+                || array_key_exists('peran', $nonDosenInput))) {
+            $request->merge(['anggota_non_dosen' => [$nonDosenInput]]);
+        }
+
+        $reportWarnings = ReportArrearsService::forUser(Auth::id());
 
         $validated = $request->validate([
             'tahun_pelaksanaan' => 'required|integer|min:2019|max:2100',
@@ -82,6 +104,10 @@ class DosenPengajuanProposalController extends Controller
             'anggota_mhs.*.nama' => 'nullable|string|max:100',
             'anggota_mhs.*.prodi' => 'required|string|max:100',
             'anggota_mhs.*.peran' => 'required|string|max:50',
+            'anggota_non_dosen' => 'nullable|array',
+            'anggota_non_dosen.*.nama' => 'required|string|max:100',
+            'anggota_non_dosen.*.instansi' => 'required|string|max:100',
+            'anggota_non_dosen.*.peran' => 'required|string|max:50',
             'honor' => ['required', 'string', 'regex:/^(?:\d+|\d{1,3}(?:\.\d{3})+)$/'],
             'biaya_inovasi' => ['required', 'string', 'regex:/^(?:\d+|\d{1,3}(?:\.\d{3})+)$/'],
             // 'bahan_habis_pakai' => 'required|string',
@@ -147,6 +173,10 @@ class DosenPengajuanProposalController extends Controller
             'anggota_mhs.*.nama' => 'nama anggota mahasiswa',
             'anggota_mhs.*.prodi' => 'program studi anggota mahasiswa',
             'anggota_mhs.*.peran' => 'peran anggota mahasiswa',
+            'anggota_non_dosen' => 'anggota non-dosen',
+            'anggota_non_dosen.*.nama' => 'nama anggota non-dosen',
+            'anggota_non_dosen.*.instansi' => 'instansi anggota non-dosen',
+            'anggota_non_dosen.*.peran' => 'peran anggota non-dosen',
             'honor' => 'honor',
             'biaya_inovasi' => 'biaya inovasi',
             'perjalanan_transportasi' => 'biaya perjalanan atau transportasi',
@@ -301,6 +331,16 @@ class DosenPengajuanProposalController extends Controller
             }
             ProposalCoreAnggotaMahasiswa::insert($mhsData);
 
+            foreach (($validated['anggota_non_dosen'] ?? []) as $item) {
+                ProposalMember::create([
+                    'proposal_id' => $proposal->id,
+                    'jenis' => 'non_dosen',
+                    'nama' => trim($item['nama']),
+                    'instansi' => trim($item['instansi']),
+                    'peran' => trim($item['peran']),
+                ]);
+            }
+
             ProposalCoreBiaya::create([
                 'proposal_id' => $proposal->id,
                 'honor_output' => (int) str_replace(['.', ','], '', $validated['honor']),
@@ -332,14 +372,29 @@ class DosenPengajuanProposalController extends Controller
             }
 
             $successMessage = 'Proposal berhasil disimpan! Undangan telah dikirim ke anggota.';
+            $reportWarningMessages = array_column($reportWarnings, 'message');
+            $warningMessage = $reportWarningMessages !== []
+                ? implode(' ', $reportWarningMessages)
+                : null;
+
             if ($request->expectsJson()) {
                 session()->flash('success', $successMessage);
+                if ($warningMessage !== null) {
+                    session()->flash('warning', $warningMessage);
+                }
 
                 return response()->json([
                     'success' => true,
                     'redirect' => $validated['kategori'] === 'Penelitian'
                         ? route('dosen.penelitian')
                         : route('dosen.pengabdian'),
+                    'warnings' => $reportWarningMessages,
+                    'peringatan' => $reportWarningMessages,
+                    'report_warnings' => $reportWarningMessages,
+                    'warning_details' => $reportWarnings,
+                    'peringatan_detail' => $reportWarnings,
+                    'tanggungan_laporan' => $reportWarnings,
+                    'warning' => $warningMessage,
                 ]);
             }
 
@@ -347,7 +402,15 @@ class DosenPengajuanProposalController extends Controller
                 ? 'dosen.penelitian'
                 : 'dosen.pengabdian';
 
-            return redirect()->route($redirectRoute)->with('success', $successMessage);
+            $redirect = redirect()->route($redirectRoute)
+                ->with('success', $successMessage)
+                ->with('report_warnings', $reportWarnings);
+
+            if ($warningMessage !== null) {
+                $redirect->with('warning', $warningMessage);
+            }
+
+            return $redirect;
         } catch (Exception $e) {
             if (DB::transactionLevel() > 0) {
                 DB::rollBack();

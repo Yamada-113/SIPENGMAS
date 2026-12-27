@@ -33,6 +33,14 @@ class DosenJournalOutputController extends Controller
                 'max:2048',
                 $this->urlOrDoiRule(),
             ],
+            'journals.*.doi' => ['nullable', 'string', 'max:255', $this->doiRule()],
+            'journals.*.url' => ['nullable', 'string', 'max:2048', $this->urlRule()],
+            'journals.*.publication_date' => [
+                'nullable',
+                'date_format:Y-m-d',
+                'after_or_equal:1900-01-01',
+                'before_or_equal:today',
+            ],
         ], [
             'journals.required' => 'Minimal satu luaran jurnal wajib diisi.',
             'journals.array' => 'Luaran jurnal tidak valid.',
@@ -44,12 +52,22 @@ class DosenJournalOutputController extends Controller
             'journals.*.url_or_doi.required' => 'Tautan atau DOI jurnal wajib diisi.',
             'journals.*.url_or_doi.string' => 'Tautan atau DOI jurnal tidak valid.',
             'journals.*.url_or_doi.max' => 'Tautan atau DOI maksimal 2048 karakter.',
+            'journals.*.publication_date.date_format' => 'Tanggal terbit harus berformat YYYY-MM-DD.',
+            'journals.*.publication_date.before_or_equal' => 'Tanggal terbit tidak boleh berada di masa depan.',
         ]);
 
         DB::transaction(function () use ($proposal, $request, $validated): void {
             $proposal->outputs()->where('type', 'jurnal')->delete();
 
             foreach ($validated['journals'] as $item) {
+                $doi = $this->normalizeDoi($item['doi'] ?? null)
+                    ?? $this->normalizeDoi($item['url_or_doi'] ?? null);
+                $url = isset($item['url']) && $this->isValidUrl($item['url'])
+                    ? trim($item['url'])
+                    : (($item['url_or_doi'] ?? null) && $this->normalizeDoi($item['url_or_doi'] ?? null) === null
+                        ? trim($item['url_or_doi'])
+                        : null);
+
                 $proposal->outputs()->create([
                     'uploaded_by' => $request->user()->id,
                     'type' => 'jurnal',
@@ -57,6 +75,9 @@ class DosenJournalOutputController extends Controller
                     'journal_name' => trim($item['journal_name']),
                     'status' => trim($item['status']),
                     'url_or_doi' => trim($item['url_or_doi']),
+                    'doi' => $doi,
+                    'url' => $url,
+                    'publication_date' => $item['publication_date'] ?? null,
                 ]);
             }
         });
@@ -72,11 +93,71 @@ class DosenJournalOutputController extends Controller
                     'journal_name' => $item->journal_name,
                     'status' => $item->status,
                     'url_or_doi' => $item->url_or_doi,
+                    'doi' => $item->doi,
+                    'url' => $item->url,
+                    'publication_date' => $item->publication_date?->format('Y-m-d'),
                 ])->all(),
             ]);
         }
 
         return back()->with('success', 'Luaran jurnal berhasil disimpan.');
+    }
+
+    private function normalizeDoi(?string $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $trimmed = trim($value);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        $trimmed = preg_replace('/^(?:https?:\/\/)?(?:dx\.)?doi\.org\//i', '', $trimmed) ?? $trimmed;
+
+        return preg_match('/^10\.\d{4,9}\/[-._;()\/:A-Za-z0-9]+$/', $trimmed) === 1
+            ? $trimmed
+            : null;
+    }
+
+    private function isValidUrl(?string $value): bool
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return false;
+        }
+
+        $validUrl = filter_var(trim($value), FILTER_VALIDATE_URL) !== false;
+        $scheme = $validUrl ? strtolower((string) parse_url(trim($value), PHP_URL_SCHEME)) : '';
+        $host = $validUrl ? (string) parse_url(trim($value), PHP_URL_HOST) : '';
+
+        return $validUrl && in_array($scheme, ['http', 'https'], true) && $host !== '';
+    }
+
+    private function doiRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if ($value === null || $value === '') {
+                return;
+            }
+
+            if (! is_string($value) || $this->normalizeDoi($value) === null) {
+                $fail('Format DOI jurnal tidak valid.');
+            }
+        };
+    }
+
+    private function urlRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if ($value === null || $value === '') {
+                return;
+            }
+
+            if (! $this->isValidUrl($value)) {
+                $fail('Tautan jurnal harus berupa URL http atau https yang valid.');
+            }
+        };
     }
 
     /**

@@ -46,6 +46,7 @@ use App\Http\Controllers\Dosen\DosenActivityDocumentController;
 use App\Http\Controllers\Dosen\DosenJournalOutputController;
 use App\Http\Controllers\Dosen\DosenManuscriptOutputController;
 use App\Http\Controllers\Dosen\DosenPatentOutputController;
+use App\Http\Controllers\Dosen\DosenOutputController;
 use App\Http\Controllers\Dosen\DosenActivityVideoController;
 use App\Http\Controllers\Dosen\DosenMediaLinkController;
 use App\Http\Controllers\Dosen\DosenCekAnggotaProposal;
@@ -680,6 +681,14 @@ Route::middleware('auth')->group(function () {
             ->name('proposal.outputs.manuscripts.update');
         Route::put('/proposal/{proposal}/outputs/patents', [DosenPatentOutputController::class, 'update'])
             ->name('proposal.outputs.patents.update');
+        Route::match(['put', 'patch'], '/proposal/{proposal}/outputs/{output}', [DosenOutputController::class, 'update'])
+            ->name('proposal.outputs.update');
+        Route::match(['put', 'patch'], '/proposal/{proposal}/outputs/{output}/status', [DosenOutputController::class, 'updateStatus'])
+            ->name('proposal.outputs.status.update');
+        Route::match(['put', 'patch'], '/proposal/{proposal}/outputs/{output}/publication', [DosenOutputController::class, 'updatePublication'])
+            ->name('proposal.outputs.publication.update');
+        Route::get('/proposal/{proposal}/outputs/{output}/history', [DosenOutputController::class, 'history'])
+            ->name('proposal.outputs.history');
         Route::post('/proposal/{proposal}/assignment-letter', [DosenAssignmentLetterController::class, 'store'])
             ->name('proposal.assignment_letter.store');
         Route::get('/proposal/{proposal}/assignment-letter/file', [DosenAssignmentLetterController::class, 'download'])

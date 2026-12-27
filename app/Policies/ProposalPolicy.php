@@ -121,11 +121,12 @@ class ProposalPolicy
     }
 
     /**
-     * Pemilik proposal boleh mengelola luaran kegiatan (jurnal).
+     * Pemilik proposal dan Admin boleh mengelola luaran kegiatan.
      */
     public function manageOutputs(User $user, Proposal $proposal): bool
     {
-        return $proposal->user_id === $user->id;
+        return $proposal->user_id === $user->id
+            || $user->role === 'Admin';
     }
 
     /**

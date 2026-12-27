@@ -23,6 +23,7 @@ class ProposalDetailController extends Controller
             'user',
             'anggotaDosen',
             'anggotaMahasiswa',
+            'members',
             'verificationChecklist',
             'penilaians',
             'contract',
@@ -181,6 +182,12 @@ class ProposalDetailController extends Controller
                 'nama' => $anggota->nama,
                 'prodi' => $anggota->prodi,
                 'peran' => $anggota->peran,
+            ])->values()->all(),
+            'non_dosen' => $proposal->members->map(fn ($anggota): array => [
+                'nama' => $anggota->nama,
+                'instansi' => $anggota->instansi,
+                'peran' => $anggota->peran,
+                'jenis' => $anggota->jenis,
             ])->values()->all(),
         ];
     }

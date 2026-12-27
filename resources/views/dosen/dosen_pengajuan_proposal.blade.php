@@ -75,6 +75,21 @@
             </div>
         @endif
 
+        @if (session('warning'))
+            <div class="alert alert-warning" role="alert">{{ session('warning') }}</div>
+        @endif
+
+        @if (! empty($reportWarningMessages ?? []))
+            <div id="report-arrears-warning" class="alert alert-warning" role="alert">
+                <strong>Peringatan tanggungan laporan:</strong>
+                <ul class="mb-0 mt-2">
+                    @foreach ($reportWarningMessages as $warningMessage)
+                        <li>{{ $warningMessage }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <h1 class="mb-4 ms-4" style="font-weight: 600">Form Pengajuan Proposal</h1>
 
         <form action="{{ route('dosen.tesproposal.store') }}" method="POST" enctype="multipart/form-data"
@@ -493,6 +508,70 @@
                         </tbody>
                     </table>
                     <div id="validation-anggota-mhs" class="invalid-feedback" role="alert"></div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm mb-4" id="card-anggota-non-dosen">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0 fw-bold">Tambahan Anggota Non-Dosen (Opsional)</h6>
+                </div>
+                <div class="card-body">
+                    <div id="error-anggota-non-dosen" class="alert alert-danger {{ $errors->has('anggota_non_dosen') ? '' : 'd-none' }} p-2 mb-3">
+                        <small><i class="bi bi-exclamation-circle me-1"></i> Periksa data anggota non-dosen yang diisi.</small>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label mb-1" for="non_dosen_nama">Nama</label>
+                            <input type="text" class="form-control" id="non_dosen_nama" maxlength="100" placeholder="Nama anggota non-dosen">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label mb-1" for="non_dosen_instansi">Instansi</label>
+                            <input type="text" class="form-control" id="non_dosen_instansi" maxlength="100" placeholder="Instansi / lembaga">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label mb-1" for="non_dosen_peran">Peran</label>
+                            <input type="text" class="form-control" id="non_dosen_peran" maxlength="50" placeholder="Contoh: Mitra, Teknisi, Masyarakat">
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-end mb-3">
+                        <button type="button" class="btn btn-success" id="btnTambahNonDosen">Tambahkan Anggota Non-Dosen</button>
+                    </div>
+                    <table class="table table-bordered">
+                        <thead class="table-light">
+                            <tr>
+                                <th>No</th>
+                                <th>Nama</th>
+                                <th>Instansi</th>
+                                <th>Peran</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelAnggotaNonDosen">
+                            @if (old('anggota_non_dosen'))
+                                @foreach (old('anggota_non_dosen') as $index => $nonDosen)
+                                    <tr>
+                                        <td class="text-center row-number">{{ $loop->iteration }}</td>
+                                        <td>
+                                            {{ $nonDosen['nama'] ?? '' }}
+                                            <input type="hidden" name="anggota_non_dosen[{{ $index }}][nama]" value="{{ $nonDosen['nama'] ?? '' }}">
+                                        </td>
+                                        <td>
+                                            {{ $nonDosen['instansi'] ?? '' }}
+                                            <input type="hidden" name="anggota_non_dosen[{{ $index }}][instansi]" value="{{ $nonDosen['instansi'] ?? '' }}">
+                                        </td>
+                                        <td>
+                                            {{ $nonDosen['peran'] ?? '' }}
+                                            <input type="hidden" name="anggota_non_dosen[{{ $index }}][peran]" value="{{ $nonDosen['peran'] ?? '' }}">
+                                        </td>
+                                        <td class="text-center">
+                                            <button type="button" class="btn btn-danger btn-sm remove-non-dosen-row">Hapus</button>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            @endif
+                        </tbody>
+                    </table>
+                    <div id="validation-anggota-non-dosen" class="invalid-feedback" role="alert"></div>
                 </div>
             </div>
 
@@ -1725,5 +1804,79 @@
                 });
             }
         });
+    </script>
+    <script>
+        (function () {
+            const tbody = document.getElementById('tabelAnggotaNonDosen');
+            const button = document.getElementById('btnTambahNonDosen');
+            const namaInput = document.getElementById('non_dosen_nama');
+            const instansiInput = document.getElementById('non_dosen_instansi');
+            const peranInput = document.getElementById('non_dosen_peran');
+            if (!tbody || !button || !namaInput || !instansiInput || !peranInput) return;
+
+            const renumber = () => {
+                Array.from(tbody.rows).forEach((row, index) => {
+                    const cell = row.querySelector('.row-number');
+                    if (cell) cell.textContent = index + 1;
+                });
+            };
+
+            button.addEventListener('click', () => {
+                const nama = namaInput.value.trim();
+                const instansi = instansiInput.value.trim();
+                const peran = peranInput.value.trim();
+                if (!nama || !instansi || !peran) {
+                    if (typeof window.notifyRight === 'function') {
+                        window.notifyRight('Nama, instansi, dan peran anggota non-dosen wajib diisi.', 'danger');
+                    }
+                    return;
+                }
+
+                let nextIndex = 0;
+                tbody.querySelectorAll('input[name^="anggota_non_dosen["]').forEach((input) => {
+                    const match = input.name.match(/^anggota_non_dosen\[(\d+)\]/);
+                    if (match) nextIndex = Math.max(nextIndex, Number(match[1]) + 1);
+                });
+
+                const row = tbody.insertRow();
+                const numberCell = row.insertCell();
+                numberCell.className = 'text-center row-number';
+                numberCell.textContent = tbody.rows.length;
+
+                [
+                    ['nama', nama],
+                    ['instansi', instansi],
+                    ['peran', peran],
+                ].forEach(([field, value]) => {
+                    const cell = row.insertCell();
+                    cell.textContent = value;
+                    const hidden = document.createElement('input');
+                    hidden.type = 'hidden';
+                    hidden.name = `anggota_non_dosen[${nextIndex}][${field}]`;
+                    hidden.value = value;
+                    cell.appendChild(hidden);
+                });
+
+                const actionCell = row.insertCell();
+                actionCell.className = 'text-center';
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'btn btn-danger btn-sm remove-non-dosen-row';
+                remove.textContent = 'Hapus';
+                actionCell.appendChild(remove);
+
+                namaInput.value = '';
+                instansiInput.value = '';
+                peranInput.value = '';
+                namaInput.focus();
+            });
+
+            tbody.addEventListener('click', (event) => {
+                const remove = event.target.closest('.remove-non-dosen-row');
+                if (!remove) return;
+                remove.closest('tr')?.remove();
+                renumber();
+            });
+        })();
     </script>
 @endsection

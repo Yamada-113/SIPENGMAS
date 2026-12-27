@@ -67,6 +67,37 @@ class Proposal extends Model
     }
 
     /**
+     * Laporan akhir kegiatan yang diunggah pengusul.
+     */
+    public function finalReports(): HasMany
+    {
+        return $this->hasMany(FinalReport::class, 'proposal_id');
+    }
+
+    /**
+     * Anggota non-dosen (selain mahasiswa) yang tercatat pada proposal.
+     */
+    public function members(): HasMany
+    {
+        return $this->hasMany(ProposalMember::class, 'proposal_id')->orderBy('id');
+    }
+
+    public function proposalMembers(): HasMany
+    {
+        return $this->members();
+    }
+
+    public function nonDosenMembers(): HasMany
+    {
+        return $this->members()->where('jenis', 'non_dosen');
+    }
+
+    public function anggotaNonDosen(): HasMany
+    {
+        return $this->nonDosenMembers();
+    }
+
+    /**
      * Dokumentasi kegiatan Pengabdian yang diunggah pengusul.
      */
     public function activityDocuments(): HasMany

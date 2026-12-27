@@ -22,6 +22,7 @@ class DosenDetailProposalController extends Controller
             'user',
             'anggotaDosen',
             'anggotaMahasiswa',
+            'members',
             'verificationChecklist',
             'pengesahan',
             'contract',
@@ -45,9 +46,17 @@ class DosenDetailProposalController extends Controller
             'tipe' => 'Ketua',
             'is_approved_dosen' => 1,
         ];
+        $anggotaNonDosen = $detailProposal->members->map(fn ($member) => (object) [
+            'nama' => $member->nama,
+            'instansi' => $member->instansi,
+            'peran' => $member->peran,
+            'tipe' => 'Non-Dosen',
+            'is_approved_dosen' => 1,
+        ]);
         $anggota = collect([$ketua])
             ->merge($detailProposal->anggotaDosen)
-            ->merge($detailProposal->anggotaMahasiswa);
+            ->merge($detailProposal->anggotaMahasiswa)
+            ->merge($anggotaNonDosen);
         $userLogin = Auth::user();
         $myInvitation = $detailProposal->anggotaDosen
             ->where('nidn', $userLogin->nidn)

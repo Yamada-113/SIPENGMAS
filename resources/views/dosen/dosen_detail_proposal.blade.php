@@ -437,7 +437,9 @@
                                         <div class="flex-grow-1 ms-3">
                                             <h6 class="mb-0 fw-bold text-dark" style="font-size: 0.95rem;">
                                                 {{ $item->nama }}</h6>
-                                            <small class="text-muted">{{ $item->peran }}</small>
+                                            <small class="text-muted">
+                                                {{ $item->peran }}@if (! empty($item->instansi)) &middot; {{ $item->instansi }}@endif
+                                            </small>
                                         </div>
                                     </div>
 

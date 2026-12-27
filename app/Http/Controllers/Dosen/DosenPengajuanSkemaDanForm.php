@@ -8,6 +8,7 @@ use App\Models\JenisKegiatan;
 use App\Models\Prodi;
 use App\Models\Skala;
 use App\Models\Skema;
+use App\Services\ReportArrearsService;
 use Illuminate\Http\Request;
 
 class DosenPengajuanSkemaDanForm extends Controller
@@ -38,6 +39,8 @@ class DosenPengajuanSkemaDanForm extends Controller
         $prodis = Prodi::query()->get(['nama']);
         $jenisKegiatan = JenisKegiatan::active()->orderBy('nama')->get(['id', 'nama']);
         $kategori = $request->query('kategori') === 'Penelitian' ? 'Penelitian' : 'Pengabdian';
+        $reportWarnings = ReportArrearsService::forUser($request->user()?->id);
+        $reportWarningMessages = array_column($reportWarnings, 'message');
 
         return view('dosen.dosen_pengajuan_proposal', [
             'skemaId' => $skemaId,
@@ -49,6 +52,10 @@ class DosenPengajuanSkemaDanForm extends Controller
             'dataFakultas' => $dataFakultas,
             'jenisKegiatan' => $jenisKegiatan,
             'kategori' => $kategori,
+            'reportWarnings' => $reportWarnings,
+            'reportWarningMessages' => $reportWarningMessages,
+            'tanggunganLaporan' => $reportWarnings,
+            'peringatanLaporan' => $reportWarnings,
         ]);
     }
 }
