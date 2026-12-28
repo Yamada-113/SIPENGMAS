@@ -124,8 +124,11 @@
                                     <div class="fw-semibold small">Keputusan pendanaan</div>
                                     <small class="text-muted d-block">Proposal ditetapkan sebagai {{ $detailProposal->status_keputusan }}.</small>
                                     <small class="text-muted d-block">{{ $detailProposal->keputusan_pada?->format('d-m-Y H:i') ?? 'Waktu keputusan belum tercatat' }}</small>
-                                    @if ($detailProposal->catatan_keputusan)
-                                        <small class="d-block"><span class="fw-semibold">Catatan Penetapan:</span> {{ $detailProposal->catatan_keputusan }}</small>
+                                    @if ($detailProposal->dana_disetujui !== null)
+                                        <small class="d-block"><span class="fw-semibold">Dana Disetujui:</span> Rp {{ number_format((float) $detailProposal->dana_disetujui, 0, ',', '.') }}</small>
+                                    @endif
+                                    @if ($detailProposal->masukan_reviewer || $detailProposal->catatan_keputusan)
+                                        <small class="d-block"><span class="fw-semibold">Catatan Penetapan:</span> {{ $detailProposal->masukan_reviewer ?? $detailProposal->catatan_keputusan }}</small>
                                     @endif
                                 </div>
                             </div>
@@ -155,9 +158,12 @@
                                                             <span class="text-muted">Belum ada akun Wakil Dekan aktif untuk jalur ini.</span>
                                                         @endif
                                                     </div>
-                                                @elseif ($detailProposal->status_keputusan === 'Tidak Didanai')
+                                                @elseif (in_array($detailProposal->status_keputusan, ['Ditolak', 'Tidak Didanai'], true))
                                                     <div class="fw-semibold">Status Pengesahan: Tidak masuk antrean pengesahan Wakil Dekan 3</div>
-                                                    <small class="text-muted">Proposal berstatus Tidak Didanai.</small>
+                                                    <small class="text-muted">Proposal berstatus {{ $detailProposal->status_keputusan }}.</small>
+                                                @elseif ($detailProposal->status_keputusan === 'Direvisi')
+                                                    <div class="fw-semibold">Status Pengesahan: Menunggu revisi proposal</div>
+                                                    <small class="text-muted">Proposal berstatus Direvisi.</small>
                                                 @else
                                                     <div class="fw-semibold">Pengalihan pengesahan belum tercatat</div>
                                                     <small class="text-muted">Informasi pengesahan belum tersedia.</small>

@@ -24,7 +24,8 @@ class FinalProposalDecisionTest extends TestCase
             ->from(route('admin.rekapitulasi'))
             ->patch(route('admin.rekapitulasi.keputusan', $proposal), [
                 'status_keputusan' => 'Didanai',
-                'catatan_keputusan' => 'Disetujui untuk didanai.',
+                'dana_disetujui' => 12500000,
+                'masukan_reviewer' => 'Disetujui untuk didanai.',
             ])
             ->assertRedirect(route('admin.rekapitulasi'))
             ->assertSessionHas('success');
@@ -33,6 +34,8 @@ class FinalProposalDecisionTest extends TestCase
             'id' => $proposal->id,
             'status_progress' => 4,
             'status_keputusan' => 'Didanai',
+            'dana_disetujui' => 12500000,
+            'masukan_reviewer' => 'Disetujui untuk didanai.',
             'catatan_keputusan' => 'Disetujui untuk didanai.',
             'keputusan_oleh' => $admin->id,
         ]);
@@ -93,7 +96,8 @@ class FinalProposalDecisionTest extends TestCase
             ->from(route('admin.rekapitulasi'))
             ->patch(route('admin.rekapitulasi.keputusan', $proposal), [
                 'status_keputusan' => 'Didanai',
-                'catatan_keputusan' => 'Disetujui.',
+                'dana_disetujui' => 5000000,
+                'masukan_reviewer' => 'Disetujui.',
             ])
             ->assertSessionHasErrors('status_keputusan');
 
@@ -101,6 +105,75 @@ class FinalProposalDecisionTest extends TestCase
             'id' => $proposal->id,
             'status_keputusan' => 'Didanai',
         ]);
+    }
+
+    public function test_admin_cannot_fund_a_proposal_without_approved_amount_or_with_negative_amount(): void
+    {
+        $admin = $this->createUser('Admin');
+        $proposal = $this->createProposal();
+        $this->createVerification($proposal, $admin, 'lulus');
+
+        foreach ([null, -1] as $dana) {
+            $payload = [
+                'status_keputusan' => 'Didanai',
+                'masukan_reviewer' => 'Disetujui.',
+            ];
+            if ($dana !== null) {
+                $payload['dana_disetujui'] = $dana;
+            }
+
+            $this->actingAs($admin)
+                ->from(route('admin.rekapitulasi'))
+                ->patch(route('admin.rekapitulasi.keputusan', $proposal), $payload)
+                ->assertSessionHasErrors('dana_disetujui');
+        }
+
+        $this->assertDatabaseMissing('proposal', [
+            'id' => $proposal->id,
+            'status_keputusan' => 'Didanai',
+        ]);
+    }
+
+    public function test_admin_can_set_revision_and_rejected_decisions(): void
+    {
+        $admin = $this->createUser('Admin');
+
+        $revision = $this->createProposal();
+        $this->createVerification($revision, $admin, 'lulus');
+        $this->actingAs($admin)
+            ->from(route('admin.rekapitulasi'))
+            ->patch(route('admin.rekapitulasi.keputusan', $revision), [
+                'status_keputusan' => 'Direvisi',
+                'masukan_reviewer' => 'Perbaiki RAB dan jadwal kegiatan.',
+            ])
+            ->assertRedirect(route('admin.rekapitulasi'))
+            ->assertSessionHas('success');
+
+        $revision->refresh();
+        $this->assertSame(1, $revision->status_progress);
+        $this->assertSame('Direvisi', $revision->status_keputusan);
+        $this->assertSame('Perbaiki RAB dan jadwal kegiatan.', $revision->masukan_reviewer);
+        $this->assertSame('Perbaiki RAB dan jadwal kegiatan.', $revision->catatan_keputusan);
+        $this->assertNull($revision->dana_disetujui);
+
+        $rejected = $this->createProposal();
+        $this->createVerification($rejected, $admin, 'lulus');
+        $this->actingAs($admin)
+            ->from(route('admin.rekapitulasi'))
+            ->patch(route('admin.rekapitulasi.keputusan', $rejected), [
+                'status_keputusan' => 'Ditolak',
+                'masukan_reviewer' => 'Tidak memenuhi prioritas pendanaan.',
+            ])
+            ->assertRedirect(route('admin.rekapitulasi'))
+            ->assertSessionHas('success');
+
+        $rejected->refresh();
+        $this->assertSame(99, $rejected->status_progress);
+        $this->assertSame('Ditolak', $rejected->status_keputusan);
+        $this->assertSame('Tidak memenuhi prioritas pendanaan.', $rejected->masukan_reviewer);
+        $this->assertNull($rejected->dana_disetujui);
+        $this->assertSame('tidak_didanai', $rejected->pengesahan()->firstOrFail()->status_pengesahan);
+        $this->assertNull($rejected->pengesahan()->firstOrFail()->pengesah_role);
     }
 
     public function test_funded_proposal_keeps_its_pusat_path_in_the_signing_queue(): void
@@ -114,6 +187,7 @@ class FinalProposalDecisionTest extends TestCase
             ->from(route('admin.rekapitulasi'))
             ->patch(route('admin.rekapitulasi.keputusan', $proposal), [
                 'status_keputusan' => 'Didanai',
+                'dana_disetujui' => 7500000,
                 'catatan_keputusan' => 'Lulus seleksi.',
             ])
             ->assertRedirect(route('admin.rekapitulasi'));
@@ -129,13 +203,13 @@ class FinalProposalDecisionTest extends TestCase
         $this->actingAs($admin)
             ->from(route('admin.rekapitulasi'))
             ->patch(route('admin.rekapitulasi.keputusan', $proposal), [
-                'status_keputusan' => 'Tidak Didanai',
+                'status_keputusan' => 'Ditolak',
                 'catatan_keputusan' => 'Belum memenuhi prioritas pendanaan.',
             ])
             ->assertSessionHasErrors('status_keputusan');
     }
 
-    public function test_admin_can_set_not_funded_with_a_decision_note_after_administrative_passes(): void
+    public function test_admin_can_set_rejected_with_a_decision_note_after_administrative_passes(): void
     {
         $admin = $this->createUser('Admin');
         $proposal = $this->createProposal();
@@ -144,7 +218,7 @@ class FinalProposalDecisionTest extends TestCase
         $this->actingAs($admin)
             ->from(route('admin.rekapitulasi'))
             ->patch(route('admin.rekapitulasi.keputusan', $proposal), [
-                'status_keputusan' => 'Tidak Didanai',
+                'status_keputusan' => 'Ditolak',
                 'catatan_keputusan' => 'Belum memenuhi prioritas pendanaan.',
             ])
             ->assertRedirect(route('admin.rekapitulasi'))
@@ -152,9 +226,10 @@ class FinalProposalDecisionTest extends TestCase
 
         $proposal->refresh();
         $this->assertSame(99, $proposal->status_progress);
-        $this->assertSame('Tidak Didanai', $proposal->status_label);
+        $this->assertSame('Ditolak', $proposal->status_label);
         $this->assertSame('danger', $proposal->status_color);
         $this->assertSame('Belum memenuhi prioritas pendanaan.', $proposal->catatan_keputusan);
+        $this->assertSame('Belum memenuhi prioritas pendanaan.', $proposal->masukan_reviewer);
         $this->assertSame('tidak_didanai', $proposal->pengesahan()->firstOrFail()->status_pengesahan);
         $this->assertNull($proposal->pengesahan()->firstOrFail()->pengesah_role);
         $this->assertNull($proposal->pengesahan()->firstOrFail()->dialihkan_pada);
@@ -168,7 +243,7 @@ class FinalProposalDecisionTest extends TestCase
             ->get(route('dosen.detail_proposal', $proposal))
             ->assertOk()
             ->assertSee('Tidak masuk antrean pengesahan Wakil Dekan 3')
-            ->assertSee('Proposal berstatus Tidak Didanai.');
+            ->assertSee('Proposal berstatus Ditolak.');
     }
 
     public function test_non_admin_cannot_set_a_final_decision(): void
@@ -179,7 +254,8 @@ class FinalProposalDecisionTest extends TestCase
         $this->actingAs($wakilRektor)
             ->patch(route('admin.rekapitulasi.keputusan', $proposal), [
                 'status_keputusan' => 'Didanai',
-                'catatan_keputusan' => 'Disetujui.',
+                'dana_disetujui' => 5000000,
+                'masukan_reviewer' => 'Disetujui.',
             ])
             ->assertForbidden();
     }
@@ -226,6 +302,7 @@ class FinalProposalDecisionTest extends TestCase
             ->from(route('admin.rekapitulasi'))
             ->patch(route('admin.rekapitulasi.keputusan', $proposal), [
                 'status_keputusan' => 'Didanai',
+                'dana_disetujui' => 5000000,
             ])
             ->assertSessionHasErrors([
                 'catatan_keputusan' => 'Catatan penetapan wajib diisi.',
@@ -251,8 +328,10 @@ class FinalProposalDecisionTest extends TestCase
             ->assertSee('Penetapan Status Seleksi')
             ->assertSee('name="status_keputusan"', false)
             ->assertSee('value="Didanai"', false)
-            ->assertSee('value="Tidak Didanai"', false)
-            ->assertSee('name="catatan_keputusan"', false)
+            ->assertSee('value="Direvisi"', false)
+            ->assertSee('value="Ditolak"', false)
+            ->assertSee('name="dana_disetujui"', false)
+            ->assertSee('name="masukan_reviewer"', false)
             ->assertSee(route('admin.rekapitulasi.keputusan', $proposal));
     }
 
@@ -276,14 +355,14 @@ class FinalProposalDecisionTest extends TestCase
         $owner = $this->createUser('Dosen Pengusul');
         $proposal = $this->createProposal($owner, [
             'status_progress' => 99,
-            'status_keputusan' => 'Tidak Didanai',
+            'status_keputusan' => 'Ditolak',
             'catatan_keputusan' => 'Belum memenuhi prioritas pendanaan.',
         ]);
 
         $this->actingAs($owner)
             ->get(route('dosen.detail_proposal', $proposal))
             ->assertOk()
-            ->assertSee('Tidak Didanai')
+            ->assertSee('Ditolak')
             ->assertSee('Catatan Penetapan')
             ->assertSee('Belum memenuhi prioritas pendanaan.');
     }
@@ -302,6 +381,7 @@ class FinalProposalDecisionTest extends TestCase
         $this->actingAs($admin)
             ->patch(route('admin.rekapitulasi.keputusan', $penelitianProposal), [
                 'status_keputusan' => 'Didanai',
+                'dana_disetujui' => 5000000,
                 'catatan_keputusan' => 'Didanai penelitian.',
             ])
             ->assertRedirect();
@@ -309,6 +389,7 @@ class FinalProposalDecisionTest extends TestCase
         $this->actingAs($admin)
             ->patch(route('admin.rekapitulasi.keputusan', $pengabdianProposal), [
                 'status_keputusan' => 'Didanai',
+                'dana_disetujui' => 6000000,
                 'catatan_keputusan' => 'Didanai pengabdian.',
             ])
             ->assertRedirect();

@@ -50,11 +50,15 @@
 
                         @if ($type == 'ditolak')
                             <td class="py-3 small text-danger text-truncate" style="max-width: 250px;">
-                                {{ $prop->feedback ?? '-' }}
+                                {{ $prop->catatan_keputusan ?? $prop->masukan_reviewer ?? $prop->feedback ?? '-' }}
                             </td>
                         @else
                             <td class="text-center py-3 fw-bold text-success font-monospace">
-                                Rp {{ number_format($prop->total_dana, 0, ',', '.') }}
+                                @if ($prop->dana_disetujui !== null)
+                                    Rp {{ number_format((float) $prop->dana_disetujui, 0, ',', '.') }}
+                                @else
+                                    Rp {{ number_format($prop->total_dana, 0, ',', '.') }}
+                                @endif
                             </td>
                             <td class="text-center py-3">
                                 @php

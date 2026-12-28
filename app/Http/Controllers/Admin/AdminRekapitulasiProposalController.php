@@ -10,6 +10,7 @@ use App\Exports\RekapProposalExport;
 use App\Services\NotificationFlowService;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class AdminRekapitulasiProposalController extends Controller
@@ -74,17 +75,34 @@ class AdminRekapitulasiProposalController extends Controller
     public function updateKeputusan(Request $request, $id)
     {
         $validated = $request->validate([
-            'status_keputusan' => ['required', 'in:Didanai,Tidak Didanai'],
-            'catatan_keputusan' => ['required', 'string', 'max:5000'],
+            'status_keputusan' => ['required', Rule::in(['Didanai', 'Direvisi', 'Ditolak'])],
+            'dana_disetujui' => [
+                'nullable',
+                'numeric',
+                'min:0',
+                Rule::requiredIf(fn () => $request->input('status_keputusan') === 'Didanai'),
+            ],
+            'masukan_reviewer' => ['nullable', 'string', 'max:5000'],
+            'catatan_keputusan' => ['nullable', 'string', 'max:5000', 'required_without:masukan_reviewer'],
         ], [
             'status_keputusan.required' => 'Pilih status seleksi proposal.',
-            'status_keputusan.in' => 'Status seleksi harus Didanai atau Tidak Didanai.',
+            'status_keputusan.in' => 'Status seleksi harus Didanai, Direvisi, atau Ditolak.',
+            'dana_disetujui.required' => 'Jumlah dana yang disetujui wajib diisi jika status seleksi Didanai.',
+            'dana_disetujui.numeric' => 'Jumlah dana yang disetujui harus berupa angka.',
+            'dana_disetujui.min' => 'Jumlah dana yang disetujui tidak boleh negatif.',
+            'masukan_reviewer.string' => 'Masukan reviewer harus berupa teks.',
+            'masukan_reviewer.max' => 'Masukan reviewer maksimal 5000 karakter.',
             'catatan_keputusan.required' => 'Catatan penetapan wajib diisi.',
+            'catatan_keputusan.required_without' => 'Catatan penetapan wajib diisi.',
             'catatan_keputusan.string' => 'Catatan penetapan harus berupa teks.',
             'catatan_keputusan.max' => 'Catatan penetapan maksimal 5000 karakter.',
         ]);
 
-        $proposal = DB::transaction(function () use ($request, $id, $validated): Proposal {
+        $statusKeputusan = $validated['status_keputusan'];
+        $masukanReviewer = $validated['masukan_reviewer'] ?? $validated['catatan_keputusan'] ?? null;
+        $catatanKeputusan = $validated['catatan_keputusan'] ?? $masukanReviewer;
+
+        $proposal = DB::transaction(function () use ($request, $id, $validated, $statusKeputusan, $masukanReviewer, $catatanKeputusan): Proposal {
             $proposal = Proposal::query()->lockForUpdate()->findOrFail($id);
             $verification = $proposal->verificationChecklist()->lockForUpdate()->first();
 
@@ -100,7 +118,7 @@ class AdminRekapitulasiProposalController extends Controller
                 ]);
             }
 
-            if ($validated['status_keputusan'] === 'Didanai') {
+            if ($statusKeputusan === 'Didanai') {
                 $jalur = trim($proposal->skala_pelaksanaan);
                 if (! in_array($jalur, ['Prodi', 'Pusat'], true)) {
                     throw ValidationException::withMessages([
@@ -125,17 +143,25 @@ class AdminRekapitulasiProposalController extends Controller
                 ]);
             } else {
                 $proposal->pengesahan()->lockForUpdate()->first()?->update([
-                    'status_pengesahan' => 'tidak_didanai',
+                    'status_pengesahan' => $statusKeputusan === 'Ditolak' ? 'tidak_didanai' : 'revisi',
                     'pengesah_role' => null,
                     'jalur_pengesahan' => null,
                     'dialihkan_pada' => null,
                 ]);
             }
 
+            $statusProgress = match ($statusKeputusan) {
+                'Didanai' => 4,
+                'Direvisi' => 1,
+                default => 99,
+            };
+
             $proposal->update([
-                'status_progress' => $validated['status_keputusan'] === 'Didanai' ? 4 : 99,
-                'status_keputusan' => $validated['status_keputusan'],
-                'catatan_keputusan' => $validated['catatan_keputusan'],
+                'status_progress' => $statusProgress,
+                'status_keputusan' => $statusKeputusan,
+                'dana_disetujui' => $validated['dana_disetujui'] ?? null,
+                'masukan_reviewer' => $masukanReviewer,
+                'catatan_keputusan' => $catatanKeputusan,
                 'keputusan_oleh' => $request->user()->id,
                 'keputusan_pada' => now(),
             ]);

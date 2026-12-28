@@ -81,17 +81,24 @@
                                     {{ $detailProposal->status_keputusan }}
                                 </span>
                             </div>
-                            <label class="small text-muted fw-bold">Catatan Penetapan</label>
-                            <p class="mb-0">{{ $detailProposal->catatan_keputusan }}</p>
+                            @if ($detailProposal->dana_disetujui !== null)
+                                <div class="mb-3">
+                                    <label class="small text-muted fw-bold">Dana Disetujui</label>
+                                    <p class="mb-0 fw-semibold text-success">
+                                        Rp {{ number_format((float) $detailProposal->dana_disetujui, 0, ',', '.') }}
+                                    </p>
+                                </div>
+                            @endif
+                            <label class="small text-muted fw-bold">Masukan Reviewer</label>
+                            <p class="mb-0">{{ $detailProposal->masukan_reviewer ?? $detailProposal->catatan_keputusan ?? '-' }}</p>
                         @elseif ($detailProposal->verificationChecklist?->hasil === 'lulus')
-                            @if ($errors->has('status_keputusan') || $errors->has('catatan_keputusan'))
+                            @if ($errors->has('status_keputusan') || $errors->has('dana_disetujui') || $errors->has('masukan_reviewer') || $errors->has('catatan_keputusan'))
                                 <div class="alert alert-danger" role="alert">
                                     <ul class="mb-0">
-                                        @foreach ($errors->get('status_keputusan') as $message)
-                                            <li>{{ $message }}</li>
-                                        @endforeach
-                                        @foreach ($errors->get('catatan_keputusan') as $message)
-                                            <li>{{ $message }}</li>
+                                        @foreach (['status_keputusan', 'dana_disetujui', 'masukan_reviewer', 'catatan_keputusan'] as $errorKey)
+                                            @foreach ($errors->get($errorKey) as $message)
+                                                <li>{{ $message }}</li>
+                                            @endforeach
                                         @endforeach
                                     </ul>
                                 </div>
@@ -113,8 +120,11 @@
                                         <option value="Didanai" @selected(old('status_keputusan') === 'Didanai')>
                                             Didanai
                                         </option>
-                                        <option value="Tidak Didanai" @selected(old('status_keputusan') === 'Tidak Didanai')>
-                                            Tidak Didanai
+                                        <option value="Direvisi" @selected(old('status_keputusan') === 'Direvisi')>
+                                            Direvisi
+                                        </option>
+                                        <option value="Ditolak" @selected(old('status_keputusan') === 'Ditolak')>
+                                            Ditolak
                                         </option>
                                     </select>
                                     @error('status_keputusan')
@@ -123,11 +133,23 @@
                                 </div>
 
                                 <div class="mb-3">
-                                    <label for="catatan_keputusan" class="form-label fw-semibold">Catatan Penetapan</label>
-                                    <textarea id="catatan_keputusan" name="catatan_keputusan" rows="4" maxlength="5000"
-                                        class="form-control @error('catatan_keputusan') is-invalid @enderror"
-                                        placeholder="Tuliskan alasan atau catatan keputusan seleksi." required>{{ old('catatan_keputusan') }}</textarea>
-                                    @error('catatan_keputusan')
+                                    <label for="dana_disetujui" class="form-label fw-semibold">Dana Disetujui (Rp)</label>
+                                    <input type="number" id="dana_disetujui" name="dana_disetujui" min="0" step="0.01"
+                                        value="{{ old('dana_disetujui') }}"
+                                        class="form-control @error('dana_disetujui') is-invalid @enderror"
+                                        placeholder="Wajib diisi jika status Didanai">
+                                    @error('dana_disetujui')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                    <div class="form-text">Wajib diisi jika status seleksi Didanai.</div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="masukan_reviewer" class="form-label fw-semibold">Masukan Reviewer</label>
+                                    <textarea id="masukan_reviewer" name="masukan_reviewer" rows="4" maxlength="5000"
+                                        class="form-control @error('masukan_reviewer') is-invalid @enderror"
+                                        placeholder="Tuliskan masukan reviewer atau alasan keputusan seleksi." required>{{ old('masukan_reviewer', old('catatan_keputusan')) }}</textarea>
+                                    @error('masukan_reviewer')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
                                 </div>
@@ -136,6 +158,21 @@
                                     <i class="bi bi-check-circle me-1"></i>Simpan Keputusan
                                 </button>
                             </form>
+                            <script>
+                                (function () {
+                                    const status = document.getElementById('status_keputusan');
+                                    const dana = document.getElementById('dana_disetujui');
+                                    const syncDana = () => {
+                                        const required = status.value === 'Didanai';
+                                        dana.required = required;
+                                        if (!required) {
+                                            dana.value = '';
+                                        }
+                                    };
+                                    status.addEventListener('change', syncDana);
+                                    syncDana();
+                                })();
+                            </script>
                         @else
                             <div class="alert alert-warning mb-0" role="status">
                                 Keputusan akhir belum dapat ditetapkan. Proposal harus lulus pemeriksaan administrasi

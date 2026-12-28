@@ -304,15 +304,20 @@ class NotificationFlowService
     // =========================================================================
     public static function finalDecision($proposal): void
     {
-        $statusLabel = $proposal->status_keputusan === 'Didanai' ? 'Didanai' : 'Tidak Didanai';
+        $statusLabel = $proposal->status_keputusan ?? 'Tidak Didanai';
         $teamUsers = self::getTeamUsers($proposal);
+        $icon = match ($statusLabel) {
+            'Didanai' => 'fas fa-trophy',
+            'Direvisi' => 'fas fa-edit',
+            default => 'fas fa-times-circle',
+        };
 
         Notification::send($teamUsers, new NotifProposal([
             'title' => 'Penetapan Status: ' . $statusLabel,
             'pesan' => 'Status akhir proposal "' . Str::limit($proposal->identitas?->judul ?? 'Proposal', 40) . '" ditetapkan: ' . $statusLabel . '.',
             'proposal_id' => $proposal->id,
             'url'   => route('dosen.detail_proposal', $proposal->id),
-            'icon'  => $statusLabel === 'Didanai' ? 'fas fa-trophy' : 'fas fa-times-circle'
+            'icon'  => $icon
         ]));
     }
 

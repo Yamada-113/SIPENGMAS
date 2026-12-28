@@ -96,6 +96,7 @@ class ProposalStatusNotificationTest extends TestCase
             ->from(route('admin.rekapitulasi'))
             ->patch(route('admin.rekapitulasi.keputusan', $proposal), [
                 'status_keputusan' => 'Didanai',
+                'dana_disetujui' => 5000000,
                 'catatan_keputusan' => 'Disetujui untuk didanai.',
             ])
             ->assertRedirect(route('admin.rekapitulasi'))
@@ -118,7 +119,7 @@ class ProposalStatusNotificationTest extends TestCase
         $this->addPassedVerification($proposal, $admin);
 
         $payload = [
-            'status_keputusan' => 'Tidak Didanai',
+            'status_keputusan' => 'Ditolak',
             'catatan_keputusan' => 'Tidak memenuhi kriteria.',
         ];
 
@@ -134,7 +135,7 @@ class ProposalStatusNotificationTest extends TestCase
             ->assertSessionHasErrors('status_keputusan');
 
         $this->assertSame(1, $owner->notifications()->count());
-        $this->assertSame('Penetapan Status: Tidak Didanai', $owner->notifications()->first()->data['title']);
+        $this->assertSame('Penetapan Status: Ditolak', $owner->notifications()->first()->data['title']);
     }
 
     public function test_wakil_rektor_approval_notifies_waiting_for_final_decision(): void
@@ -163,6 +164,7 @@ class ProposalStatusNotificationTest extends TestCase
             ->from(route('admin.rekapitulasi'))
             ->patch(route('admin.rekapitulasi.keputusan', $proposal), [
                 'status_keputusan' => 'Didanai',
+                'dana_disetujui' => 5000000,
                 'catatan_keputusan' => 'Disetujui untuk didanai.',
             ])
             ->assertSessionHas('success');
@@ -187,6 +189,7 @@ class ProposalStatusNotificationTest extends TestCase
         $this->actingAs($admin)
             ->patch(route('admin.rekapitulasi.keputusan', $proposal), [
                 'status_keputusan' => 'Didanai',
+                'dana_disetujui' => 5000000,
                 'catatan_keputusan' => 'Disetujui untuk didanai.',
             ])
             ->assertSessionHas('success');

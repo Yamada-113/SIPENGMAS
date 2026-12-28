@@ -25,6 +25,8 @@ class Proposal extends Model
         'submitted_at',
         'feedback',
         'status_keputusan',
+        'dana_disetujui',
+        'masukan_reviewer',
         'video_url',
         'activity_completed_at',
         'catatan_keputusan',
@@ -40,6 +42,7 @@ class Proposal extends Model
 
     protected $casts = [
         'file_proposal_size' => 'integer',
+        'dana_disetujui' => 'decimal:2',
         'submitted_at' => 'datetime',
         'keputusan_pada' => 'datetime',
         'activity_completed_at' => 'datetime',
@@ -343,7 +346,11 @@ class Proposal extends Model
             return 'success';
         }
 
-        if ($this->status_keputusan === 'Tidak Didanai') {
+        if ($this->status_keputusan === 'Direvisi') {
+            return 'warning';
+        }
+
+        if (in_array($this->status_keputusan, ['Ditolak', 'Tidak Didanai'], true)) {
             return 'danger';
         }
 
