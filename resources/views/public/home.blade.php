@@ -92,6 +92,25 @@
                 </div>
             </div>
         </section>
+        <section aria-labelledby="template-heading" class="mt-5">
+            <div class="mb-4">
+                <h2 id="template-heading" class="h3 fw-bold">Templat Dokumen</h2>
+                <p class="text-secondary mb-0">Unduh templat untuk menyusun proposal dan laporan.</p>
+            </div>
+            <div id="template-alert" class="alert alert-warning small d-none" role="alert"></div>
+            <div class="row g-3">
+                @foreach (['proposal' => 'Proposal', 'kemajuan' => 'Laporan Kemajuan', 'akhir' => 'Laporan Akhir'] as $key => $label)
+                    <div class="col-12 col-md-4">
+                        <article class="card guide-card h-100 shadow-sm border-0">
+                            <div class="card-body p-4">
+                                <h3 class="h5 fw-bold">{{ $label }}</h3>
+                                <div data-template="{{ $key }}" class="small text-secondary">Memuat templat...</div>
+                            </div>
+                        </article>
+                    </div>
+                @endforeach
+            </div>
+        </section>
     </main>
 
     <script>
@@ -140,6 +159,68 @@
                 Object.values(targets).forEach((target) => {
                     target.textContent = 'Panduan belum tersedia.';
                 });
+            }
+        });
+    </script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const targets = document.querySelectorAll('[data-template]');
+            const alertBox = document.getElementById('template-alert');
+            const unavailable = 'Templat belum tersedia.';
+
+            // Unduh lewat fetch supaya berkas yang hilang tampil sebagai pesan, bukan halaman galat.
+            const download = async (template, button) => {
+                alertBox.classList.add('d-none');
+                button.disabled = true;
+                try {
+                    const response = await fetch(template.download_url);
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(await response.blob());
+                    link.download = template.filename;
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+                } catch (error) {
+                    console.error(error);
+                    alertBox.textContent = `Templat "${template.filename}" tidak tersedia.`;
+                    alertBox.classList.remove('d-none');
+                }
+                button.disabled = false;
+            };
+
+            // Jenis templat ditentukan dari nama berkas.
+            const typeOf = (template) => {
+                const name = template.filename.toLowerCase();
+                return ['kemajuan', 'akhir', 'proposal'].find((key) => name.includes(key));
+            };
+
+            try {
+                const response = await fetch(@json(route('api.templates.index')), {
+                    headers: { Accept: 'application/json' },
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const { data } = await response.json();
+
+                targets.forEach((target) => {
+                    const templates = data.filter((item) => typeOf(item) === target.dataset.template);
+                    if (templates.length === 0) {
+                        target.textContent = unavailable;
+                        return;
+                    }
+                    target.replaceChildren(...templates.map((template) => {
+                        const button = document.createElement('button');
+                        button.type = 'button';
+                        button.className = 'btn btn-outline-success btn-sm d-block w-100 text-start text-break mb-2';
+                        button.textContent = `Unduh ${template.filename}`;
+                        button.addEventListener('click', () => download(template, button));
+                        return button;
+                    }));
+                });
+            } catch (error) {
+                console.error(error);
+                targets.forEach((target) => { target.textContent = unavailable; });
             }
         });
     </script>
