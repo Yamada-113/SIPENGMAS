@@ -1,7 +1,7 @@
 {{-- H-08: Filter rekap per dosen (ketua) --}}
-<label for="recap-dosen" class="form-label mb-0 text-nowrap">Dosen</label>
+<label for="recap-dosen" class="form-label small fw-semibold">Dosen</label>
 <select id="recap-dosen" name="dosen_id" class="form-select @error('dosen_id') is-invalid @enderror"
-    style="min-width: 220px;" onchange="this.form.submit()">
+    onchange="this.form.submit()">
     <option value="">Semua dosen</option>
     {{-- Jaga pilihan tetap terkirim selagi daftar dosen dimuat --}}
     @if ($filters['dosen_id'] !== null)
