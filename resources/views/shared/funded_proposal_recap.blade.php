@@ -9,7 +9,7 @@
                 <h1 class="h3 fw-bold text-primary mb-1">Rekap Proposal Didanai</h1>
                 <p class="text-muted mb-0">Daftar proposal dengan keputusan berstatus Didanai.</p>
             </div>
-            <form method="GET" action="{{ route('rekap_proposal_didanai.index') }}" class="d-flex align-items-center gap-2">
+            <form method="GET" action="{{ route('rekap_proposal_didanai.index') }}" class="d-flex flex-wrap align-items-center gap-2">
                 <label for="recap-year" class="form-label mb-0 text-nowrap">Tahun</label>
                 <select id="recap-year" name="year" class="form-select" onchange="this.form.submit()">
                     <option value="">Semua tahun</option>
@@ -17,6 +17,7 @@
                         <option value="{{ $year }}" @selected($filters['year'] === $year)>{{ $year }}</option>
                     @endforeach
                 </select>
+                @include('shared.partials.dosen_filter')
             </form>
         </div>
 
