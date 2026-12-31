@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'google_scholar' => [
+        'driver' => env('GOOGLE_SCHOLAR_DRIVER', 'fake'),
+        'endpoint' => env('GOOGLE_SCHOLAR_ENDPOINT'),
+        'key' => env('GOOGLE_SCHOLAR_KEY'),
+        'sync_cooldown' => env('SCHOLAR_SYNC_COOLDOWN', 300),
+    ],
+
 ];

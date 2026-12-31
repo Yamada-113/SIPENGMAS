@@ -32,6 +32,9 @@ use App\Http\Controllers\Admin\AdminCustomizationController;
 use App\Http\Controllers\Admin\AdminAnnouncementController;
 use App\Http\Controllers\Admin\AdminContractController;
 use App\Http\Controllers\Admin\AdminDeadlineController;
+use App\Http\Controllers\Admin\EmailBlastController;
+use App\Http\Controllers\Admin\ScholarSyncController;
+use App\Http\Controllers\Dosen\PublikasiDosenController;
 
 // --- DOSEN ---
 use App\Http\Controllers\Dosen\DosenDashboardController;
@@ -831,4 +834,30 @@ require __DIR__ . '/auth.php';
 Route::get('/akses_ditolak', function () {
     return redirect()->route('dosen.dashboard')
         ->with('error', 'Anda tidak memiliki akses ke proposal ini.');
+});
+
+// =========================================================================
+// SPRINT 6: EMAIL BLAST & GOOGLE SCHOLAR PUBLICATIONS
+// =========================================================================
+Route::middleware('auth')->group(function () {
+    Route::middleware('role:Admin')->group(function () {
+        Route::get('/api/admin/email-blasts', [EmailBlastController::class, 'index'])
+            ->name('api.admin.email_blast.index');
+        Route::post('/api/admin/email-blasts', [EmailBlastController::class, 'send'])
+            ->name('api.admin.email_blast.send');
+
+        Route::post('/api/admin/scholar-sync', [ScholarSyncController::class, 'trigger'])
+            ->name('api.admin.scholar_sync.trigger');
+        Route::get('/api/admin/scholar-sync/logs', [ScholarSyncController::class, 'logs'])
+            ->name('api.admin.scholar_sync.logs');
+    });
+
+    Route::get('/api/publikasi-dosen', [PublikasiDosenController::class, 'index'])
+        ->name('api.publikasi_dosen.index');
+    Route::get('/api/publikasi-dosen/{publikasiDosen}', [PublikasiDosenController::class, 'show'])
+        ->whereNumber('publikasiDosen')
+        ->name('api.publikasi_dosen.show');
+    Route::match(['put', 'patch'], '/api/publikasi-dosen/{publikasiDosen}', [PublikasiDosenController::class, 'update'])
+        ->whereNumber('publikasiDosen')
+        ->name('api.publikasi_dosen.update');
 });
