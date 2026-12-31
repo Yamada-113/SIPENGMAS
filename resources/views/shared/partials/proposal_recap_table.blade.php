@@ -1,12 +1,14 @@
 @php
     $showStatus = $showStatus ?? false;
     $detailRoute = $detailRoute ?? null;
-    $columnCount = 6 + ($showStatus ? 1 : 0) + ($detailRoute ? 1 : 0);
+    $showReason = $showReason ?? false;
+    $defaultEmpty = $showReason ? 'Belum ada proposal tidak didanai' : 'Belum ada proposal didanai';
+    $columnCount = 6 + ($showStatus ? 1 : 0) + ($detailRoute ? 1 : 0) + ($showReason ? 1 : 0);
 @endphp
 
 <div class="table-responsive">
     <table class="table align-middle mb-0 table-hover">
-        <caption class="visually-hidden">Rekap proposal didanai</caption>
+        <caption class="visually-hidden">Rekap proposal {{ $showReason ? 'tidak didanai' : 'didanai' }}</caption>
         <thead class="table-light">
             <tr>
                 <th scope="col" class="text-center">No.</th>
@@ -14,7 +16,10 @@
                 <th scope="col">Ketua</th>
                 <th scope="col">Skema</th>
                 <th scope="col" class="text-end">Anggaran</th>
-                <th scope="col" class="text-center">Tahun</th>
+                <th scope="col" class="text-center">{{ $showReason ? 'Tahun Pengajuan' : 'Tahun' }}</th>
+                @if ($showReason)
+                    <th scope="col">Alasan Penolakan</th>
+                @endif
                 @if ($showStatus)
                     <th scope="col" class="text-center">Status</th>
                 @endif
@@ -39,6 +44,9 @@
                         Rp {{ number_format((int) $proposal->total_dana, 0, ',', '.') }}
                     </td>
                     <td class="text-center">{{ $proposal->tahun_pelaksanaan ?? '-' }}</td>
+                    @if ($showReason)
+                        <td class="text-break">{{ trim((string) $proposal->catatan_keputusan) ?: '-' }}</td>
+                    @endif
                     @if ($showStatus)
                         <td class="text-center">
                             <span class="badge bg-success-subtle text-success border border-success-subtle">
@@ -55,9 +63,9 @@
             @empty
                 <tr>
                     <td colspan="{{ $columnCount }}" class="text-center text-muted py-5">
-                        {{ $emptyMessage ?? 'Belum ada proposal didanai' }}
-                        @if ($emptyMessage && $emptyMessage !== 'Belum ada proposal didanai')
-                            <div class="small mt-1">Belum ada proposal didanai</div>
+                        {{ $emptyMessage ?? $defaultEmpty }}
+                        @if ($emptyMessage && $emptyMessage !== $defaultEmpty)
+                            <div class="small mt-1">{{ $defaultEmpty }}</div>
                         @endif
                     </td>
                 </tr>

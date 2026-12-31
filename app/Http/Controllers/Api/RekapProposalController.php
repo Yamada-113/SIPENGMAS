@@ -42,7 +42,12 @@ class RekapProposalController extends Controller
         return $this->respond($request, 'Tidak Didanai');
     }
 
-    public function page(Request $request): View
+    public function pageDitolak(Request $request): View
+    {
+        return $this->page($request, 'Tidak Didanai');
+    }
+
+    public function page(Request $request, string $status = 'Didanai'): View
     {
         Gate::authorize('viewProposalRecap', Proposal::class);
 
@@ -50,7 +55,7 @@ class RekapProposalController extends Controller
         $effectiveYear = $filters['acuan_year'] ?? $filters['year'];
         $query = Proposal::query()
             ->with(['user:id,name', 'identitas:proposal_id,judul', 'biaya', 'skemaRef:id,nama'])
-            ->where('status_keputusan', 'Didanai')
+            ->where('status_keputusan', $status)
             ->when($effectiveYear !== null, fn (Builder $builder) => $builder->where('tahun_pelaksanaan', $effectiveYear))
             ->when($filters['dosen_id'] !== null, fn (Builder $builder) => $builder->where('user_id', $filters['dosen_id']))
             ->when($filters['search'] !== null, function (Builder $builder) use ($filters): void {
@@ -67,10 +72,12 @@ class RekapProposalController extends Controller
 
         ProposalRecapFilters::applySort($query, $filters['sort_column'], $filters['sort_direction']);
         $items = $query->paginate($filters['per_page'])->withQueryString();
-        $emptyMessage = $items->total() === 0 ? 'Belum ada proposal didanai' : null;
+        $emptyMessage = $this->emptyMessage($status, $filters, $items->total());
         $years = range((int) date('Y') + 1, 2019);
 
-        return view('shared.funded_proposal_recap', compact(
+        $view = $status === 'Tidak Didanai' ? 'shared.rejected_proposal_recap' : 'shared.funded_proposal_recap';
+
+        return view($view, compact(
             'items',
             'filters',
             'totalAnggaran',

@@ -211,6 +211,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/api/rekap-proposal-didanai', [RekapProposalController::class, 'didanai'])
         ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan')
         ->name('api.rekap_proposal_didanai.index');
+
     Route::get('/api/rekap-proposal-tidak-didanai', [RekapProposalController::class, 'tidakDidanai'])
         ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan')
         ->name('api.rekap_proposal_tidak_didanai.index');
@@ -220,6 +221,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/rekap/proposal-didanai', [RekapProposalController::class, 'page'])
         ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan')
         ->name('rekap_proposal_didanai.index');
+    Route::get('/rekap/proposal-ditolak', [RekapProposalController::class, 'pageDitolak'])
+        ->middleware('role:Admin,Wakil Dekan 3,Wakil Dekan')
+        ->name('rekap_proposal_ditolak.index');
     Route::get('/api/ringkasan-capaian', [RingkasanCapaianController::class, 'index'])
         ->name('api.ringkasan_capaian.index');
     Route::get('/api/ringkasan-capaian/{user}', [RingkasanCapaianController::class, 'show'])
