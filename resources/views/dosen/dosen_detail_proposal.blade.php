@@ -315,6 +315,7 @@
                 @include('dosen.partials.luaran_jurnal')
                 @include('dosen.partials.luaran_manuskrip')
                 @include('dosen.partials.luaran_paten')
+                @include('dosen.partials.status_luaran')
 
                 {{-- 4. LUARAN KEGIATAN --}}
                 <div class="card shadow-sm border-0 mb-4">
