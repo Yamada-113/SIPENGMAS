@@ -602,6 +602,9 @@ Route::middleware('auth')->group(function () {
                 ->name('customization.jenis_kegiatan.update');
         });
 
+       Route::view('/customization/checklist', 'admin.customization.checklist')
+       ->middleware('role:Admin')
+       ->name('customization.checklist');
         Route::post('/customization/fakultas', [AdminCustomizationController::class, 'storeFakultas'])->name('customization.fakultas.store');
         Route::delete('/customization/fakultas/{id}', [AdminCustomizationController::class, 'destroyFakultas'])->name('customization.fakultas.delete');
 
