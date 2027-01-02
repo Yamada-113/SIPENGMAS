@@ -1,7 +1,7 @@
 @if ($items->isEmpty())
     <div class="d-flex flex-column align-items-center justify-content-center py-5">
         <img src="{{ asset('images/empty.png') }}" alt="Kosong" style="width: 150px; opacity: 0.5">
-        <h6 class="text-muted mt-3">Tidak ada proposal dalam kategori ini.</h6>
+        <h6 class="text-muted mt-3">{{ request()->filled('dosen_id') ? 'Belum ada data untuk dosen ini' : (request()->filled('acuan_akreditasi') ? 'Belum ada data' : 'Tidak ada proposal dalam kategori ini.') }}</h6>
     </div>
 @else
     <div class="table-responsive">
@@ -9,14 +9,17 @@
             <thead class="bg-light">
                 <tr>
                     <th class="ps-4 py-3 text-secondary" style="width: 50px;">No</th>
-                    <th class="py-3 text-secondary">Judul & Pengusul</th>
-                    <th class="py-3 text-secondary">Skema & Skala</th>
-                    <th class="text-center py-3 text-secondary">Tahun</th>
+                    <th class="py-3 text-secondary">
+                        @include('shared.partials.sort_link', ['column' => 'judul', 'label' => 'Judul', 'tab' => $type]) /
+                        @include('shared.partials.sort_link', ['column' => 'ketua', 'label' => 'Pengusul', 'tab' => $type])
+                    </th>
+                    <th class="py-3 text-secondary">@include('shared.partials.sort_link', ['column' => 'skema', 'label' => 'Skema & Skala', 'tab' => $type])</th>
+                    <th class="text-center py-3 text-secondary">@include('shared.partials.sort_link', ['column' => 'tahun', 'label' => 'Tahun', 'tab' => $type])</th>
 
                     @if ($type == 'ditolak')
                         <th class="py-3 text-secondary">Alasan Penolakan</th>
                     @else
-                        <th class="text-center py-3 text-secondary">Dana</th>
+                        <th class="text-center py-3 text-secondary">@include('shared.partials.sort_link', ['column' => 'anggaran', 'label' => 'Dana', 'tab' => $type])</th>
                         <th class="text-center py-3 text-secondary">Status</th>
                     @endif
 
@@ -50,7 +53,7 @@
 
                         @if ($type == 'ditolak')
                             <td class="py-3 small text-danger text-truncate" style="max-width: 250px;">
-                                {{ $prop->catatan_keputusan ?? $prop->masukan_reviewer ?? $prop->feedback ?? '-' }}
+                                {{ $prop->catatan_keputusan ?: ($prop->masukan_reviewer ?: ($prop->feedback ?: '-')) }}
                             </td>
                         @else
                             <td class="text-center py-3 fw-bold text-success font-monospace">

@@ -5,6 +5,11 @@
     @if (request('year'))
         <input type="hidden" name="year" value="{{ request('year') }}">
     @endif
+    @foreach (['acuan_akreditasi', 'dosen_id', 'sort_by', 'sort_dir'] as $param)
+        @if (request()->filled($param))
+            <input type="hidden" name="{{ $param }}" value="{{ request($param) }}">
+        @endif
+    @endforeach
     <input type="hidden" name="per_page" value="{{ request('per_page', 10) }}">
     <div class="input-group shadow-sm">
         <input type="text" name="search" class="form-control border-0 px-3" placeholder="Cari judul..."

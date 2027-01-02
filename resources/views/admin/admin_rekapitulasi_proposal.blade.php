@@ -6,10 +6,13 @@
     <div class="container">
         @include('shared.alert_script')
 
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-            
+        <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4">
+            <div>
+                <h1 class="h3 mb-0 fw-bold text-primary">Rekapitulasi Proposal</h1>
+                <p class="text-muted mb-0">Daftar rekapitulasi seluruh proposal yang masuk dalam sistem.</p>
+            </div>
 
-            <div class="d-flex gap-2">
+            <div class="d-flex flex-wrap gap-2">
                 <a href="{{ route('admin.rekap.export', ['year' => request('year', date('Y')), 'status' => request('tab', 'proses')]) }}"
                     class="btn btn-success text-white fw-bold shadow-sm d-flex align-items-center"
                     title="Download Rekap Excel">
@@ -20,12 +23,7 @@
             </div>
         </div>
 
-        <div class="row mb-4">
-            <div class="col-12">
-                <h1 class="h3 mb-0 fw-bold text-primary">Rekapitulasi Proposal</h1>
-                <p class="text-muted">Daftar rekapitulasi seluruh proposal yang masuk dalam sistem.</p>
-            </div>
-        </div>
+        @include('shared.partials.rekap_filters')
 
         <ul class="nav nav-tabs" id="rekapTab" role="tablist">
             <li class="nav-item">
@@ -88,6 +86,7 @@
 
             const url = new URL(window.location.href);
             url.searchParams.set('year', year);
+            url.searchParams.delete('acuan_akreditasi');
             url.searchParams.delete('page_p');
             url.searchParams.delete('page_d');
             url.searchParams.delete('page_t');
@@ -114,7 +113,7 @@
             const urlParams = new URLSearchParams(window.location.search);
             const activeTab = urlParams.get('tab') || 'proses';
 
-            const triggerEl = document.querySelector(#${activeTab}-tab);
+            const triggerEl = document.querySelector(`#${activeTab}-tab`);
             if (triggerEl) {
                 new bootstrap.Tab(triggerEl).show();
             }
@@ -154,4 +153,3 @@
         }
     </style>
 @endpush
- 

@@ -21,6 +21,8 @@
             </div>
         </div>
 
+        @include('shared.partials.rekap_filters')
+
         {{-- Tabs --}}
         <ul class="nav nav-tabs" id="validasiTab" role="tablist">
             <li class="nav-item">
@@ -90,6 +92,7 @@
         function changeYear(year) {
             const url = new URL(window.location.href);
             url.searchParams.set('year', year);
+            url.searchParams.delete('acuan_akreditasi');
             window.location.href = url.toString();
         }
 

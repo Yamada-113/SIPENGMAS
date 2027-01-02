@@ -2,6 +2,8 @@
     $showStatus = $showStatus ?? false;
     $detailRoute = $detailRoute ?? null;
     $showReason = $showReason ?? false;
+    // H-06: urutan hanya aktif di halaman rekap didanai dan ditolak.
+    $sortable = request()->routeIs('rekap_proposal_didanai.index', 'rekap_proposal_ditolak.index');
     $defaultEmpty = $showReason ? 'Belum ada proposal tidak didanai' : 'Belum ada proposal didanai';
     $columnCount = 6 + ($showStatus ? 1 : 0) + ($detailRoute ? 1 : 0) + ($showReason ? 1 : 0);
 @endphp
@@ -12,11 +14,30 @@
         <thead class="table-light">
             <tr>
                 <th scope="col" class="text-center">No.</th>
-                <th scope="col">Judul Proposal</th>
-                <th scope="col">Ketua</th>
-                <th scope="col">Skema</th>
-                <th scope="col" class="text-end">Anggaran</th>
-                <th scope="col" class="text-center">{{ $showReason ? 'Tahun Pengajuan' : 'Tahun' }}</th>
+                @foreach ([
+                    'judul' => ['Judul Proposal', ''],
+                    'ketua' => ['Ketua', ''],
+                    'skema' => ['Skema', ''],
+                    'anggaran' => ['Anggaran', 'text-end'],
+                    'tahun' => [$showReason ? 'Tahun Pengajuan' : 'Tahun', 'text-center'],
+                ] as $column => [$label, $align])
+                    @php
+                        $active = $sortable && $filters['sort_column'] === $column;
+                        $direction = $active ? $filters['sort_direction'] : null;
+                    @endphp
+                    <th scope="col" class="{{ $align }}"
+                        @if ($active) aria-sort="{{ $direction === 'asc' ? 'ascending' : 'descending' }}" @endif>
+                        @if ($sortable)
+                            <a class="text-reset text-decoration-none text-nowrap"
+                                href="{{ request()->fullUrlWithQuery(['sort_by' => $column, 'sort_dir' => $direction === 'asc' ? 'desc' : 'asc', 'page' => null]) }}">
+                                {{ $label }}
+                                <i class="bi {{ $active ? ($direction === 'asc' ? 'bi-sort-up' : 'bi-sort-down') : 'bi-arrow-down-up text-muted' }} ms-1"></i>
+                            </a>
+                        @else
+                            {{ $label }}
+                        @endif
+                    </th>
+                @endforeach
                 @if ($showReason)
                     <th scope="col">Alasan Penolakan</th>
                 @endif

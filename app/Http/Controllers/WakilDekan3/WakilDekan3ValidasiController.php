@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use App\Services\NotificationFlowService;
+use App\Support\ProposalRecapFilters;
 
 class WakilDekan3ValidasiController extends Controller
 {
@@ -62,28 +63,35 @@ class WakilDekan3ValidasiController extends Controller
 
     public function index(Request $request)
     {
+        $filters = ProposalRecapFilters::validate($request, 10);
         $currentYear = date('Y');
         $years = range($currentYear + 1, 2019);
-        $selectedYear = $request->input('year', $currentYear);
-        $perPage = $request->input('per_page', 10);
+        $selectedYear = $filters['acuan_year'] ?? $filters['year'] ?? $currentYear;
+        $perPage = $filters['per_page'];
         $search = $request->input('search');
         $baseQuery = Proposal::with(['user', 'identitas', 'biaya', 'skemaRef', 'verificationChecklist'])
-            ->where('tahun_pelaksanaan', $selectedYear);
+            ->where('tahun_pelaksanaan', $selectedYear)
+            ->when($filters['dosen_id'], fn ($q, $dosenId) => $q->where('user_id', $dosenId));
         if ($search) {
             $baseQuery->where(function ($q) use ($search) {
                 $q->whereHas('identitas', fn($sub) => $sub->where('judul', 'like', "%$search%"))
                     ->orWhereHas('user', fn($sub) => $sub->where('name', 'like', "%$search%"));
             });
         }
+        // Tanpa memilih kolom, pakai urutan awal.
+        $sort = fn ($q) => $request->filled('sort_by')
+            ? ProposalRecapFilters::applySort($q, $filters['sort_column'], $filters['sort_direction'])
+            : $q->orderByDesc('updated_at');
+
         $data = [
             'menunggu' => (clone $baseQuery)->where('status_progress', 1)
-                ->orderByDesc('updated_at')->paginate($perPage, ['*'], 'page_m')->withQueryString(),
+                ->tap($sort)->paginate($perPage, ['*'], 'page_m')->withQueryString(),
 
             'disetujui' => (clone $baseQuery)->where('status_progress', '>', 1)->where('status_progress', '!=', 99)
-                ->orderByDesc('updated_at')->paginate($perPage, ['*'], 'page_d')->withQueryString(),
+                ->tap($sort)->paginate($perPage, ['*'], 'page_d')->withQueryString(),
 
             'ditolak' => (clone $baseQuery)->where('status_progress', 99)
-                ->orderByDesc('updated_at')->paginate($perPage, ['*'], 'page_t')->withQueryString(),
+                ->tap($sort)->paginate($perPage, ['*'], 'page_t')->withQueryString(),
         ];
 
         $dekan = User::where('role', 'Dekan')->first();
@@ -94,7 +102,8 @@ class WakilDekan3ValidasiController extends Controller
             'years',
             'selectedYear',
             'perPage',
-            'dekanHasSignature'
+            'dekanHasSignature',
+            'filters'
         ));
     }
 
