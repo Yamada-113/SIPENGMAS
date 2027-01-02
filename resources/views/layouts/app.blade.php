@@ -274,6 +274,7 @@
             </div>
         @endif
 
+        @include('layouts.partials.role_changed')
         @yield('content')
     </main>
 
